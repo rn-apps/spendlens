@@ -22,7 +22,7 @@ epics. Review findings and data quality before starting the review workflow.
 
 | Feature | Epic | State |
 | -- | -- | -- |
-| [F1.1 — Dependencies, settings and the CLI entry point](../../specs/epics/E1-foundation/F1.1-dependencies-and-settings.md) | E1 | New |
+| [F1.1 — Dependencies, settings and the CLI entry point](../../specs/epics/E1-foundation/F1.1-dependencies-and-settings.md) | E1 | Active |
 | [F1.2 — Postgres for development and tests](../../specs/epics/E1-foundation/F1.2-postgres-and-harness.md) | E1 | New |
 | [F1.3 — Schema v1 and migrations](../../specs/epics/E1-foundation/F1.3-schema-v1.md) | E1 | New |
 | [F1.4 — Seeded taxonomy and money semantics](../../specs/epics/E1-foundation/F1.4-taxonomy-and-semantics.md) | E1 | New |
