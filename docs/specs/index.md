@@ -5,16 +5,40 @@ says what is next; the epic says how; its ADRs say why. The Releases and Backlog
 sections below are derived from the epic, feature and release pages by
 `task docs:generate`; never edit inside their fence.
 
+The work follows the household plan's phases: Phase 0 is
+[E1](epics/E1-foundation/index.md), Phase 1 is E2 to E4, Phase 2 is E5 and E6,
+Phase 3 is E7 and E8, Phase 4 is E9 and Phase 5 is E10. After Release 1, review
+findings and data quality before starting E6.
+
 <!-- BEGIN derived board -->
 
 ## Releases
 
 | Release | Status | Features |
 | -- | -- | -- |
+| [Release 1 — Verified multi-account ingestion](../releases/release-1/index.md) | planned | 17 New |
 
 ## Backlog
 
-Every feature is on a release or Removed.
+Features with no Iteration, by State and epic.
+
+### New
+
+| Epic | Features |
+| -- | -- |
+| [E2 — Ingestion](epics/E2-ingestion/index.md) | [F2.5](epics/E2-ingestion/F2.5-remaining-issuers.md), [F2.6](epics/E2-ingestion/F2.6-ofx-adapter.md) |
+| [E3 — Ledger: reconciliation, transfers, classification](epics/E3-ledger/index.md) | [F3.5](epics/E3-ledger/F3.5-llm-suggestions.md) |
+| [E5 — Deployment and operations](epics/E5-deployment-and-operations/index.md) | [F5.1](epics/E5-deployment-and-operations/F5.1-compose-stack.md), [F5.2](epics/E5-deployment-and-operations/F5.2-backup-and-restore.md), [F5.3](epics/E5-deployment-and-operations/F5.3-export-and-delete.md) |
+| [E6 — Review workflow](epics/E6-review-workflow/index.md) | [F6.1](epics/E6-review-workflow/F6.1-auth-and-users.md), [F6.2](epics/E6-review-workflow/F6.2-import-api.md), [F6.3](epics/E6-review-workflow/F6.3-review-queue.md), [F6.4](epics/E6-review-workflow/F6.4-corrections-and-rules.md), [F6.5](epics/E6-review-workflow/F6.5-splits-notes-tags.md), [F6.6](epics/E6-review-workflow/F6.6-audit-log.md), [F6.7](epics/E6-review-workflow/F6.7-reprocessing.md) |
+| [E7 — Frontend foundation and shared UI](epics/E7-frontend-foundation/index.md) | [F7.1](epics/E7-frontend-foundation/F7.1-app-shell.md), [F7.2](epics/E7-frontend-foundation/F7.2-data-table.md), [F7.3](epics/E7-frontend-foundation/F7.3-dialog-and-forms.md), [F7.4](epics/E7-frontend-foundation/F7.4-filters.md), [F7.5](epics/E7-frontend-foundation/F7.5-charts-and-cards.md), [F7.6](epics/E7-frontend-foundation/F7.6-feedback-primitives.md), [F7.7](epics/E7-frontend-foundation/F7.7-upstream-to-ngkit.md) |
+| [E8 — Dashboards](epics/E8-dashboards/index.md) | [F8.1](epics/E8-dashboards/F8.1-overview.md), [F8.2](epics/E8-dashboards/F8.2-trends-and-categories.md), [F8.3](epics/E8-dashboards/F8.3-merchants-and-recurring.md), [F8.4](epics/E8-dashboards/F8.4-reconciliation-view.md), [F8.5](epics/E8-dashboards/F8.5-transaction-explorer.md), [F8.6](epics/E8-dashboards/F8.6-budgets-and-targets.md) |
+
+### Deferred
+
+| Epic | Features | Entry criteria |
+| -- | -- | -- |
+| [E9 — Assistant and voice](epics/E9-assistant-and-voice/index.md) | [F9.1](epics/E9-assistant-and-voice/F9.1-typed-query-planner.md), [F9.2](epics/E9-assistant-and-voice/F9.2-cited-answers-and-saved-queries.md), [F9.3](epics/E9-assistant-and-voice/F9.3-voice-input.md) | [E8](epics/E8-dashboards/index.md) closed |
+| [E10 — Tax and planning](epics/E10-tax-and-planning/index.md) | [F10.1](epics/E10-tax-and-planning/F10.1-tax-year-and-tags.md), [F10.2](epics/E10-tax-and-planning/F10.2-receipts-and-evidence-export.md), [F10.3](epics/E10-tax-and-planning/F10.3-forecasting.md) | [E8](epics/E8-dashboards/index.md) closed |
 
 <!-- END derived board -->
 

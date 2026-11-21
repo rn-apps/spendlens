@@ -1,0 +1,27 @@
+# E7 — Frontend foundation and shared UI
+
+|  |  |
+| -- | -- |
+| **State** | New |
+
+<!-- BEGIN derived features -->
+
+| Feature | State | Iteration | Stories |
+| -- | -- | -- | -- |
+| [F7.1 — App shell](F7.1-app-shell.md) | New | — | — |
+| [F7.2 — Data table](F7.2-data-table.md) | New | — | — |
+| [F7.3 — Dialog and forms](F7.3-dialog-and-forms.md) | New | — | — |
+| [F7.4 — Filters](F7.4-filters.md) | New | — | — |
+| [F7.5 — Charts and cards](F7.5-charts-and-cards.md) | New | — | — |
+| [F7.6 — Feedback primitives](F7.6-feedback-primitives.md) | New | — | — |
+| [F7.7 — Upstream to ng-tailwind](F7.7-upstream-to-ngkit.md) | New | — | — |
+
+<!-- END derived features -->
+
+The Angular app's shell and the generic components the dashboards need. Each
+component is built in the app against the design tokens, with no SpendLens types
+in its inputs, so that it can be proposed to the shared component library once
+two screens use it.
+
+Builds on: [E6](../E6-review-workflow/index.md),
+[ADR-0015](../../../adr/ADR-0015.md).

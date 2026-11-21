@@ -10,3 +10,5 @@ epic or feature and deletes both; a dropped idea's row and page are deleted too.
 
 | Idea | Summary | Source |
 | -- | -- | -- |
+| Automatic account sync | Re-evaluate syncing accounts through an aggregator instead of file exports. Not planned: ingestion is by exported files today, and sync is a non-goal. | Initial plan, P3 backlog |
+| Polars for analysis | Add a dataframe library only if a real analysis needs it. Today the pipeline uses `Decimal` and the aggregates run in SQL. | Initial plan, D14 |

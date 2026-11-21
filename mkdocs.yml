@@ -71,10 +71,81 @@ nav:
       - Recovering from drift: runbooks/recovering-from-drift.md
   - Reference:
       - reference/index.md
+      - Issuers and accounts: reference/issuers.md
   - Releases: releases/index.md
   - Specs:
       - specs/index.md
       - Epics: specs/epics/index.md
+      - E1–E10:
+          - E1 — Foundation:
+              - specs/epics/E1-foundation/index.md
+              - F1.1 — Dependencies, settings and the CLI entry point: specs/epics/E1-foundation/F1.1-dependencies-and-settings.md
+              - F1.2 — Postgres for development and tests: specs/epics/E1-foundation/F1.2-postgres-and-harness.md
+              - F1.3 — Schema v1 and migrations: specs/epics/E1-foundation/F1.3-schema-v1.md
+              - F1.4 — Seeded taxonomy and money semantics: specs/epics/E1-foundation/F1.4-taxonomy-and-semantics.md
+              - F1.5 — Household inputs and redacted fixtures: specs/epics/E1-foundation/F1.5-inputs-and-fixtures.md
+          - E2 — Ingestion:
+              - specs/epics/E2-ingestion/index.md
+              - F2.1 — Adapter protocol and normalization: specs/epics/E2-ingestion/F2.1-adapter-protocol.md
+              - F2.2 — Encrypted source-file store: specs/epics/E2-ingestion/F2.2-source-file-store.md
+              - F2.3 — File and row deduplication: specs/epics/E2-ingestion/F2.3-deduplication.md
+              - F2.4 — First issuer end to end: specs/epics/E2-ingestion/F2.4-first-issuer.md
+              - F2.5 — Remaining issuer adapters: specs/epics/E2-ingestion/F2.5-remaining-issuers.md
+              - F2.6 — OFX/QFX adapter: specs/epics/E2-ingestion/F2.6-ofx-adapter.md
+          - 'E3 — Ledger: reconciliation, transfers, classification':
+              - specs/epics/E3-ledger/index.md
+              - F3.1 — Statement reconciliation: specs/epics/E3-ledger/F3.1-reconciliation.md
+              - F3.2 — Card-payment and transfer matching: specs/epics/E3-ledger/F3.2-transfer-matching.md
+              - F3.3 — Merchant normalization and aliases: specs/epics/E3-ledger/F3.3-merchants.md
+              - F3.4 — Rules and classification: specs/epics/E3-ledger/F3.4-classification.md
+              - F3.5 — LLM categorization suggestions: specs/epics/E3-ledger/F3.5-llm-suggestions.md
+          - E4 — Analytics and reports:
+              - specs/epics/E4-analytics-and-reports/index.md
+              - F4.1 — Metric definitions: specs/epics/E4-analytics-and-reports/F4.1-metrics.md
+              - F4.2 — Recurring charges, spikes and fees: specs/epics/E4-analytics-and-reports/F4.2-detectors.md
+              - F4.3 — Savings opportunities: specs/epics/E4-analytics-and-reports/F4.3-savings-opportunities.md
+              - F4.4 — Household and savings reports: specs/epics/E4-analytics-and-reports/F4.4-reports.md
+          - E5 — Deployment and operations:
+              - specs/epics/E5-deployment-and-operations/index.md
+              - F5.1 — Compose stack: specs/epics/E5-deployment-and-operations/F5.1-compose-stack.md
+              - F5.2 — Backup and restore: specs/epics/E5-deployment-and-operations/F5.2-backup-and-restore.md
+              - F5.3 — Export and delete: specs/epics/E5-deployment-and-operations/F5.3-export-and-delete.md
+          - E6 — Review workflow:
+              - specs/epics/E6-review-workflow/index.md
+              - F6.1 — Auth and users: specs/epics/E6-review-workflow/F6.1-auth-and-users.md
+              - F6.2 — Import API: specs/epics/E6-review-workflow/F6.2-import-api.md
+              - F6.3 — Review queue: specs/epics/E6-review-workflow/F6.3-review-queue.md
+              - F6.4 — Corrections and rules: specs/epics/E6-review-workflow/F6.4-corrections-and-rules.md
+              - F6.5 — Splits, notes and tags: specs/epics/E6-review-workflow/F6.5-splits-notes-tags.md
+              - F6.6 — Audit log: specs/epics/E6-review-workflow/F6.6-audit-log.md
+              - F6.7 — Re-processing: specs/epics/E6-review-workflow/F6.7-reprocessing.md
+          - E7 — Frontend foundation and shared UI:
+              - specs/epics/E7-frontend-foundation/index.md
+              - F7.1 — App shell: specs/epics/E7-frontend-foundation/F7.1-app-shell.md
+              - F7.2 — Data table: specs/epics/E7-frontend-foundation/F7.2-data-table.md
+              - F7.3 — Dialog and forms: specs/epics/E7-frontend-foundation/F7.3-dialog-and-forms.md
+              - F7.4 — Filters: specs/epics/E7-frontend-foundation/F7.4-filters.md
+              - F7.5 — Charts and cards: specs/epics/E7-frontend-foundation/F7.5-charts-and-cards.md
+              - F7.6 — Feedback primitives: specs/epics/E7-frontend-foundation/F7.6-feedback-primitives.md
+              - F7.7 — Upstream to ng-tailwind: specs/epics/E7-frontend-foundation/F7.7-upstream-to-ngkit.md
+          - E8 — Dashboards:
+              - specs/epics/E8-dashboards/index.md
+              - F8.1 — Overview: specs/epics/E8-dashboards/F8.1-overview.md
+              - F8.2 — Trends and categories: specs/epics/E8-dashboards/F8.2-trends-and-categories.md
+              - F8.3 — Merchants and recurring: specs/epics/E8-dashboards/F8.3-merchants-and-recurring.md
+              - F8.4 — Reconciliation view: specs/epics/E8-dashboards/F8.4-reconciliation-view.md
+              - F8.5 — Transaction explorer: specs/epics/E8-dashboards/F8.5-transaction-explorer.md
+              - F8.6 — Budgets and targets: specs/epics/E8-dashboards/F8.6-budgets-and-targets.md
+          - E9 — Assistant and voice:
+              - specs/epics/E9-assistant-and-voice/index.md
+              - F9.1 — Typed query planner: specs/epics/E9-assistant-and-voice/F9.1-typed-query-planner.md
+              - F9.2 — Cited answers and saved queries: specs/epics/E9-assistant-and-voice/F9.2-cited-answers-and-saved-queries.md
+              - F9.3 — Voice input: specs/epics/E9-assistant-and-voice/F9.3-voice-input.md
+          - E10 — Tax and planning:
+              - specs/epics/E10-tax-and-planning/index.md
+              - F10.1 — Tax year and tags: specs/epics/E10-tax-and-planning/F10.1-tax-year-and-tags.md
+              - F10.2 — Receipts and evidence export: specs/epics/E10-tax-and-planning/F10.2-receipts-and-evidence-export.md
+              - F10.3 — Forecasting: specs/epics/E10-tax-and-planning/F10.3-forecasting.md
       - Ideas:
           - specs/ideas/index.md
   - Decisions: adr/index.md
