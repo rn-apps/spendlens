@@ -22,7 +22,7 @@ epics. Review findings and data quality before starting the review workflow.
 
 | Feature | Epic | State |
 | -- | -- | -- |
-| [F1.1 — Dependencies, settings and the CLI entry point](../../specs/epics/E1-foundation/F1.1-dependencies-and-settings.md) | E1 | Active |
+| [F1.1 — Dependencies, settings and the CLI entry point](../../specs/epics/E1-foundation/F1.1-dependencies-and-settings.md) | E1 | Closed |
 | [F1.2 — Postgres for development and tests](../../specs/epics/E1-foundation/F1.2-postgres-and-harness.md) | E1 | New |
 | [F1.3 — Schema v1 and migrations](../../specs/epics/E1-foundation/F1.3-schema-v1.md) | E1 | New |
 | [F1.4 — Seeded taxonomy and money semantics](../../specs/epics/E1-foundation/F1.4-taxonomy-and-semantics.md) | E1 | New |
@@ -62,8 +62,9 @@ None.
 
 ## Progress
 
-Not started. The household inputs and redacted fixtures come first; the issuer
-adapters wait on them.
+F1.1 is closed: settings, the `spendlens` CLI and the database dependencies.
+Next are F1.2 to F1.4. The household inputs and redacted fixtures (F1.5) need
+the owner's facts, and the issuer adapters wait on them.
 
 ## Commits
 
