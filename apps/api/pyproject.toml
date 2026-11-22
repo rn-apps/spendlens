@@ -11,6 +11,8 @@ dependencies = [
     "rn-forge-cli>=0.2.1,<0.3",
     "rn-forge-web>=0.3.3,<0.4",
     "rn-forge-fastapi>=0.5.2,<0.6",
+    "rn-forge-sqlalchemy[migrations]>=0.2.4,<0.3",
+    "asyncpg>=0.32.0,<0.33",
 ]
 
 [project.scripts]

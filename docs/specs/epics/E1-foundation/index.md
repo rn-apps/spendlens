@@ -9,7 +9,7 @@
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F1.1 — Dependencies, settings and the CLI entry point](F1.1-dependencies-and-settings.md) | Active | release-1 | 1 New · 2 Closed |
+| [F1.1 — Dependencies, settings and the CLI entry point](F1.1-dependencies-and-settings.md) | Active | release-1 | 3 Closed |
 | [F1.2 — Postgres for development and tests](F1.2-postgres-and-harness.md) | New | release-1 | 2 New |
 | [F1.3 — Schema v1 and migrations](F1.3-schema-v1.md) | New | release-1 | 3 New |
 | [F1.4 — Seeded taxonomy and money semantics](F1.4-taxonomy-and-semantics.md) | New | release-1 | 2 New |
