@@ -1,6 +1,7 @@
 import nx from '@nx/eslint-plugin';
 
 export default [
+  { ignores: ['**/src/app/api/client'] },
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
   ...nx.configs['flat/javascript'],
