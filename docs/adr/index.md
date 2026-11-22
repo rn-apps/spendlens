@@ -20,3 +20,13 @@ Scope and work belong in [specs](../specs/index.md).
 | [0013](ADR-0013.md) | The assistant turns a question into a typed, allowlisted query run by `analytics`, never SQL | the natural-language query path |
 | [0014](ADR-0014.md) | One pipeline in the API package serves the CLI and the web app, and imports run synchronously | where import and report logic lives and how imports run |
 | [0015](ADR-0015.md) | The web app is Angular on ng-tailwind and ECharts, and generic components are built in the app then upstreamed | the web app's UI kit and component policy |
+
+<!-- BEGIN rn-forge kiln -->
+
+## kiln's architecture baseline
+
+kiln's canon decides part of this repository's product design, in
+[kiln's architecture baseline](kiln/index.md). A decision here that departs from
+one of those records names it, and says which part it supersedes.
+
+<!-- END rn-forge kiln -->

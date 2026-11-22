@@ -36,7 +36,7 @@ lifecycle = false
 # A kiln release tag, `v<version>`, or a full 40-character commit SHA.
 # `kiln apply` pins the dev dependency, the `uvx` commands and the CI install
 # to it. A branch name is refused.
-ref = "1b2dedf38df79dc7134acdae85c59849912b9956"
+ref = "fa9e5c9952f81a43e0dd41292e0541397a7c9f25"
 
 # The branch `ref`'s commit was taken from, for `kiln pin` to move on from.
 # Only with a SHA `ref`.
