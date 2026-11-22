@@ -14,6 +14,7 @@
 | [F1.3 — Schema v1 and migrations](F1.3-schema-v1.md) | New | release-1 | 3 New |
 | [F1.4 — Seeded taxonomy and money semantics](F1.4-taxonomy-and-semantics.md) | New | release-1 | 2 New |
 | [F1.5 — Household inputs and redacted fixtures](F1.5-inputs-and-fixtures.md) | New | release-1 | 2 New |
+| [F1.6 — Adopt pykit Release 12](F1.6-pykit-release-12.md) | New | release-1 | 2 New |
 
 <!-- END derived features -->
 
@@ -40,9 +41,14 @@ Decisions: [ADR-0007](../../../adr/ADR-0007.md) PostgreSQL and household scope,
 - No file kiln generated is edited. Config changes go through
   `.rn-forge/kiln/config.toml` and `task kiln:apply`.
   `apps/api/pyproject.toml` is seeded and may be edited.
-- A test that needs Postgres carries the `postgres` marker and skips when
-  `SPENDLENS_TEST_POSTGRES_DSN` is unset
+- A test that needs Postgres carries the `postgres` marker and uses the
+  `postgres_schema` fixture from `rn-forge-sqlalchemy`'s `testing` extra,
+  which skips when `SPENDLENS_TEST_POSTGRES_DSN` is unset
   ([S1.2.2](F1.2-postgres-and-harness.md#s122-test-harness-and-the-postgres-marker)).
+- What pykit ships, SpendLens uses rather than re-writing: the engine, the
+  migration runner and `env.py`, the test fixture, `upsert` and `AuditMixin`
+  from `rn-forge-sqlalchemy`, and `--version` from `rn-forge-cli`. A story
+  that needs an unreleased pykit feature says so in a `**Needs:**` line.
 - Everything runs through `task`; no page or test runs `uv`, `pytest` or
   `alembic` as a documented command.
 - A story that adds a third-party dependency says so in a `**Needs:**` line and

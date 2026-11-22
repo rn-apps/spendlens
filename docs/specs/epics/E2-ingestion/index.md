@@ -46,7 +46,7 @@ deduplication, [ADR-0008](../../../adr/ADR-0008.md) encrypted store,
   `.rn-forge/kiln/config.toml` and `task kiln:apply`.
   `apps/api/pyproject.toml` is seeded and may be edited.
 - A test that needs Postgres carries the `postgres` marker and uses the
-  `pg_schema` fixture from
+  `postgres_schema` fixture loaded in
   [F1.2](../E1-foundation/F1.2-postgres-and-harness.md).
 - Money is `Decimal` until `to_minor` and an integer after; a float anywhere in
   `ingest/` is a defect.
