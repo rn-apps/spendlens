@@ -28,7 +28,7 @@ epics. Review findings and data quality before starting the review workflow.
 | [F1.4 — Seeded taxonomy and money semantics](../../specs/epics/E1-foundation/F1.4-taxonomy-and-semantics.md) | E1 | New |
 | [F1.5 — Household inputs and redacted fixtures](../../specs/epics/E1-foundation/F1.5-inputs-and-fixtures.md) | E1 | New |
 | [F1.6 — Adopt pykit Release 12](../../specs/epics/E1-foundation/F1.6-pykit-release-12.md) | E1 | New |
-| [F2.1 — Adapter protocol and normalization](../../specs/epics/E2-ingestion/F2.1-adapter-protocol.md) | E2 | New |
+| [F2.1 — Parser protocol, shared extraction and normalization](../../specs/epics/E2-ingestion/F2.1-adapter-protocol.md) | E2 | New |
 | [F2.2 — Encrypted source-file store](../../specs/epics/E2-ingestion/F2.2-source-file-store.md) | E2 | New |
 | [F2.3 — File and row deduplication](../../specs/epics/E2-ingestion/F2.3-deduplication.md) | E2 | New |
 | [F2.4 — First issuer end to end](../../specs/epics/E2-ingestion/F2.4-first-issuer.md) | E2 | New |
@@ -46,7 +46,8 @@ epics. Review findings and data quality before starting the review workflow.
 ## Decisions
 
 - [ADR-0001](../../adr/ADR-0001.md): the database is the source of truth.
-- [ADR-0002](../../adr/ADR-0002.md): one adapter per issuer.
+- [ADR-0002](../../adr/ADR-0002.md): one parser per issuer and format, CSV or
+  PDF.
 - [ADR-0003](../../adr/ADR-0003.md): money is integer minor units.
 - [ADR-0004](../../adr/ADR-0004.md): transaction type decides what is spend.
 - [ADR-0005](../../adr/ADR-0005.md): every statement is reconciled.
@@ -79,9 +80,10 @@ No commits name a scope ID yet.
 
 1. The repo builds, the Compose stack runs, and `task validate` passes.
 1. `spendlens import <file>` ingests every issuer's CSV or OFX file and PDF
-   summary into Postgres, and stores the encrypted original.
-1. Reimporting any file is a no-op, and overlapping CSV ranges create no
-   duplicates.
+   statement (summary and rows) into Postgres, and stores the encrypted
+   original.
+1. Reimporting any file is a no-op, and neither overlapping ranges nor the CSV
+   and PDF of one period create duplicates.
 1. `spendlens reconcile` shows every statement as reconciled or with a listed
    exception.
 1. Card payments are paired with checking debits, or listed for review.

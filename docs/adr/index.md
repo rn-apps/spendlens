@@ -6,11 +6,11 @@ Scope and work belong in [specs](../specs/index.md).
 | # | Decision | Scope |
 | -- | -- | -- |
 | [0001](ADR-0001.md) | SpendLens is a private single-household ledger where the database, not an LLM, is the source of truth | the product's boundary and its source of truth |
-| [0002](ADR-0002.md) | Transactions come from CSV/OFX exports and statement summaries from PDF, through one adapter per issuer | how data enters the ledger |
+| [0002](ADR-0002.md) | Transactions come from CSV, OFX or PDF, through one parser per issuer and format | how data enters the ledger |
 | [0003](ADR-0003.md) | Money is integer minor units in one home currency, signed from the account's point of view, and never a float | every stored and computed amount |
 | [0004](ADR-0004.md) | Transaction type decides what counts as spend, and every metric is defined once in `analytics` | metric definitions and the spend rule |
 | [0005](ADR-0005.md) | Every statement is reconciled against its PDF summary and a difference is never silent | statement reconciliation |
-| [0006](ADR-0006.md) | Imports deduplicate by file hash and by row identity, and an ambiguous match goes to review | reimports and overlapping exports |
+| [0006](ADR-0006.md) | Imports deduplicate by file hash and by row identity within a format, match across formats, and an ambiguous match goes to review | reimports, overlapping exports and the same transaction from two formats |
 | [0007](ADR-0007.md) | The ledger is PostgreSQL 17 on rn-forge-sqlalchemy and asyncpg, household-scoped in every query | the ledger database, its access layer and tenancy |
 | [0008](ADR-0008.md) | Source files are stored encrypted with Fernet and content-addressed by SHA-256, keyed outside the repo and the database | the source-file store and its key |
 | [0009](ADR-0009.md) | Login is local password accounts, hashed with argon2 by the app, with sessions stored in Postgres | authentication and session storage |

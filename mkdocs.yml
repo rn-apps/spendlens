@@ -87,7 +87,7 @@ nav:
               - F1.6 — Adopt pykit Release 12: specs/epics/E1-foundation/F1.6-pykit-release-12.md
           - E2 — Ingestion:
               - specs/epics/E2-ingestion/index.md
-              - F2.1 — Adapter protocol and normalization: specs/epics/E2-ingestion/F2.1-adapter-protocol.md
+              - F2.1 — Parser protocol, shared extraction and normalization: specs/epics/E2-ingestion/F2.1-adapter-protocol.md
               - F2.2 — Encrypted source-file store: specs/epics/E2-ingestion/F2.2-source-file-store.md
               - F2.3 — File and row deduplication: specs/epics/E2-ingestion/F2.3-deduplication.md
               - F2.4 — First issuer end to end: specs/epics/E2-ingestion/F2.4-first-issuer.md
@@ -149,5 +149,6 @@ nav:
               - F10.3 — Forecasting: specs/epics/E10-tax-and-planning/F10.3-forecasting.md
       - Ideas:
           - specs/ideas/index.md
+          - 'Data model: itemized merchant detail and multi-attribute spend': specs/ideas/data-model.md
   - Decisions: adr/index.md
 # END derived nav
