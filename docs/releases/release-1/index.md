@@ -27,7 +27,7 @@ epics. Review findings and data quality before starting the review workflow.
 | [F1.3 — Schema v1 and migrations](../../specs/epics/E1-foundation/F1.3-schema-v1.md) | E1 | New |
 | [F1.4 — Seeded taxonomy and money semantics](../../specs/epics/E1-foundation/F1.4-taxonomy-and-semantics.md) | E1 | New |
 | [F1.5 — Household inputs and redacted fixtures](../../specs/epics/E1-foundation/F1.5-inputs-and-fixtures.md) | E1 | New |
-| [F1.6 — Adopt pykit Release 12](../../specs/epics/E1-foundation/F1.6-pykit-release-12.md) | E1 | New |
+| [F1.6 — Adopt pykit Release 12](../../specs/epics/E1-foundation/F1.6-pykit-release-12.md) | E1 | Closed |
 | [F2.1 — Parser protocol, shared extraction and normalization](../../specs/epics/E2-ingestion/F2.1-adapter-protocol.md) | E2 | New |
 | [F2.2 — Encrypted source-file store](../../specs/epics/E2-ingestion/F2.2-source-file-store.md) | E2 | New |
 | [F2.3 — File and row deduplication](../../specs/epics/E2-ingestion/F2.3-deduplication.md) | E2 | New |
@@ -65,8 +65,10 @@ None.
 ## Progress
 
 F1.1 is closed: settings, the `spendlens` CLI and the database dependencies.
-Next are F1.2 to F1.4. The household inputs and redacted fixtures (F1.5) need
-the owner's facts, and the issuer adapters wait on them.
+F1.6 is closed: the database driver now comes from the `postgres` extra, and
+`CliApp` answers `spendlens --version`. Next are F1.2 to F1.4. The household
+inputs and redacted fixtures (F1.5) need the owner's facts, and the issuer
+adapters wait on them.
 
 ## Commits
 

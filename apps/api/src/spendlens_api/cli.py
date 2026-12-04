@@ -4,16 +4,12 @@ from collections.abc import Sequence
 from importlib.metadata import version as package_version
 
 from rn_forge.cli import CliApp
-from rn_forge.commons.runtime.console import console
 
-app = CliApp("spendlens", "SpendLens command-line tools.")
-
-
-@app.command("version")
-def version() -> None:
-    """Print the installed spendlens-api version."""
-    current = package_version("spendlens-api")
-    console.emit(current, quiet_text=current)
+app = CliApp(
+    "spendlens",
+    "SpendLens command-line tools.",
+    version=package_version("spendlens-api"),
+)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

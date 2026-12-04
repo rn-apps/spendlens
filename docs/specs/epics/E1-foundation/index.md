@@ -14,7 +14,7 @@
 | [F1.3 — Schema v1 and migrations](F1.3-schema-v1.md) | New | release-1 | 3 New |
 | [F1.4 — Seeded taxonomy and money semantics](F1.4-taxonomy-and-semantics.md) | New | release-1 | 2 New |
 | [F1.5 — Household inputs and redacted fixtures](F1.5-inputs-and-fixtures.md) | New | release-1 | 2 New |
-| [F1.6 — Adopt pykit Release 12](F1.6-pykit-release-12.md) | New | release-1 | 2 New |
+| [F1.6 — Adopt pykit Release 12](F1.6-pykit-release-12.md) | Closed | release-1 | 2 Closed |
 
 <!-- END derived features -->
 

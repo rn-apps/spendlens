@@ -12,7 +12,7 @@ Jump to: [E1–E10](#e1e10)
 
 | Epic | State | Features | Iterations |
 | -- | -- | -- | -- |
-| [E1 — Foundation](E1-foundation/index.md) | Active | 5 New · 1 Closed | release-1 |
+| [E1 — Foundation](E1-foundation/index.md) | Active | 4 New · 2 Closed | release-1 |
 | [E2 — Ingestion](E2-ingestion/index.md) | New | 6 New | release-1 |
 | [E3 — Ledger: reconciliation, transfers, classification](E3-ledger/index.md) | New | 5 New | release-1 |
 | [E4 — Analytics and reports](E4-analytics-and-reports/index.md) | New | 4 New | release-1 |

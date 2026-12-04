@@ -1544,16 +1544,16 @@ wheels = [
 
 [[package]]
 name = "rn-forge-cli"
-version = "0.2.1"
+version = "0.2.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rich" },
     { name = "rn-forge-commons" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fa/67/5bf2f1c15d1700e25f93c0fd10a57ccbf68352250343e498e50fda5590b2/rn_forge_cli-0.2.1.tar.gz", hash = "sha256:84b71d1c86a94ef568d5d897726902092fb1f0024a74211aa9aef955b4989eaf", size = 11198, upload-time = "2026-11-21T02:02:04.866Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/02/0533443ce964ae106c943a6c1a3648fb407caaa673c284c34dbcb0f87ce4/rn_forge_cli-0.2.3.tar.gz", hash = "sha256:abe397f1250077c0a2c99f8129fe69e32569009be8a04b80ca37813e6cac002f", size = 13078, upload-time = "2026-12-04T04:29:11.917Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b8/0a/18eb154e00cd010e0a44e4e2f000cc2aea7d4ce8f397499e849f33a8a171/rn_forge_cli-0.2.1-py3-none-any.whl", hash = "sha256:d89055bfd7137e32e4eaf1df7973583862d05e59efe1c11f00d99a52474f55d4", size = 12824, upload-time = "2026-11-21T02:02:03.605Z" },
+    { url = "https://files.pythonhosted.org/packages/be/67/26f55ccff008c50747957ddb640d47c563016d82351ae66cc3be3388e26f/rn_forge_cli-0.2.3-py3-none-any.whl", hash = "sha256:eecf0b493d96c15450bf8b197fccad4a9ba635e97ffedd2fbc0cb77f596939cb", size = 15142, upload-time = "2026-12-04T04:29:10.871Z" },
 ]
 
 [[package]]
@@ -1595,20 +1595,23 @@ wheels = [
 
 [[package]]
 name = "rn-forge-sqlalchemy"
-version = "0.2.4"
+version = "0.2.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "rn-forge-web" },
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/eb/f6/ed9fb81ce2cf8d1ae76480bbcc7e17aff5fb1f1d88b50c08c9495dd83d30/rn_forge_sqlalchemy-0.2.4.tar.gz", hash = "sha256:a6e3971e9bdc35aa0b70fcc40c078ffb81a1de101bc01f9c13bab2fb4c592530", size = 12539, upload-time = "2026-11-18T05:31:22.683Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/02/4a/9adce814dd38b2a05dea23184f882d95b59fb9081521c49423dd89d71b53/rn_forge_sqlalchemy-0.2.5.tar.gz", hash = "sha256:98b5741ebcbf32a75732d53079c48b483eb14e16334b1817dfd83b51bb708d8a", size = 16076, upload-time = "2026-11-24T14:06:11.954Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/46/08/0b123cdc670c21a6832f0e08ba636e8defeb5970aa60bcf9a7691d3b702b/rn_forge_sqlalchemy-0.2.4-py3-none-any.whl", hash = "sha256:3b26ff052d98ea4b8b15833f4ac5381e4b342b331fe9a781bc3ea24f8fbae88f", size = 14707, upload-time = "2026-11-18T05:31:21.29Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/ba/d9408d2d06fbfc07215b7b173e7d8090adfdaf4d593ecff9bb11baa3a2b0/rn_forge_sqlalchemy-0.2.5-py3-none-any.whl", hash = "sha256:a129e2329ee6b0555ebadc923af03d73405e45078cc2c7bb401bfa0372cacde9", size = 19260, upload-time = "2026-11-24T14:06:10.868Z" },
 ]
 
 [package.optional-dependencies]
 migrations = [
     { name = "alembic" },
+]
+postgres = [
+    { name = "asyncpg" },
 ]
 
 [[package]]
@@ -1773,11 +1776,10 @@ name = "spendlens-api"
 version = "0.1.0"
 source = { editable = "apps/api" }
 dependencies = [
-    { name = "asyncpg" },
     { name = "rn-forge-cli" },
     { name = "rn-forge-commons" },
     { name = "rn-forge-fastapi" },
-    { name = "rn-forge-sqlalchemy", extra = ["migrations"] },
+    { name = "rn-forge-sqlalchemy", extra = ["migrations", "postgres"] },
     { name = "rn-forge-web" },
 ]
 
@@ -1789,11 +1791,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "asyncpg", specifier = ">=0.32.0,<0.33" },
-    { name = "rn-forge-cli", specifier = ">=0.2.1,<0.3" },
+    { name = "rn-forge-cli", specifier = ">=0.2.2,<0.3" },
     { name = "rn-forge-commons", specifier = ">=0.10.1,<0.11" },
     { name = "rn-forge-fastapi", specifier = ">=0.5.2,<0.6" },
-    { name = "rn-forge-sqlalchemy", extras = ["migrations"], specifier = ">=0.2.4,<0.3" },
+    { name = "rn-forge-sqlalchemy", extras = ["migrations", "postgres"], specifier = ">=0.2.5,<0.3" },
     { name = "rn-forge-web", specifier = ">=0.3.3,<0.4" },
 ]
 
