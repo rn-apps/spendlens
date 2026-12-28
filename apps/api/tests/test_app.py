@@ -10,6 +10,11 @@ def test_liveness_passes():
     assert client.get("/livez").json() == {"status": "pass"}
 
 
+def test_the_application_starts():
+    with TestClient(app) as started:
+        assert started.get("/livez").status_code == 200
+
+
 def test_page_size_is_clamped_to_the_cap():
     response = client.get("/v1/items", params={"pageSize": 1000})
     assert response.status_code == 200

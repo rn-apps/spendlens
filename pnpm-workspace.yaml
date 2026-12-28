@@ -5,3 +5,5 @@ allowBuilds:
   lmdb: true
   msgpackr-extract: true
   "@parcel/watcher": true
+minimumReleaseAgeExclude:
+  - "@rn-forge/ng@0.11.0"
