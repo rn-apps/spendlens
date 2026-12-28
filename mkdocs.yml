@@ -85,6 +85,8 @@ nav:
               - F1.4 — Seeded taxonomy and money semantics: specs/epics/E1-foundation/F1.4-taxonomy-and-semantics.md
               - F1.5 — Household inputs and redacted fixtures: specs/epics/E1-foundation/F1.5-inputs-and-fixtures.md
               - F1.6 — Adopt pykit Release 12: specs/epics/E1-foundation/F1.6-pykit-release-12.md
+              - F1.7 — Current kiln and ngkit 0.8: specs/epics/E1-foundation/F1.7-current-kiln-and-ngkit.md
+              - F1.8 — Settings on pykit's `EnvSettings`: specs/epics/E1-foundation/F1.8-settings-on-envsettings.md
           - E2 — Ingestion:
               - specs/epics/E2-ingestion/index.md
               - F2.1 — Parser protocol, shared extraction and normalization: specs/epics/E2-ingestion/F2.1-adapter-protocol.md
@@ -129,6 +131,7 @@ nav:
               - F7.5 — Charts and cards: specs/epics/E7-frontend-foundation/F7.5-charts-and-cards.md
               - F7.6 — Feedback primitives: specs/epics/E7-frontend-foundation/F7.6-feedback-primitives.md
               - F7.7 — Upstream to ng-tailwind: specs/epics/E7-frontend-foundation/F7.7-upstream-to-ngkit.md
+              - F7.8 — The web app uses the generated client: specs/epics/E7-frontend-foundation/F7.8-generated-client-in-the-app.md
           - E8 — Dashboards:
               - specs/epics/E8-dashboards/index.md
               - F8.1 — Overview: specs/epics/E8-dashboards/F8.1-overview.md

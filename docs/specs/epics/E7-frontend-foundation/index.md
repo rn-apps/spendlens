@@ -15,6 +15,7 @@
 | [F7.5 — Charts and cards](F7.5-charts-and-cards.md) | New | — | — |
 | [F7.6 — Feedback primitives](F7.6-feedback-primitives.md) | New | — | — |
 | [F7.7 — Upstream to ng-tailwind](F7.7-upstream-to-ngkit.md) | New | — | — |
+| [F7.8 — The web app uses the generated client](F7.8-generated-client-in-the-app.md) | New | — | 2 New |
 
 <!-- END derived features -->
 

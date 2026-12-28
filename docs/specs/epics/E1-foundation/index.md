@@ -15,6 +15,8 @@
 | [F1.4 — Seeded taxonomy and money semantics](F1.4-taxonomy-and-semantics.md) | New | release-1 | 2 New |
 | [F1.5 — Household inputs and redacted fixtures](F1.5-inputs-and-fixtures.md) | New | release-1 | 2 New |
 | [F1.6 — Adopt pykit Release 12](F1.6-pykit-release-12.md) | Closed | release-1 | 2 Closed |
+| [F1.7 — Current kiln and ngkit 0.8](F1.7-current-kiln-and-ngkit.md) | New | — | 3 New |
+| [F1.8 — Settings on pykit's `EnvSettings`](F1.8-settings-on-envsettings.md) | New | — | 1 New |
 
 <!-- END derived features -->
 
