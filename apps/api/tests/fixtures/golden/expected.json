@@ -1,0 +1,45 @@
+{
+  "period_totals": {
+    "gross": 29600,
+    "refunds": 1500,
+    "net": 28100,
+    "income": 300000,
+    "non_spend": 25000,
+    "financing_cost": 1100
+  },
+  "monthly_gross_posting": {
+    "2026-01": 20500,
+    "2026-02": 9100
+  },
+  "monthly_gross_transaction": {
+    "2026-01": 24500,
+    "2026-02": 5100
+  },
+  "gross_by_category": {
+    "groceries": 14000,
+    "dining": 8500,
+    "utilities": 3500,
+    "Uncategorized": 3600
+  },
+  "net_by_category": {
+    "groceries": 12500,
+    "dining": 8500,
+    "utilities": 3500,
+    "Uncategorized": 3600
+  },
+  "gross_by_person": {
+    "A": 18100,
+    "B": 11500
+  },
+  "net_by_person": {
+    "A": 16600,
+    "B": 11500
+  },
+  "gross_by_account": {
+    "card 1": 17600,
+    "card 2": 11500,
+    "checking 1": 500,
+    "checking 2": 0
+  },
+  "filtered_card_one_january": 12500
+}

@@ -2,14 +2,15 @@
 
 |  |  |
 | -- | -- |
-| **State** | New |
+| **State** | Active |
+| **Start Date** | 2026-12-28 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F4.1 — Metric definitions](F4.1-metrics.md) | New | release-1 | 2 New |
-| [F4.2 — Recurring charges, spikes and fees](F4.2-detectors.md) | New | release-1 | 2 New |
+| [F4.1 — Metric definitions](F4.1-metrics.md) | Closed | release-1 | 2 Closed |
+| [F4.2 — Recurring charges, spikes and fees](F4.2-detectors.md) | Closed | release-1 | 2 Closed |
 | [F4.3 — Savings opportunities](F4.3-savings-opportunities.md) | New | release-1 | 2 New |
 | [F4.4 — Household and savings reports](F4.4-reports.md) | New | release-1 | 2 New |
 
