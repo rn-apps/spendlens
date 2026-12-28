@@ -7,7 +7,9 @@
 The first milestone, M0: every account's statements ingested from the command
 line into Postgres, reconciled, with transfers paired and a first spending and
 savings report. It carries the foundation, ingestion, ledger and analytics
-epics. Review findings and data quality before starting the review workflow.
+epics. It is core only: itemized purchases and shared bills come later, as
+modules ([ADR-0016](../../adr/ADR-0016.md)). Review findings and data quality
+before starting the review workflow.
 
 ## Entry criteria
 
@@ -57,6 +59,8 @@ epics. Review findings and data quality before starting the review workflow.
 - [ADR-0011](../../adr/ADR-0011.md): the LLM is off by default and capped.
 - [ADR-0012](../../adr/ADR-0012.md): classification precedence.
 - [ADR-0014](../../adr/ADR-0014.md): one pipeline for the CLI and the web app.
+- [ADR-0016](../../adr/ADR-0016.md): the ledger is the core; purchases and
+  shared bills are later modules.
 
 ## Breaking changes
 

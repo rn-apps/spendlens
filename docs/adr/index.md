@@ -20,6 +20,7 @@ Scope and work belong in [specs](../specs/index.md).
 | [0013](ADR-0013.md) | The assistant turns a question into a typed, allowlisted query run by `analytics`, never SQL | the natural-language query path |
 | [0014](ADR-0014.md) | One pipeline in the API package serves the CLI and the web app, and imports run synchronously | where import and report logic lives and how imports run |
 | [0015](ADR-0015.md) | The web app is Angular on ng-tailwind and ECharts, and generic components are built in the app then upstreamed | the web app's UI kit and component policy |
+| [0016](ADR-0016.md) | The ledger is the core, and merchant purchases and shared bills are internal modules that depend on it | module boundaries in the API package |
 
 <!-- BEGIN rn-forge kiln -->
 
