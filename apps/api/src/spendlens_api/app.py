@@ -14,7 +14,15 @@ from starlette.middleware import Middleware
 
 from spendlens_api.config import Settings, load_settings
 from spendlens_api.errors import problem_registry
-from spendlens_api.http import accounts, analytics, imports, transactions
+from spendlens_api.http import (
+    accounts,
+    analytics,
+    imports,
+    review,
+    rules,
+    statements,
+    transactions,
+)
 from spendlens_api.http.access import LocalOnly
 
 __all__ = ["app", "create_app"]
@@ -58,6 +66,9 @@ def create_app(
             imports.router,
             analytics.router,
             transactions.router,
+            rules.router,
+            review.router,
+            statements.router,
         ),
         lifespan=lifespan,
         title="spendlens",

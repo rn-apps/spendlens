@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateImportData, CreateImportErrors, CreateImportResponses, ExportTransactionsData, ExportTransactionsErrors, ExportTransactionsResponses, GetBreakdownData, GetBreakdownErrors, GetBreakdownResponses, GetFeesData, GetFeesErrors, GetFeesResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, GetTrendData, GetTrendErrors, GetTrendResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListImportsData, ListImportsErrors, ListImportsResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListRecurringData, ListRecurringErrors, ListRecurringResponses, ListSpikesData, ListSpikesErrors, ListSpikesResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LivezListData, LivezListErrors, LivezListResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses } from './types.gen';
+import type { AcceptTransactionData, AcceptTransactionErrors, AcceptTransactionResponses, CreateImportData, CreateImportErrors, CreateImportResponses, CreateRuleData, CreateRuleErrors, CreateRuleResponses, DeleteRuleData, DeleteRuleErrors, DeleteRuleResponses, DiscardTransactionData, DiscardTransactionErrors, DiscardTransactionResponses, ExportTransactionsData, ExportTransactionsErrors, ExportTransactionsResponses, GetBreakdownData, GetBreakdownErrors, GetBreakdownResponses, GetFeesData, GetFeesErrors, GetFeesResponses, GetReviewData, GetReviewErrors, GetReviewResponses, GetStatementCoverageData, GetStatementCoverageErrors, GetStatementCoverageResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, GetTrendData, GetTrendErrors, GetTrendResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListImportsData, ListImportsErrors, ListImportsResponses, ListMerchantsData, ListMerchantsErrors, ListMerchantsResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListRecurringData, ListRecurringErrors, ListRecurringResponses, ListRulesData, ListRulesErrors, ListRulesResponses, ListSpikesData, ListSpikesErrors, ListSpikesResponses, ListStatementsData, ListStatementsErrors, ListStatementsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LivezListData, LivezListErrors, LivezListResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, ResolveExceptionData, ResolveExceptionErrors, ResolveExceptionResponses, UpdateRuleData, UpdateRuleErrors, UpdateRuleResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -85,6 +85,27 @@ export const getSummary = <ThrowOnError extends boolean = false>(options?: Optio
 export const getTrend = <ThrowOnError extends boolean = false>(options: Options<GetTrendData, ThrowOnError>): RequestResult<GetTrendResponses, GetTrendErrors, ThrowOnError> => (options.client ?? client).get<GetTrendResponses, GetTrendErrors, ThrowOnError>({ url: '/v1/analytics/trend', ...options });
 
 /**
+ * List Categories
+ *
+ * List the categories as a tree.
+ */
+export const listCategories = <ThrowOnError extends boolean = false>(options?: Options<ListCategoriesData, ThrowOnError>): RequestResult<ListCategoriesResponses, ListCategoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListCategoriesResponses, ListCategoriesErrors, ThrowOnError>({ url: '/v1/categories', ...options });
+
+/**
+ * Resolve
+ *
+ * Accept an open exception's difference, saying why.
+ */
+export const resolveException = <ThrowOnError extends boolean = false>(options: Options<ResolveExceptionData, ThrowOnError>): RequestResult<ResolveExceptionResponses, ResolveExceptionErrors, ThrowOnError> => (options.client ?? client).post<ResolveExceptionResponses, ResolveExceptionErrors, ThrowOnError>({
+    url: '/v1/exceptions/{exception_id}/resolve',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * List Imports
  *
  * List the import jobs, newest first.
@@ -107,11 +128,81 @@ export const createImport = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
+ * List Merchants
+ *
+ * Find merchants by name.
+ */
+export const listMerchants = <ThrowOnError extends boolean = false>(options?: Options<ListMerchantsData, ThrowOnError>): RequestResult<ListMerchantsResponses, ListMerchantsErrors, ThrowOnError> => (options?.client ?? client).get<ListMerchantsResponses, ListMerchantsErrors, ThrowOnError>({ url: '/v1/merchants', ...options });
+
+/**
  * List People
  *
  * List the members.
  */
 export const listPeople = <ThrowOnError extends boolean = false>(options?: Options<ListPeopleData, ThrowOnError>): RequestResult<ListPeopleResponses, ListPeopleErrors, ThrowOnError> => (options?.client ?? client).get<ListPeopleResponses, ListPeopleErrors, ThrowOnError>({ url: '/v1/people', ...options });
+
+/**
+ * Get Review
+ *
+ * List what needs a person.
+ */
+export const getReview = <ThrowOnError extends boolean = false>(options?: Options<GetReviewData, ThrowOnError>): RequestResult<GetReviewResponses, GetReviewErrors, ThrowOnError> => (options?.client ?? client).get<GetReviewResponses, GetReviewErrors, ThrowOnError>({ url: '/v1/review', ...options });
+
+/**
+ * List Rules
+ *
+ * List the rules.
+ */
+export const listRules = <ThrowOnError extends boolean = false>(options?: Options<ListRulesData, ThrowOnError>): RequestResult<ListRulesResponses, ListRulesErrors, ThrowOnError> => (options?.client ?? client).get<ListRulesResponses, ListRulesErrors, ThrowOnError>({ url: '/v1/rules', ...options });
+
+/**
+ * Add Rule
+ *
+ * Add a rule and re-classify history.
+ */
+export const createRule = <ThrowOnError extends boolean = false>(options: Options<CreateRuleData, ThrowOnError>): RequestResult<CreateRuleResponses, CreateRuleErrors, ThrowOnError> => (options.client ?? client).post<CreateRuleResponses, CreateRuleErrors, ThrowOnError>({
+    url: '/v1/rules',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove Rule
+ *
+ * Delete a rule and re-classify history.
+ */
+export const deleteRule = <ThrowOnError extends boolean = false>(options: Options<DeleteRuleData, ThrowOnError>): RequestResult<DeleteRuleResponses, DeleteRuleErrors, ThrowOnError> => (options.client ?? client).delete<DeleteRuleResponses, DeleteRuleErrors, ThrowOnError>({ url: '/v1/rules/{rule_id}', ...options });
+
+/**
+ * Change Rule
+ *
+ * Change a rule and re-classify history.
+ */
+export const updateRule = <ThrowOnError extends boolean = false>(options: Options<UpdateRuleData, ThrowOnError>): RequestResult<UpdateRuleResponses, UpdateRuleErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRuleResponses, UpdateRuleErrors, ThrowOnError>({
+    url: '/v1/rules/{rule_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Statements
+ *
+ * List the statements with their exceptions.
+ */
+export const listStatements = <ThrowOnError extends boolean = false>(options?: Options<ListStatementsData, ThrowOnError>): RequestResult<ListStatementsResponses, ListStatementsErrors, ThrowOnError> => (options?.client ?? client).get<ListStatementsResponses, ListStatementsErrors, ThrowOnError>({ url: '/v1/statements', ...options });
+
+/**
+ * Get Coverage
+ *
+ * List each account's months with and without a statement.
+ */
+export const getStatementCoverage = <ThrowOnError extends boolean = false>(options?: Options<GetStatementCoverageData, ThrowOnError>): RequestResult<GetStatementCoverageResponses, GetStatementCoverageErrors, ThrowOnError> => (options?.client ?? client).get<GetStatementCoverageResponses, GetStatementCoverageErrors, ThrowOnError>({ url: '/v1/statements/coverage', ...options });
 
 /**
  * List Transactions
@@ -133,3 +224,31 @@ export const exportTransactions = <ThrowOnError extends boolean = false>(options
  * Return one transaction with its provenance, transfer and history.
  */
 export const getTransaction = <ThrowOnError extends boolean = false>(options: Options<GetTransactionData, ThrowOnError>): RequestResult<GetTransactionResponses, GetTransactionErrors, ThrowOnError> => (options.client ?? client).get<GetTransactionResponses, GetTransactionErrors, ThrowOnError>({ url: '/v1/transactions/{transaction_id}', ...options });
+
+/**
+ * Update Transaction
+ *
+ * Set the category, type or note of one transaction.
+ */
+export const updateTransaction = <ThrowOnError extends boolean = false>(options: Options<UpdateTransactionData, ThrowOnError>): RequestResult<UpdateTransactionResponses, UpdateTransactionErrors, ThrowOnError> => (options.client ?? client).patch<UpdateTransactionResponses, UpdateTransactionErrors, ThrowOnError>({
+    url: '/v1/transactions/{transaction_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Accept
+ *
+ * Post a row held for review.
+ */
+export const acceptTransaction = <ThrowOnError extends boolean = false>(options: Options<AcceptTransactionData, ThrowOnError>): RequestResult<AcceptTransactionResponses, AcceptTransactionErrors, ThrowOnError> => (options.client ?? client).post<AcceptTransactionResponses, AcceptTransactionErrors, ThrowOnError>({ url: '/v1/transactions/{transaction_id}/accept', ...options });
+
+/**
+ * Discard
+ *
+ * Remove a row held for review as a duplicate.
+ */
+export const discardTransaction = <ThrowOnError extends boolean = false>(options: Options<DiscardTransactionData, ThrowOnError>): RequestResult<DiscardTransactionResponses, DiscardTransactionErrors, ThrowOnError> => (options.client ?? client).post<DiscardTransactionResponses, DiscardTransactionErrors, ThrowOnError>({ url: '/v1/transactions/{transaction_id}/discard', ...options });

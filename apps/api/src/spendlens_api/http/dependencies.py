@@ -45,7 +45,8 @@ async def _get_session(sessions: Sessions) -> AsyncGenerator[AsyncSession]:
         yield session
 
 
-Session = Annotated[AsyncSession, Depends(_get_session)]
+# Function scope commits a change before its response is sent.
+Session = Annotated[AsyncSession, Depends(_get_session, scope="function")]
 
 
 async def _get_household(session: Session) -> Household:

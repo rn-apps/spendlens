@@ -417,7 +417,8 @@ def _fill(
         txn.statement_id = statement_for(posting_date)
     if txn.statement_id is not None and txn.status == "unassigned":
         txn.status = "posted"
-    if txn.transaction_type == "other":
+    by_hand = txn.details.get("type_source") == "manual"
+    if txn.transaction_type == "other" and not by_hand:
         txn.transaction_type = row.row.transaction_type
     if row.row.category_hint and "category_hint" not in txn.details:
         txn.details = {**txn.details, "category_hint": row.row.category_hint}

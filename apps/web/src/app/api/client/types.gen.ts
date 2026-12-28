@@ -53,6 +53,26 @@ export type Account = {
 };
 
 /**
+ * AccountCoverage
+ *
+ * One account's months.
+ */
+export type AccountCoverage = {
+    /**
+     * Accountid
+     */
+    accountId: number;
+    /**
+     * Accountname
+     */
+    accountName: string;
+    /**
+     * Months
+     */
+    months: Array<CoverageMonth>;
+};
+
+/**
  * AccountList
  *
  * Every account.
@@ -151,6 +171,42 @@ export type BreakdownRow = {
 };
 
 /**
+ * Category
+ *
+ * One category.
+ */
+export type Category = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+};
+
+/**
+ * CategoryList
+ *
+ * The two-level category tree.
+ */
+export type CategoryList = {
+    /**
+     * Items
+     */
+    items: Array<TopCategory>;
+};
+
+/**
  * ChargeTotal
  *
  * Fees or interest of one account or one month.
@@ -233,6 +289,87 @@ export type Classified = {
      * Unclassified
      */
     unclassified: number;
+};
+
+/**
+ * Conditions
+ *
+ * What a row must satisfy, all of it. At least one is set.
+ */
+export type Conditions = {
+    /**
+     * Accountid
+     */
+    accountId?: number | null;
+    /**
+     * Amountmaxminor
+     */
+    amountMaxMinor?: number | null;
+    /**
+     * Amountminminor
+     */
+    amountMinMinor?: number | null;
+    /**
+     * Descriptioncontains
+     */
+    descriptionContains?: string | null;
+    /**
+     * Merchantid
+     */
+    merchantId?: number | null;
+};
+
+/**
+ * CorrectedTransaction
+ *
+ * The row as it now is, and how many other rows changed category.
+ */
+export type CorrectedTransaction = {
+    /**
+     * Reclassified
+     */
+    reclassified: number;
+    transaction: Transaction;
+};
+
+/**
+ * Coverage
+ *
+ * Every account's months.
+ */
+export type Coverage = {
+    /**
+     * Items
+     */
+    items: Array<AccountCoverage>;
+};
+
+/**
+ * CoverageMonth
+ *
+ * A month, as ``YYYY-MM``, and whether a statement ends in it.
+ */
+export type CoverageMonth = {
+    /**
+     * Covered
+     */
+    covered: boolean;
+    /**
+     * Month
+     */
+    month: string;
+};
+
+/**
+ * DeletedRule
+ *
+ * How many rows changed category or source.
+ */
+export type DeletedRule = {
+    /**
+     * Changed
+     */
+    changed: number;
 };
 
 /**
@@ -383,6 +520,38 @@ export type ImportOutcome = {
      * Rowsskipped
      */
     rowsSkipped: number;
+};
+
+/**
+ * Merchant
+ *
+ * One merchant, with its default category.
+ */
+export type Merchant = {
+    /**
+     * Categoryid
+     */
+    categoryId: number | null;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * MerchantList
+ *
+ * The merchants found.
+ */
+export type MerchantList = {
+    /**
+     * Items
+     */
+    items: Array<Merchant>;
 };
 
 /**
@@ -560,6 +729,58 @@ export type Provenance = {
 };
 
 /**
+ * ReconciliationItem
+ *
+ * A statement figure the imported rows disagree with.
+ */
+export type ReconciliationItem = {
+    /**
+     * Accountid
+     */
+    accountId: number;
+    /**
+     * Accountname
+     */
+    accountName: string;
+    /**
+     * Actualminor
+     */
+    actualMinor: number;
+    /**
+     * Expectedminor
+     */
+    expectedMinor: number;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Periodend
+     */
+    periodEnd: string;
+    /**
+     * Periodstart
+     */
+    periodStart: string;
+    /**
+     * Resolutionnote
+     */
+    resolutionNote: string | null;
+    /**
+     * Statementid
+     */
+    statementId: number;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Term
+     */
+    term: string;
+};
+
+/**
  * Recurring
  *
  * The recurring charges, costliest per year first.
@@ -573,6 +794,208 @@ export type Recurring = {
      * Items
      */
     items: Array<Series>;
+};
+
+/**
+ * Resolution
+ *
+ * Why the difference is accepted.
+ */
+export type Resolution = {
+    /**
+     * Note
+     */
+    note: string;
+};
+
+/**
+ * ResolvedException
+ *
+ * The exception as it now is.
+ */
+export type ResolvedException = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Resolutionnote
+     */
+    resolutionNote: string | null;
+    /**
+     * Status
+     */
+    status: string;
+};
+
+/**
+ * Review
+ *
+ * The open items, with how many there are of every kind.
+ */
+export type Review = {
+    /**
+     * Counts
+     */
+    counts: {
+        [key: string]: number;
+    };
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<ReviewItem>;
+};
+
+/**
+ * ReviewItem
+ *
+ * One open item.
+ *
+ * An ``unclassified`` item is a merchant's group: ``rowCount`` and
+ * ``totalMinor`` cover all its rows and ``transactions`` holds the newest.
+ */
+export type ReviewItem = {
+    exception: ReconciliationItem | null;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Kind
+     */
+    kind: 'unclassified' | 'ambiguous_transfer' | 'unmatched_card_payment' | 'import_collision' | 'reconciliation_exception';
+    /**
+     * Merchantid
+     */
+    merchantId: number | null;
+    /**
+     * Merchantname
+     */
+    merchantName: string | null;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Rowcount
+     */
+    rowCount: number | null;
+    /**
+     * Totalminor
+     */
+    totalMinor: number | null;
+    /**
+     * Transactions
+     */
+    transactions: Array<Transaction>;
+};
+
+/**
+ * Rule
+ *
+ * One rule. The lowest priority number applies first.
+ */
+export type Rule = {
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Categoryid
+     */
+    categoryId: number;
+    conditions: Conditions;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string | null;
+    /**
+     * Priority
+     */
+    priority: number;
+};
+
+/**
+ * RuleCreate
+ *
+ * A new rule. Without a priority it comes after the others.
+ */
+export type RuleCreate = {
+    /**
+     * Active
+     */
+    active?: boolean;
+    /**
+     * Categoryid
+     */
+    categoryId: number;
+    conditions: Conditions;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Priority
+     */
+    priority?: number | null;
+};
+
+/**
+ * RuleList
+ *
+ * Every rule, the first to apply first.
+ */
+export type RuleList = {
+    /**
+     * Items
+     */
+    items: Array<Rule>;
+};
+
+/**
+ * RulePatch
+ *
+ * What to change of a rule. ``conditions`` replaces them all.
+ */
+export type RulePatch = {
+    /**
+     * Active
+     */
+    active?: boolean | null;
+    /**
+     * Categoryid
+     */
+    categoryId?: number | null;
+    conditions?: Conditions | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Priority
+     */
+    priority?: number | null;
+};
+
+/**
+ * SavedRule
+ *
+ * The rule, and how many rows changed category or source.
+ */
+export type SavedRule = {
+    /**
+     * Changed
+     */
+    changed: number;
+    rule: Rule;
 };
 
 /**
@@ -661,6 +1084,66 @@ export type Spikes = {
 };
 
 /**
+ * Statement
+ *
+ * One statement period of an account.
+ */
+export type Statement = {
+    /**
+     * Accountid
+     */
+    accountId: number;
+    /**
+     * Accountname
+     */
+    accountName: string;
+    /**
+     * Closingbalanceminor
+     */
+    closingBalanceMinor: number | null;
+    /**
+     * Exceptions
+     */
+    exceptions: Array<ReconciliationItem>;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Openingbalanceminor
+     */
+    openingBalanceMinor: number | null;
+    /**
+     * Periodend
+     */
+    periodEnd: string;
+    /**
+     * Periodstart
+     */
+    periodStart: string;
+    /**
+     * State
+     */
+    state: 'reconciled' | 'exception' | 'resolved' | 'awaiting_rows';
+};
+
+/**
+ * StatementList
+ *
+ * Every statement, by account and period.
+ */
+export type StatementList = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<Statement>;
+};
+
+/**
  * StepUp
  *
  * A price rise that held.
@@ -694,6 +1177,34 @@ export type Summary = {
     currency: string;
     current: Metrics;
     previous: Metrics | null;
+};
+
+/**
+ * TopCategory
+ *
+ * A top-level category with its children.
+ */
+export type TopCategory = {
+    /**
+     * Children
+     */
+    children: Array<Category>;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
 };
 
 /**
@@ -820,6 +1331,33 @@ export type TransactionPage = {
      * Totalcount
      */
     totalCount: number;
+};
+
+/**
+ * TransactionPatch
+ *
+ * What to change. A field that is left out stays as it is.
+ *
+ * A null or blank ``note`` clears it. ``applyTo: merchant`` also makes
+ * ``categoryId`` the default of the row's merchant.
+ */
+export type TransactionPatch = {
+    /**
+     * Applyto
+     */
+    applyTo?: 'transaction' | 'merchant';
+    /**
+     * Categoryid
+     */
+    categoryId?: number | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Transactiontype
+     */
+    transactionType?: 'purchase' | 'refund' | 'fee' | 'interest' | 'cash_advance' | 'card_payment' | 'transfer' | 'income' | 'adjustment' | 'other' | null;
 };
 
 /**
@@ -1843,6 +2381,165 @@ export type GetTrendResponses = {
 
 export type GetTrendResponse = GetTrendResponses[keyof GetTrendResponses];
 
+export type ListCategoriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/categories';
+};
+
+export type ListCategoriesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListCategoriesError = ListCategoriesErrors[keyof ListCategoriesErrors];
+
+export type ListCategoriesResponses = {
+    /**
+     * Successful Response
+     */
+    200: CategoryList;
+};
+
+export type ListCategoriesResponse = ListCategoriesResponses[keyof ListCategoriesResponses];
+
+export type ResolveExceptionData = {
+    body: Resolution;
+    path: {
+        /**
+         * Exception Id
+         */
+        exception_id: number;
+    };
+    query?: never;
+    url: '/v1/exceptions/{exception_id}/resolve';
+};
+
+export type ResolveExceptionErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ResolveExceptionError = ResolveExceptionErrors[keyof ResolveExceptionErrors];
+
+export type ResolveExceptionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ResolvedException;
+};
+
+export type ResolveExceptionResponse = ResolveExceptionResponses[keyof ResolveExceptionResponses];
+
 export type ListImportsData = {
     body?: never;
     path?: never;
@@ -2010,6 +2707,92 @@ export type CreateImportResponses = {
 
 export type CreateImportResponse = CreateImportResponses[keyof CreateImportResponses];
 
+export type ListMerchantsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/v1/merchants';
+};
+
+export type ListMerchantsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListMerchantsError = ListMerchantsErrors[keyof ListMerchantsErrors];
+
+export type ListMerchantsResponses = {
+    /**
+     * Successful Response
+     */
+    200: MerchantList;
+};
+
+export type ListMerchantsResponse = ListMerchantsResponses[keyof ListMerchantsResponses];
+
 export type ListPeopleData = {
     body?: never;
     path?: never;
@@ -2086,6 +2869,566 @@ export type ListPeopleResponses = {
 };
 
 export type ListPeopleResponse = ListPeopleResponses[keyof ListPeopleResponses];
+
+export type GetReviewData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Kind
+         */
+        kind?: 'unclassified' | 'ambiguous_transfer' | 'unmatched_card_payment' | 'import_collision' | 'reconciliation_exception' | null;
+        /**
+         * Limit
+         *
+         * Items per kind.
+         */
+        limit?: number;
+    };
+    url: '/v1/review';
+};
+
+export type GetReviewErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type GetReviewError = GetReviewErrors[keyof GetReviewErrors];
+
+export type GetReviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: Review;
+};
+
+export type GetReviewResponse = GetReviewResponses[keyof GetReviewResponses];
+
+export type ListRulesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/rules';
+};
+
+export type ListRulesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListRulesError = ListRulesErrors[keyof ListRulesErrors];
+
+export type ListRulesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RuleList;
+};
+
+export type ListRulesResponse = ListRulesResponses[keyof ListRulesResponses];
+
+export type CreateRuleData = {
+    body: RuleCreate;
+    path?: never;
+    query?: never;
+    url: '/v1/rules';
+};
+
+export type CreateRuleErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type CreateRuleError = CreateRuleErrors[keyof CreateRuleErrors];
+
+export type CreateRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedRule;
+};
+
+export type CreateRuleResponse = CreateRuleResponses[keyof CreateRuleResponses];
+
+export type DeleteRuleData = {
+    body?: never;
+    path: {
+        /**
+         * Rule Id
+         */
+        rule_id: number;
+    };
+    query?: never;
+    url: '/v1/rules/{rule_id}';
+};
+
+export type DeleteRuleErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type DeleteRuleError = DeleteRuleErrors[keyof DeleteRuleErrors];
+
+export type DeleteRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeletedRule;
+};
+
+export type DeleteRuleResponse = DeleteRuleResponses[keyof DeleteRuleResponses];
+
+export type UpdateRuleData = {
+    body: RulePatch;
+    path: {
+        /**
+         * Rule Id
+         */
+        rule_id: number;
+    };
+    query?: never;
+    url: '/v1/rules/{rule_id}';
+};
+
+export type UpdateRuleErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type UpdateRuleError = UpdateRuleErrors[keyof UpdateRuleErrors];
+
+export type UpdateRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedRule;
+};
+
+export type UpdateRuleResponse = UpdateRuleResponses[keyof UpdateRuleResponses];
+
+export type ListStatementsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/statements';
+};
+
+export type ListStatementsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListStatementsError = ListStatementsErrors[keyof ListStatementsErrors];
+
+export type ListStatementsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StatementList;
+};
+
+export type ListStatementsResponse = ListStatementsResponses[keyof ListStatementsResponses];
+
+export type GetStatementCoverageData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/statements/coverage';
+};
+
+export type GetStatementCoverageErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type GetStatementCoverageError = GetStatementCoverageErrors[keyof GetStatementCoverageErrors];
+
+export type GetStatementCoverageResponses = {
+    /**
+     * Successful Response
+     */
+    200: Coverage;
+};
+
+export type GetStatementCoverageResponse = GetStatementCoverageResponses[keyof GetStatementCoverageResponses];
 
 export type ListTransactionsData = {
     body?: never;
@@ -2444,3 +3787,249 @@ export type GetTransactionResponses = {
 };
 
 export type GetTransactionResponse = GetTransactionResponses[keyof GetTransactionResponses];
+
+export type UpdateTransactionData = {
+    body: TransactionPatch;
+    path: {
+        /**
+         * Transaction Id
+         */
+        transaction_id: number;
+    };
+    query?: never;
+    url: '/v1/transactions/{transaction_id}';
+};
+
+export type UpdateTransactionErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type UpdateTransactionError = UpdateTransactionErrors[keyof UpdateTransactionErrors];
+
+export type UpdateTransactionResponses = {
+    /**
+     * Successful Response
+     */
+    200: CorrectedTransaction;
+};
+
+export type UpdateTransactionResponse = UpdateTransactionResponses[keyof UpdateTransactionResponses];
+
+export type AcceptTransactionData = {
+    body?: never;
+    path: {
+        /**
+         * Transaction Id
+         */
+        transaction_id: number;
+    };
+    query?: never;
+    url: '/v1/transactions/{transaction_id}/accept';
+};
+
+export type AcceptTransactionErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type AcceptTransactionError = AcceptTransactionErrors[keyof AcceptTransactionErrors];
+
+export type AcceptTransactionResponses = {
+    /**
+     * Successful Response
+     */
+    200: Transaction;
+};
+
+export type AcceptTransactionResponse = AcceptTransactionResponses[keyof AcceptTransactionResponses];
+
+export type DiscardTransactionData = {
+    body?: never;
+    path: {
+        /**
+         * Transaction Id
+         */
+        transaction_id: number;
+    };
+    query?: never;
+    url: '/v1/transactions/{transaction_id}/discard';
+};
+
+export type DiscardTransactionErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type DiscardTransactionError = DiscardTransactionErrors[keyof DiscardTransactionErrors];
+
+export type DiscardTransactionResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DiscardTransactionResponse = DiscardTransactionResponses[keyof DiscardTransactionResponses];

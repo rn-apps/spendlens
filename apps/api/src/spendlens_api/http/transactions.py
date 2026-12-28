@@ -1,4 +1,4 @@
-"""The transaction list, one transaction's detail and the CSV export."""
+"""The transaction list, detail, CSV export and the changes to one row."""
 
 from __future__ import annotations
 
@@ -7,18 +7,25 @@ import io
 from collections.abc import Iterable
 from dataclasses import replace
 from datetime import date, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal, Self
 
 from fastapi import APIRouter, Depends, Query, Response
+from pydantic import StringConstraints, model_validator
 from rn_forge.fastapi import page_params
 from rn_forge.web import Cursor, NotFound
 from rn_forge.web.models import WireModel
 
 from spendlens_api.http.dependencies import CurrentHousehold, Filter, Id, Session
 from spendlens_api.ledger import queries
+from spendlens_api.ledger.corrections import (
+    Correction,
+    accept_transaction,
+    correct_transaction,
+    discard_transaction,
+)
 from spendlens_api.money import from_minor
 
-__all__ = ["router"]
+__all__ = ["Transaction", "router"]
 
 router = APIRouter(prefix="/v1/transactions", tags=["transactions"])
 
@@ -93,6 +100,49 @@ class TransactionDetail(WireModel):
     provenance: list[Provenance]
     transfer: Transfer | None
     history: list[AuditEvent]
+
+
+TransactionType = Literal[
+    "purchase",
+    "refund",
+    "fee",
+    "interest",
+    "cash_advance",
+    "card_payment",
+    "transfer",
+    "income",
+    "adjustment",
+    "other",
+]
+
+
+class TransactionPatch(WireModel):
+    """What to change. A field that is left out stays as it is.
+
+    A null or blank ``note`` clears it. ``applyTo: merchant`` also makes
+    ``categoryId`` the default of the row's merchant.
+    """
+
+    category_id: Id | None = None
+    transaction_type: TransactionType | None = None
+    note: Annotated[str, StringConstraints(strip_whitespace=True)] | None = None
+    apply_to: Literal["transaction", "merchant"] = "transaction"
+
+    @model_validator(mode="after")
+    def _complete(self) -> Self:
+        for name in ("category_id", "transaction_type"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError("a category or type cannot be cleared")
+        if self.apply_to == "merchant" and self.category_id is None:
+            raise ValueError("applyTo merchant needs a categoryId")
+        return self
+
+
+class CorrectedTransaction(WireModel):
+    """The row as it now is, and how many other rows changed category."""
+
+    transaction: Transaction
+    reclassified: int
 
 
 def _search(
@@ -219,3 +269,58 @@ async def get_transaction(
         else Transfer.model_validate(found.transfer),
         history=[AuditEvent.model_validate(row) for row in found.history],
     )
+
+
+async def _row(session: Session, household_id: int, transaction_id: int) -> Transaction:
+    found = await queries.transaction_detail(session, household_id, transaction_id)
+    if found is None:
+        raise NotFound(f"no transaction has id {transaction_id}")
+    return Transaction.model_validate(found.transaction)
+
+
+@router.patch("/{transaction_id}", operation_id="updateTransaction")
+async def update_transaction(
+    transaction_id: Id,
+    patch: TransactionPatch,
+    household: CurrentHousehold,
+    session: Session,
+) -> CorrectedTransaction:
+    """Set the category, type or note of one transaction."""
+    reclassified = await correct_transaction(
+        session,
+        household.id,
+        transaction_id,
+        Correction(
+            category_id=patch.category_id,
+            transaction_type=patch.transaction_type,
+            note=patch.note or None,
+            set_note="note" in patch.model_fields_set,
+            apply_to_merchant=patch.apply_to == "merchant",
+        ),
+    )
+    return CorrectedTransaction(
+        transaction=await _row(session, household.id, transaction_id),
+        reclassified=reclassified,
+    )
+
+
+@router.post("/{transaction_id}/accept", operation_id="acceptTransaction")
+async def accept(
+    transaction_id: Id, household: CurrentHousehold, session: Session
+) -> Transaction:
+    """Post a row held for review."""
+    await accept_transaction(session, household.id, transaction_id)
+    return await _row(session, household.id, transaction_id)
+
+
+@router.post(
+    "/{transaction_id}/discard",
+    operation_id="discardTransaction",
+    status_code=204,
+    response_class=Response,
+)
+async def discard(
+    transaction_id: Id, household: CurrentHousehold, session: Session
+) -> None:
+    """Remove a row held for review as a duplicate."""
+    await discard_transaction(session, household.id, transaction_id)

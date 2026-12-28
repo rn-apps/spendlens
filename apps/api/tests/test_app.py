@@ -5,19 +5,32 @@ from spendlens_api.app import app
 client = TestClient(app, raise_server_exceptions=False, base_url="http://localhost")
 
 OPERATIONS = {
+    "acceptTransaction",
     "createImport",
+    "createRule",
+    "deleteRule",
+    "discardTransaction",
     "exportTransactions",
     "getBreakdown",
     "getFees",
+    "getReview",
+    "getStatementCoverage",
     "getSummary",
     "getTransaction",
     "getTrend",
     "listAccounts",
+    "listCategories",
     "listImports",
+    "listMerchants",
     "listPeople",
     "listRecurring",
+    "listRules",
     "listSpikes",
+    "listStatements",
     "listTransactions",
+    "resolveException",
+    "updateRule",
+    "updateTransaction",
 }
 
 

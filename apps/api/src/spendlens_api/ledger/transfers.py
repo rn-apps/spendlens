@@ -160,23 +160,32 @@ async def _pools(session: AsyncSession, household_id: int) -> _Pools:
     )
     pools = _Pools()
     for txn, account_type in rows.tuples():
+        # A type set by hand keeps the row out of the pairings that change it.
+        by_hand = txn.details.get("type_source") == "manual"
         movement = Movement(
             txn.id, txn.account_id, txn.amount_minor, txn.currency, txn.ledger_date
         )
         if account_type == "credit_card":
             pools.card_credits.append(movement)
         elif txn.amount_minor > 0:
-            pools.transfer_credits.append(movement)
+            if not by_hand or txn.transaction_type == "transfer":
+                pools.transfer_credits.append(movement)
         else:
-            if txn.transaction_type != "transfer":
+            if txn.transaction_type != "transfer" and (
+                not by_hand or txn.transaction_type == "card_payment"
+            ):
                 pools.card_debits.append(movement)
-            if txn.transaction_type != "card_payment":
+            if txn.transaction_type != "card_payment" and (
+                not by_hand or txn.transaction_type == "transfer"
+            ):
                 pools.transfer_debits.append(movement)
     return pools
 
 
 async def run_matching(session: AsyncSession, household_id: int) -> list[Pair]:
     """Link every unambiguous card payment and transfer not yet linked.
+
+    A row whose type was set by hand is paired only as that type.
 
     Both rows of a new link take the type `card_payment` or `transfer`, and
     each link gets an audit event. A debit with candidates of both kinds is

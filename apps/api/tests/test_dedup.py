@@ -715,3 +715,16 @@ async def test_import_makes_a_bounded_number_of_queries(
         event.remove(engine, "before_cursor_execute", record)
 
     assert max(first, second, third) <= 30
+
+
+@postgres
+async def test_match_keeps_a_type_set_by_hand(ledger: Ledger) -> None:
+    await ledger.load([_row(txn_date=_day(5), transaction_type="other")])
+    (txn,) = await ledger.transactions()
+    txn.details = {"type_source": "manual"}
+    await ledger.session.flush()
+
+    await ledger.load([_pdf_row()], "pdf")
+
+    (txn,) = await ledger.transactions()
+    assert txn.transaction_type == "other"

@@ -161,3 +161,32 @@ async def test_match_debit_typed_by_parser_pairs_only_its_own_kind(books: Books)
         Pair(debit.id, credit.id),
         Pair(moved.id, arrived.id),
     ]
+
+
+async def test_match_never_changes_a_type_set_by_hand(books: Books):
+    manual = {"type_source": "manual"}
+    await make_transaction(
+        books.session,
+        books.checking,
+        amount_minor=-5000,
+        transaction_type="other",
+        details=manual,
+    )
+    await books.payment()
+    debit = await books.row(books.checking, -70)
+    credit = await make_transaction(
+        books.session,
+        books.savings,
+        amount_minor=70,
+        transaction_type="card_payment",
+        details=manual,
+    )
+
+    assert await books.run() == []
+    assert await books.links() == []
+    await books.session.refresh(debit)
+    await books.session.refresh(credit)
+    assert (debit.transaction_type, credit.transaction_type) == (
+        "other",
+        "card_payment",
+    )

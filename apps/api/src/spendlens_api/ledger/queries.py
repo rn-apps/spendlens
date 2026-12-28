@@ -19,34 +19,55 @@ from spendlens_api.db.models import (
     Account,
     AuditEvent,
     Category,
+    ClassificationRule,
     ImportJob,
     Merchant,
     Person,
     RawTransaction,
+    ReconciliationException,
     SourceFile,
     Statement,
     Transaction,
     TransferLink,
 )
+from spendlens_api.db.repository import HouseholdRepository
+from spendlens_api.ledger.classify import CLASSIFIABLE_TYPES
+from spendlens_api.ledger.reconcile import State, open_exceptions, statement_states
+from spendlens_api.ledger.review import ReviewKind
+from spendlens_api.ledger.transfers import transfer_review_items
 
 __all__ = [
+    "AccountCoverage",
     "AccountRow",
+    "CategoryRow",
+    "CoverageMonth",
+    "ExceptionRow",
     "ImportJobPage",
     "ImportJobRow",
     "LinkedTransfer",
+    "MerchantRow",
     "PersonRow",
     "ProvenanceRow",
+    "ReviewQueue",
+    "ReviewQueueItem",
     "Sort",
+    "StatementRow",
     "TransactionDetail",
     "TransactionPage",
     "TransactionRow",
     "TransactionSearch",
     "accounts",
     "all_transactions",
+    "categories",
     "import_jobs",
     "mask_digit_runs",
     "members",
+    "merchants",
     "period_summaries",
+    "review_queue",
+    "rules",
+    "statement_coverage",
+    "statements",
     "transaction_detail",
     "transactions",
 ]
@@ -324,12 +345,17 @@ async def import_jobs(
     return ImportJobPage(items, token)
 
 
+def _like(text: str) -> str:
+    """A pattern finding *text* itself, with ``\\`` as its escape."""
+    escaped = re.sub(r"([\\%_])", r"\\\1", text)
+    return f"%{escaped}%"
+
+
 def _matching[*Ts](statement: Select[*Ts], search: TransactionSearch) -> Select[*Ts]:
     """Restrict *statement*, over ``Transaction`` joined to ``Merchant``."""
     conditions: list[ColumnElement[bool]] = []
     if search.text:
-        escaped = re.sub(r"([\\%_])", r"\\\1", search.text)
-        pattern = f"%{escaped}%"
+        pattern = _like(search.text)
         conditions.append(
             or_(
                 *(
@@ -521,3 +547,411 @@ async def period_summaries(
     before = _previous(filter)
     current = await summary(session, filter)
     return current, None if before is None else await summary(session, before)
+
+
+_NEWEST_PER_GROUP = 5
+
+
+@dataclass(frozen=True)
+class CategoryRow:
+    """One category and, for a top-level one, its children."""
+
+    id: int
+    slug: str
+    name: str
+    kind: str
+    children: list[CategoryRow]
+
+
+@dataclass(frozen=True)
+class MerchantRow:
+    """One canonical merchant."""
+
+    id: int
+    name: str
+    category_id: int | None
+
+
+@dataclass(frozen=True)
+class ExceptionRow:
+    """One reconciliation exception with the statement it is about."""
+
+    id: int
+    statement_id: int
+    account_id: int
+    account_name: str
+    period_start: date
+    period_end: date
+    term: str
+    expected_minor: int
+    actual_minor: int
+    status: str
+    resolution_note: str | None
+
+
+@dataclass(frozen=True)
+class ReviewQueueItem:
+    """One open item and the transactions it names.
+
+    An unclassified item is a merchant's group: it counts and totals every row
+    and names only the newest. Only it has a merchant, count and total, and only
+    a reconciliation item has an exception.
+    """
+
+    key: str
+    kind: ReviewKind
+    reason: str
+    transactions: list[TransactionRow]
+    merchant_id: int | None = None
+    merchant_name: str | None = None
+    row_count: int | None = None
+    total_minor: int | None = None
+    exception: ExceptionRow | None = None
+
+
+@dataclass(frozen=True)
+class ReviewQueue:
+    """The open items, and how many there are of every kind."""
+
+    counts: dict[ReviewKind, int]
+    items: list[ReviewQueueItem]
+
+
+@dataclass(frozen=True)
+class StatementRow:
+    """One statement with where it stands and its exceptions."""
+
+    id: int
+    account_id: int
+    account_name: str
+    period_start: date
+    period_end: date
+    state: State
+    opening_balance_minor: int | None
+    closing_balance_minor: int | None
+    exceptions: list[ExceptionRow]
+
+
+@dataclass(frozen=True)
+class CoverageMonth:
+    """A month, as ``YYYY-MM``, and whether a statement ends in it."""
+
+    month: str
+    covered: bool
+
+
+@dataclass(frozen=True)
+class AccountCoverage:
+    """The months of one account's history."""
+
+    account_id: int
+    account_name: str
+    months: list[CoverageMonth]
+
+
+async def categories(session: AsyncSession, household_id: int) -> list[CategoryRow]:
+    """Return the categories in use as a tree, each level in id order."""
+    repository = HouseholdRepository(session, household_id)
+    found = [row for row in await repository.list(Category) if not row.archived]
+    tree = {
+        row.id: CategoryRow(row.id, row.slug, row.name, row.kind, [])
+        for row in found
+        if row.parent_id is None
+    }
+    for row in found:
+        if row.parent_id in tree:
+            tree[row.parent_id].children.append(
+                CategoryRow(row.id, row.slug, row.name, row.kind, [])
+            )
+    return list(tree.values())
+
+
+async def merchants(
+    session: AsyncSession, household_id: int, text: str, limit: int
+) -> list[MerchantRow]:
+    """Return the merchants whose name holds *text*, ignoring case, by name."""
+    statement = (
+        select(Merchant.id, Merchant.canonical_name, Merchant.default_category_id)
+        .where(
+            Merchant.household_id == household_id,
+            Merchant.canonical_name.ilike(_like(text), escape="\\"),
+        )
+        .order_by(Merchant.canonical_name, Merchant.id)
+        .limit(limit)
+    )
+    return [MerchantRow(*row) for row in (await session.execute(statement)).tuples()]
+
+
+async def rules(
+    session: AsyncSession, household_id: int
+) -> Sequence[ClassificationRule]:
+    """Return the household's rules, the first to apply first."""
+    found = await session.scalars(
+        select(ClassificationRule)
+        .where(ClassificationRule.household_id == household_id)
+        .order_by(ClassificationRule.priority, ClassificationRule.id)
+    )
+    return found.all()
+
+
+async def _by_id(
+    session: AsyncSession, household_id: int, ids: Sequence[int]
+) -> list[TransactionRow]:
+    """Return the rows with *ids*, in that order."""
+    # A search with no id at all would select every row.
+    if not ids:
+        return []
+    search = TransactionSearch(
+        MetricFilter(household_id=household_id), ids=frozenset(ids)
+    )
+    found = {row.id: row for row in await _rows(session, search)}
+    return [found[transaction_id] for transaction_id in ids]
+
+
+async def _unclassified(
+    session: AsyncSession, household_id: int, limit: int
+) -> tuple[int, list[ReviewQueueItem]]:
+    """The rows with no category by merchant, the largest total first."""
+    wanted = and_(
+        Transaction.household_id == household_id,
+        Transaction.transaction_type.in_(CLASSIFIABLE_TYPES),
+        Transaction.category_id.is_(None),
+    )
+    grouped = (
+        select(
+            Transaction.merchant_id,
+            Merchant.canonical_name,
+            func.count(),
+            func.sum(Transaction.amount_minor),
+        )
+        .outerjoin(Merchant, Merchant.id == Transaction.merchant_id)
+        .where(wanted)
+        .group_by(Transaction.merchant_id, Merchant.canonical_name)
+    )
+    count = await session.scalar(select(func.count()).select_from(grouped.subquery()))
+    groups = (
+        await session.execute(
+            grouped.order_by(
+                func.sum(func.abs(Transaction.amount_minor)).desc(),
+                Transaction.merchant_id,
+            ).limit(limit)
+        )
+    ).all()
+    ranked = (
+        select(
+            Transaction.id,
+            Transaction.merchant_id,
+            func.row_number()
+            .over(
+                partition_by=Transaction.merchant_id,
+                order_by=(Transaction.ledger_date.desc(), Transaction.id.desc()),
+            )
+            .label("position"),
+        )
+        .where(wanted)
+        .subquery()
+    )
+    newest: dict[int | None, list[int]] = {}
+    for transaction_id, merchant_id in (
+        await session.execute(
+            select(ranked.c.id, ranked.c.merchant_id)
+            .where(ranked.c.position <= _NEWEST_PER_GROUP)
+            .order_by(ranked.c.position)
+        )
+    ).tuples():
+        newest.setdefault(merchant_id, []).append(transaction_id)
+    rows = {
+        row.id: row
+        for row in await _by_id(
+            session,
+            household_id,
+            [i for merchant_id, *_ in groups for i in newest[merchant_id]],
+        )
+    }
+    return count or 0, [
+        ReviewQueueItem(
+            f"unclassified:merchant:{merchant_id or 'none'}",
+            "unclassified",
+            "no category",
+            [rows[i] for i in newest[merchant_id]],
+            merchant_id=merchant_id,
+            merchant_name=name,
+            row_count=row_count,
+            total_minor=int(total),
+        )
+        for merchant_id, name, row_count, total in groups
+    ]
+
+
+async def _collisions(
+    session: AsyncSession, household_id: int, limit: int
+) -> tuple[int, list[ReviewQueueItem]]:
+    """The rows an import held back, newest first."""
+    ids = (
+        await session.scalars(
+            select(Transaction.id)
+            .where(
+                Transaction.household_id == household_id,
+                Transaction.status == "review",
+            )
+            .order_by(Transaction.ledger_date.desc(), Transaction.id.desc())
+        )
+    ).all()
+    return len(ids), [
+        ReviewQueueItem(
+            f"import_collision:{row.id}",
+            "import_collision",
+            "held as a possible duplicate",
+            [row],
+        )
+        for row in await _by_id(session, household_id, ids[:limit])
+    ]
+
+
+async def _exception_rows(
+    session: AsyncSession, household_id: int, ids: Sequence[int]
+) -> list[ExceptionRow]:
+    """Return the exceptions with *ids*, in id order."""
+    statement = (
+        select(
+            ReconciliationException.id,
+            Statement.id,
+            Account.id,
+            Account.display_name,
+            Statement.period_start,
+            Statement.period_end,
+            ReconciliationException.term,
+            ReconciliationException.expected_minor,
+            ReconciliationException.actual_minor,
+            ReconciliationException.status,
+            ReconciliationException.resolution_note,
+        )
+        .join(Statement, Statement.id == ReconciliationException.statement_id)
+        .join(Account, Account.id == Statement.account_id)
+        .where(
+            ReconciliationException.household_id == household_id,
+            ReconciliationException.id.in_(ids),
+        )
+        .order_by(ReconciliationException.id)
+    )
+    return [ExceptionRow(*row) for row in await session.execute(statement)]
+
+
+async def review_queue(
+    session: AsyncSession,
+    household_id: int,
+    kind: ReviewKind | None,
+    limit: int,
+) -> ReviewQueue:
+    """Compute the open items, at most *limit* of each kind, writing nothing.
+
+    Args:
+        session: The session.
+        household_id: The household.
+        kind: The only kind to list; the counts are of every kind regardless.
+        limit: The most items of one kind.
+    """
+    found: dict[ReviewKind, tuple[int, list[ReviewQueueItem]]] = {
+        "unclassified": await _unclassified(session, household_id, limit)
+    }
+    transfers = (await transfer_review_items(session, household_id)).items
+    paired: tuple[ReviewKind, ...] = ("ambiguous_transfer", "unmatched_card_payment")
+    for wanted in paired:
+        of_kind = [item for item in transfers if item.kind == wanted]
+        found[wanted] = (
+            len(of_kind),
+            [
+                ReviewQueueItem(
+                    item.key,
+                    wanted,
+                    item.reason,
+                    await _by_id(session, household_id, item.transaction_ids),
+                )
+                for item in of_kind[:limit]
+            ],
+        )
+    found["import_collision"] = await _collisions(session, household_id, limit)
+    open_ids = [row.id for row in await open_exceptions(session, household_id)]
+    found["reconciliation_exception"] = (
+        len(open_ids),
+        [
+            ReviewQueueItem(
+                f"reconciliation_exception:{row.id}",
+                "reconciliation_exception",
+                f"the rows disagree with the statement's {row.term}",
+                [],
+                exception=row,
+            )
+            for row in await _exception_rows(session, household_id, open_ids[:limit])
+        ],
+    )
+    return ReviewQueue(
+        {name: count for name, (count, _) in found.items()},
+        [
+            item
+            for name, (_, items) in found.items()
+            if kind is None or name == kind
+            for item in items
+        ],
+    )
+
+
+async def statements(session: AsyncSession, household_id: int) -> list[StatementRow]:
+    """Return every statement, by account and period, writing nothing."""
+    states = await statement_states(session, household_id)
+    names = {row.id: row.name for row in await accounts(session, household_id)}
+    repository = HouseholdRepository(session, household_id)
+    ids = [row.id for row in await repository.list(ReconciliationException)]
+    exceptions: dict[int, list[ExceptionRow]] = {}
+    for row in await _exception_rows(session, household_id, ids):
+        exceptions.setdefault(row.statement_id, []).append(row)
+    return [
+        StatementRow(
+            state.statement_id,
+            state.account_id,
+            names[state.account_id],
+            state.period_start,
+            state.period_end,
+            state.state,
+            state.opening_balance,
+            state.closing_balance,
+            exceptions.get(state.statement_id, []),
+        )
+        for state in states
+    ]
+
+
+def _month(day: date) -> int:
+    """The month of *day*, counted so that the next one is one more."""
+    return day.year * 12 + day.month - 1
+
+
+async def statement_coverage(
+    session: AsyncSession, household_id: int
+) -> list[AccountCoverage]:
+    """Return each account's months, in account id order.
+
+    They run from the month its first statement ends in to that of its last one,
+    or of the day it closed if that is later. An account with no statement has
+    none.
+    """
+    repository = HouseholdRepository(session, household_id)
+    ends: dict[int, set[int]] = {}
+    for statement in await repository.list(Statement):
+        ends.setdefault(statement.account_id, set()).add(_month(statement.period_end))
+    found: list[AccountCoverage] = []
+    for account in await repository.list(Account):
+        covered = ends.get(account.id, set())
+        months: list[CoverageMonth] = []
+        if covered:
+            last = max(covered)
+            if account.closed_on is not None:
+                last = max(last, _month(account.closed_on))
+            months = [
+                CoverageMonth(
+                    f"{month // 12:04d}-{month % 12 + 1:02d}", month in covered
+                )
+                for month in range(min(covered), last + 1)
+            ]
+        found.append(AccountCoverage(account.id, account.display_name, months))
+    return found

@@ -12,7 +12,17 @@ from rn_forge.web import (
 
 from spendlens_api.db.session import HouseholdUnavailable
 from spendlens_api.ingest.pipeline import ImportRefused
-from spendlens_api.ledger.reconcile import UnknownAccount
+from spendlens_api.ledger.corrections import (
+    InvalidCorrection,
+    NotInReview,
+    UnknownRule,
+    UnknownTransaction,
+)
+from spendlens_api.ledger.reconcile import (
+    ExceptionNotFound,
+    ExceptionNotOpen,
+    UnknownAccount,
+)
 
 __all__ = ["problem_registry"]
 
@@ -24,4 +34,10 @@ def problem_registry() -> ProblemRegistry:
         .register(HouseholdUnavailable, CONFLICT)
         .register(UnknownAccount, NOT_FOUND)
         .register(ImportRefused, VALIDATION_ERROR)
+        .register(UnknownTransaction, NOT_FOUND)
+        .register(UnknownRule, NOT_FOUND)
+        .register(ExceptionNotFound, NOT_FOUND)
+        .register(NotInReview, CONFLICT)
+        .register(ExceptionNotOpen, CONFLICT)
+        .register(InvalidCorrection, VALIDATION_ERROR)
     )
