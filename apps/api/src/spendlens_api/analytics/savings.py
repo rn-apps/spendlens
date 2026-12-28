@@ -215,7 +215,9 @@ def creep(
     """Flag categories whose net spend rose over the window before.
 
     Windows end with the last full month at *as_of*, and each needs twice its
-    length of data. *names* are the categories' names by id.
+    length of data. Only a category's longest flagged window is returned: a
+    short one makes a year's saving of a single purchase. *names* are the
+    categories' names by id.
     """
     if not rows:
         return []
@@ -223,7 +225,7 @@ def creep(
     last = _last_full_month(as_of)
     found: list[Opportunity] = []
     for category, spent in sorted(_spend_by_category(rows).items()):
-        for window in CREEP_WINDOWS:
+        for window in reversed(CREEP_WINDOWS):
             if last - start + 1 < 2 * window:
                 continue
             recent_rows = _within(spent, last - window + 1, last)
@@ -245,6 +247,7 @@ def creep(
                     uncertainty="medium",
                 )
             )
+            break
     return found
 
 

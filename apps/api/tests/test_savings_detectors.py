@@ -95,7 +95,7 @@ def test_an_ended_series_is_no_duplicate_and_has_no_price_rise():
     assert price_increases([ended]) == []
 
 
-def test_creep_flagged_over_ten_percent_and_floor_for_each_window():
+def test_creep_flagged_over_ten_percent_and_floor_in_the_longest_window():
     rows = monthly_rows([10000] * 12, year=2025) + [
         row(100 + month, date(2026, month, 10), -20000) for month in range(1, 13)
     ]
@@ -104,7 +104,6 @@ def test_creep_flagged_over_ten_percent_and_floor_for_each_window():
 
     rows = monthly_rows([10000] * 9 + [20000] * 3)
     assert [o.key for o in creep(rows, {1: "G"}, as_of=AS_OF)] == [
-        "category:1:3m",
         "category:1:6m",
     ]
     # More than ten percent but under the floor, then over the floor only.
