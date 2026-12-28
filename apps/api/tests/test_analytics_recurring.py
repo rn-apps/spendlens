@@ -1,5 +1,6 @@
 """Recurring series and price step-ups, over plain values."""
 
+from dataclasses import replace
 from datetime import date, timedelta
 from itertools import count
 
@@ -116,3 +117,31 @@ def test_step_up_reports_old_new_and_first_charge_at_new_amount():
 
 def test_amounts_that_hold_no_level_are_not_a_step_up():
     assert _detect(_charges(1000, 3000, 800, 800, 2000)) == []
+
+
+def test_a_break_long_ago_does_not_hide_a_series():
+    old = _charges(1000, 1000, 1000)
+    recent = [
+        replace(row, charged_on=row.charged_on + timedelta(days=200))
+        for row in _charges(1000, 1000, 1000)
+    ]
+
+    [series] = _detect(old + recent)
+
+    assert series.charge_ids == tuple(row.id for row in recent)
+
+
+def test_the_latest_price_counts_once_it_has_held():
+    rows = _charges(3000, 500, 1000, 1000, 1000)
+
+    [series] = _detect(rows)
+
+    assert series.charge_ids == tuple(row.id for row in rows[2:])
+    assert series.typical_amount_minor == 1000
+
+
+def test_a_lower_price_is_a_series_without_a_step_up():
+    [series] = _detect(_charges(1000, 1000, 1000, 700, 700, 700))
+
+    assert series.typical_amount_minor == 700
+    assert series.step_up is None

@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
-from itertools import pairwise
 from typing import Literal
 
 from sqlalchemy import select
@@ -87,20 +86,15 @@ def _differs(amount: int, reference: int) -> bool:
     return abs(amount - reference) * 100 > reference * AMOUNT_TOLERANCE_PERCENT
 
 
-def _cadence(charges: Sequence[ChargeRow]) -> Cadence | None:
-    gaps = [
-        (later.charged_on - earlier.charged_on).days
-        for earlier, later in pairwise(charges)
-    ]
-    if len(charges) >= MONTHLY_MIN_CHARGES and all(
-        gap in MONTHLY_GAP_DAYS for gap in gaps
+def _latest(charges: Sequence[ChargeRow], gap_days: range) -> Sequence[ChargeRow]:
+    """Return the last charges that follow each other by *gap_days*."""
+    start = len(charges) - 1
+    while (
+        start > 0
+        and (charges[start].charged_on - charges[start - 1].charged_on).days in gap_days
     ):
-        return "monthly"
-    if len(charges) >= ANNUAL_MIN_CHARGES and all(
-        gap in ANNUAL_GAP_DAYS for gap in gaps
-    ):
-        return "annual"
-    return None
+        start -= 1
+    return charges[start:]
 
 
 def _runs(charges: Sequence[ChargeRow]) -> list[list[ChargeRow]]:
@@ -125,37 +119,60 @@ def _step_up(runs: Sequence[Sequence[ChargeRow]]) -> StepUp | None:
     return StepUp(old, new, runs[-1][0].id)
 
 
-def _series(charges: Sequence[ChargeRow], as_of: date) -> RecurringSeries | None:
-    cadence = _cadence(charges)
-    if cadence is None:
-        return None
-    amounts = [-charge.amount_minor for charge in charges]
-    typical = _median(amounts)
+def _level(
+    charges: Sequence[ChargeRow], min_charges: int
+) -> tuple[Sequence[ChargeRow], int, StepUp | None] | None:
+    """Return the last charges with a settled price, that price and its rise.
+
+    Prices from before one that did not hold are left behind.
+    """
     runs = _runs(charges)
-    step_up = _step_up(runs)
-    if step_up is not None:
-        typical = step_up.new_amount_minor
-    elif any(_differs(amount, typical) for amount in amounts):
-        return None
-    last = charges[-1]
-    return RecurringSeries(
-        merchant_id=last.merchant_id,
-        merchant_name=last.merchant_name,
-        cadence=cadence,
-        charge_ids=tuple(charge.id for charge in charges),
-        last_billed=last.charged_on,
-        typical_amount_minor=typical,
-        annual_cost_minor=typical * CHARGES_PER_YEAR[cadence],
-        active=(as_of - last.charged_on).days * 2 <= INTERVAL_DAYS[cadence] * 3,
-        step_up=step_up,
+    for start in range(len(runs)):
+        held = [charge for run in runs[start:] for charge in run]
+        if len(held) < min_charges:
+            break
+        step_up = _step_up(runs[start:])
+        # After a price that did not hold, the old one must be settled itself.
+        if step_up is not None and (start == 0 or len(runs[start]) >= min_charges):
+            return held, step_up.new_amount_minor, step_up
+        amounts = [-charge.amount_minor for charge in held]
+        typical = _median(amounts)
+        if not any(_differs(amount, typical) for amount in amounts):
+            return held, typical, None
+    return None
+
+
+def _series(charges: Sequence[ChargeRow], as_of: date) -> RecurringSeries | None:
+    rules: tuple[tuple[Cadence, range, int], ...] = (
+        ("monthly", MONTHLY_GAP_DAYS, MONTHLY_MIN_CHARGES),
+        ("annual", ANNUAL_GAP_DAYS, ANNUAL_MIN_CHARGES),
     )
+    for cadence, gap_days, min_charges in rules:
+        level = _level(_latest(charges, gap_days), min_charges)
+        if level is None:
+            continue
+        held, typical, step_up = level
+        last = held[-1]
+        return RecurringSeries(
+            merchant_id=last.merchant_id,
+            merchant_name=last.merchant_name,
+            cadence=cadence,
+            charge_ids=tuple(charge.id for charge in held),
+            last_billed=last.charged_on,
+            typical_amount_minor=typical,
+            annual_cost_minor=typical * CHARGES_PER_YEAR[cadence],
+            active=(as_of - last.charged_on).days * 2 <= INTERVAL_DAYS[cadence] * 3,
+            step_up=step_up,
+        )
+    return None
 
 
 def detect_series(rows: Iterable[ChargeRow], *, as_of: date) -> list[RecurringSeries]:
     """Return the merchants whose charges recur, costliest per year first.
 
-    A merchant's charges are judged together: one with other purchases beside a
-    subscription has no series. *as_of* decides which series are still active.
+    A merchant's charges are judged together, from the latest back to the first
+    break in rhythm or price: a skipped month long ago does not hide a series,
+    but another purchase beside the latest charges does. *as_of* decides which series are still active.
     """
     by_merchant: dict[int, list[ChargeRow]] = {}
     for row in sorted(rows, key=lambda row: (row.charged_on, row.id)):
