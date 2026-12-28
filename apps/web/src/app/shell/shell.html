@@ -1,0 +1,71 @@
+<a
+  href="#main-content"
+  class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded focus:bg-surface-3 focus:p-2"
+  (click)="skip($event, content)">
+  Skip to content
+</a>
+<div class="flex min-h-dvh flex-col bg-surface-0 text-fg min-[820px]:flex-row">
+  <header
+    class="flex flex-wrap items-center gap-3 border-b border-border bg-surface-1 p-3 min-[820px]:sticky min-[820px]:top-0 min-[820px]:h-dvh min-[820px]:w-60 min-[820px]:flex-none min-[820px]:flex-col min-[820px]:flex-nowrap min-[820px]:items-stretch min-[820px]:overflow-y-auto min-[820px]:border-r min-[820px]:border-b-0">
+    <button
+      rnfButton
+      type="button"
+      class="min-[820px]:hidden"
+      data-testid="menu-button"
+      [rnfMenuTriggerFor]="menu">
+      Menu
+    </button>
+    <p class="text-lg font-semibold text-accent">SpendLens</p>
+    <nav aria-label="Primary" class="hidden min-[820px]:block">
+      <ul class="flex flex-col gap-1">
+        @for (page of pages; track page.path) {
+          <li>
+            <a
+              class="block rounded px-3 py-2 hover:bg-surface-2"
+              [routerLink]="page.path"
+              routerLinkActive="bg-accent-muted font-semibold underline"
+              ariaCurrentWhenActive="page">
+              {{ page.label }}
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
+    <div
+      class="ms-auto flex flex-wrap items-center gap-3 min-[820px]:ms-0 min-[820px]:mt-auto min-[820px]:flex-col min-[820px]:items-start">
+      <rnf-theme-toggle
+        label="Theme"
+        systemLabel="System"
+        lightLabel="Light"
+        darkLabel="Dark"
+        [mode]="colorMode.mode()"
+        (modeChange)="colorMode.set($event)" />
+      <div role="status" data-testid="api-state">
+        <rnf-status-badge [tone]="badge().tone" [label]="badge().label" />
+        @if (problem(); as message) {
+          <p class="text-sm text-muted">{{ message }}</p>
+        }
+      </div>
+    </div>
+  </header>
+  <main
+    #content
+    id="main-content"
+    tabindex="-1"
+    class="min-w-0 flex-1 p-4 min-[820px]:p-6">
+    <ng-content />
+  </main>
+</div>
+<ng-template #menu>
+  <rnf-menu label="Pages">
+    @for (page of pages; track page.path) {
+      <a
+        rnfMenuItem
+        [routerLink]="page.path"
+        routerLinkActive="font-semibold underline"
+        ariaCurrentWhenActive="page">
+        {{ page.label }}
+      </a>
+    }
+  </rnf-menu>
+</ng-template>

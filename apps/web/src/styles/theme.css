@@ -1,0 +1,14 @@
+/*
+ * The one place the app's colours and type are set. Every pair of text and
+ * background used here keeps a contrast of at least 4.5:1 in both schemes.
+ */
+:root {
+  /* The colour-mode service narrows this to the chosen scheme. */
+  color-scheme: light dark;
+
+  --rnf-accent: light-dark(#0f6b63, #4fd1c0);
+  --rnf-accent-muted: light-dark(#d5eeea, #10393a);
+  --rnf-on-accent: light-dark(#ffffff, #06201d);
+  --rnf-focus: light-dark(#0f6b63, #4fd1c0);
+  --rnf-font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}

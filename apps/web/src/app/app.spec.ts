@@ -1,52 +1,73 @@
-import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { appConfig } from './app.config';
+
+/** Lets the client's async request and response settle. */
+const tick = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('App', () => {
   let http: HttpTestingController;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    }).compileComponents();
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, provideHttpClientTesting()],
+    });
     http = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => http.verify());
 
-  it('renders the page the API returns', async () => {
+  const render = async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    http.expectOne('/v1/items').flush({ pageSize: 20, items: [] });
+    await tick();
+    return fixture;
+  };
+
+  const state = (element: unknown) =>
+    (element as HTMLElement).querySelector('[data-testid="api-state"]')
+      ?.textContent;
+
+  it('shows that the API is connected', async () => {
+    const fixture = await render();
+    expect(state(fixture.nativeElement)).toContain('Checking');
+    http.expectOne('/livez').flush({ status: 'ok' });
+    await tick();
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('spendlens');
-    expect(
-      compiled.querySelector('[data-testid="items"]')?.textContent,
-    ).toContain('page size 20');
+    expect(state(fixture.nativeElement)).toContain('API connected');
   });
 
-  it('renders the problem detail when the API fails', async () => {
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    http.expectOne('/v1/items').flush(
+  it('shows the problem detail when the API fails', async () => {
+    const fixture = await render();
+    http.expectOne('/livez').flush(
       {
         type: 'about:blank',
-        title: 'Not Found',
-        status: 404,
+        title: 'Unavailable',
+        status: 503,
         detail: 'gone',
       },
-      { status: 404, statusText: 'Not Found' },
+      {
+        status: 503,
+        statusText: 'Unavailable',
+        headers: { 'Content-Type': 'application/problem+json' },
+      },
     );
+    await tick();
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(
-      compiled.querySelector('[data-testid="error"]')?.textContent,
-    ).toContain('gone');
+    expect(state(fixture.nativeElement)).toContain('API unavailable');
+    expect(state(fixture.nativeElement)).toContain('gone');
+  });
+
+  it('says so when the API cannot be reached', async () => {
+    const fixture = await render();
+    http.expectOne('/livez').error(new ProgressEvent('error'));
+    await tick();
+    await fixture.whenStable();
+    expect(state(fixture.nativeElement)).toContain('cannot be reached');
   });
 });

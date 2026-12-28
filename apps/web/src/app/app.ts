@@ -1,40 +1,38 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { HttpStatusCode } from '@angular/common/http';
+import { Component, OnInit, signal } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { problemMessage } from '@rn-forge/ng/core';
+import { livezList } from './api/client';
+import { ApiState } from './shell/api-state';
+import { Shell } from './shell/shell';
 
-/** The page the starter API returns from `GET /v1/items`. */
-export interface ItemsPage {
-  readonly pageSize: number;
-  readonly items: readonly unknown[];
-}
-
-/** The RFC 9457 problem body the API returns on failure. */
-export interface Problem {
-  readonly type: string;
-  readonly title: string;
-  readonly status: number;
-  readonly detail?: string;
-}
+const failure = (status: number) =>
+  // HttpClient reports a request that got no response as status 0.
+  status < HttpStatusCode.Continue
+    ? 'The API cannot be reached.'
+    : `The API answered with status ${status}.`;
 
 @Component({
-  imports: [RouterModule],
+  imports: [RouterOutlet, Shell],
   selector: 'app-root',
   templateUrl: './app.html',
-  styleUrl: './app.scss',
 })
 export class App implements OnInit {
-  protected readonly title = 'spendlens';
-  protected readonly page = signal<ItemsPage | null>(null);
-  protected readonly error = signal<string | null>(null);
-  private readonly http = inject(HttpClient);
+  protected readonly apiState = signal<ApiState>({ status: 'checking' });
 
   ngOnInit(): void {
-    this.http.get<ItemsPage>('/v1/items').subscribe({
-      next: (page) => this.page.set(page),
-      error: (response: HttpErrorResponse) => {
-        const problem = response.error as Partial<Problem> | null;
-        this.error.set(problem?.detail ?? problem?.title ?? response.message);
-      },
-    });
+    void this.checkApi();
+  }
+
+  private async checkApi(): Promise<void> {
+    try {
+      await livezList({ throwOnError: true });
+      this.apiState.set({ status: 'up' });
+    } catch (error) {
+      this.apiState.set({
+        status: 'down',
+        message: problemMessage(error, failure),
+      });
+    }
   }
 }

@@ -2,20 +2,21 @@
 
 |  |  |
 | -- | -- |
-| **State** | New |
+| **State** | Active |
+| **Start Date** | 2026-12-28 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F7.1 — App shell](F7.1-app-shell.md) | New | release-1 | 1 New |
+| [F7.1 — App shell](F7.1-app-shell.md) | Closed | release-1 | 1 Closed |
 | [F7.2 — Data table](F7.2-data-table.md) | New | — | — |
 | [F7.3 — Dialog and forms](F7.3-dialog-and-forms.md) | New | — | — |
 | [F7.4 — Filters](F7.4-filters.md) | New | release-1 | 1 New |
 | [F7.5 — Charts and cards](F7.5-charts-and-cards.md) | New | release-1 | 1 New |
 | [F7.6 — Feedback primitives](F7.6-feedback-primitives.md) | New | — | — |
 | [F7.7 — Upstream to ng-tailwind](F7.7-upstream-to-ngkit.md) | New | — | — |
-| [F7.8 — The web app uses the generated client](F7.8-generated-client-in-the-app.md) | New | release-1 | 2 New |
+| [F7.8 — The web app uses the generated client](F7.8-generated-client-in-the-app.md) | Closed | release-1 | 2 Closed |
 
 <!-- END derived features -->
 

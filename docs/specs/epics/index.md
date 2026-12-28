@@ -18,7 +18,7 @@ Jump to: [E1–E10](#e1e10)
 | [E4 — Analytics and reports](E4-analytics-and-reports/index.md) | New | 4 New | release-1 |
 | [E5 — Deployment and operations](E5-deployment-and-operations/index.md) | New | 3 New | — |
 | [E6 — Review workflow](E6-review-workflow/index.md) | New | 7 New | release-1 |
-| [E7 — Frontend foundation and shared UI](E7-frontend-foundation/index.md) | New | 8 New | release-1 |
+| [E7 — Frontend foundation and shared UI](E7-frontend-foundation/index.md) | Active | 6 New · 2 Closed | release-1 |
 | [E8 — Dashboards](E8-dashboards/index.md) | New | 7 New | release-1 |
 | [E9 — Assistant and voice](E9-assistant-and-voice/index.md) | New (deferred) | 3 New | — |
 | [E10 — Tax and planning](E10-tax-and-planning/index.md) | New (deferred) | 3 New | — |

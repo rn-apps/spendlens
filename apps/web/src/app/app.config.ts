@@ -3,15 +3,21 @@ import {
   ApplicationConfig,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
-import { provideRnForgeCoreConfig } from '@rn-forge/ng/core';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  provideRnForgeColorMode,
+  provideRnForgeCoreConfig,
+} from '@rn-forge/ng/core';
 import { appRoutes } from './app.routes';
+import { provideApiClient } from './core/api-client';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(appRoutes),
+    provideRouter(appRoutes, withComponentInputBinding()),
     provideHttpClient(withFetch()),
+    ...provideApiClient(),
     provideRnForgeCoreConfig({ appName: 'spendlens' }),
+    provideRnForgeColorMode({ storageKey: 'spendlens.theme' }),
   ],
 };
