@@ -17,7 +17,7 @@
 | [F7.6 — Feedback primitives](F7.6-feedback-primitives.md) | New | — | — |
 | [F7.7 — Upstream to ng-tailwind](F7.7-upstream-to-ngkit.md) | New | — | — |
 | [F7.8 — The web app uses the generated client](F7.8-generated-client-in-the-app.md) | Closed | release-1 | 2 Closed |
-| [F7.9 — Palettes in one file](F7.9-palettes-in-one-file.md) | New | release-1 | 1 New |
+| [F7.9 — Palettes in one file](F7.9-palettes-in-one-file.md) | Active | release-1 | 1 Active |
 | [F7.10 — Navigation rail and phone drawer](F7.10-navigation-rail-and-drawer.md) | New | release-1 | 2 New |
 
 <!-- END derived features -->

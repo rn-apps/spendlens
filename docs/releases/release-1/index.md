@@ -53,7 +53,7 @@ starting the review workflow.
 | [F7.4 — Filters](../../specs/epics/E7-frontend-foundation/F7.4-filters.md) | E7 | Closed |
 | [F7.5 — Charts and cards](../../specs/epics/E7-frontend-foundation/F7.5-charts-and-cards.md) | E7 | Closed |
 | [F7.8 — The web app uses the generated client](../../specs/epics/E7-frontend-foundation/F7.8-generated-client-in-the-app.md) | E7 | Closed |
-| [F7.9 — Palettes in one file](../../specs/epics/E7-frontend-foundation/F7.9-palettes-in-one-file.md) | E7 | New |
+| [F7.9 — Palettes in one file](../../specs/epics/E7-frontend-foundation/F7.9-palettes-in-one-file.md) | E7 | Active |
 | [F7.10 — Navigation rail and phone drawer](../../specs/epics/E7-frontend-foundation/F7.10-navigation-rail-and-drawer.md) | E7 | New |
 | [F8.1 — Overview](../../specs/epics/E8-dashboards/F8.1-overview.md) | E8 | Closed |
 | [F8.2 — Trends and categories](../../specs/epics/E8-dashboards/F8.2-trends-and-categories.md) | E8 | Closed |
@@ -61,7 +61,7 @@ starting the review workflow.
 | [F8.4 — Reconciliation view](../../specs/epics/E8-dashboards/F8.4-reconciliation-view.md) | E8 | Closed |
 | [F8.5 — Transaction explorer](../../specs/epics/E8-dashboards/F8.5-transaction-explorer.md) | E8 | Closed |
 | [F8.7 — Import screen](../../specs/epics/E8-dashboards/F8.7-import-screen.md) | E8 | Closed |
-| [F8.8 — Overview that explains the period](../../specs/epics/E8-dashboards/F8.8-overview-explains-the-period.md) | E8 | New |
+| [F8.8 — Overview that explains the period](../../specs/epics/E8-dashboards/F8.8-overview-explains-the-period.md) | E8 | Active |
 
 <!-- END derived scope -->
 
@@ -95,7 +95,7 @@ redacted fixtures, needs the owner's facts.
 
 The owner's review of the web app on 2026-12-28 added F7.9, F7.10 and F8.8: the
 Saffron and Sky palettes, the navigation rail, and an Overview that explains the
-period. None has started.
+period. They are being built.
 
 Not met yet: only Chase has parsers, so exit criterion 2 holds for one issuer.
 The release stays open until the owner has tried the app and accepted the

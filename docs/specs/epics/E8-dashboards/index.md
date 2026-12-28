@@ -16,7 +16,7 @@
 | [F8.5 — Transaction explorer](F8.5-transaction-explorer.md) | Closed | release-1 | 2 Closed |
 | [F8.6 — Budgets and targets](F8.6-budgets-and-targets.md) | New | — | — |
 | [F8.7 — Import screen](F8.7-import-screen.md) | Closed | release-1 | 1 Closed |
-| [F8.8 — Overview that explains the period](F8.8-overview-explains-the-period.md) | New | release-1 | 6 New |
+| [F8.8 — Overview that explains the period](F8.8-overview-explains-the-period.md) | Active | release-1 | 1 Active · 5 New |
 
 <!-- END derived features -->
 
