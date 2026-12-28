@@ -67,6 +67,26 @@ async def test_summary_has_every_metric_and_the_previous_period(api, golden):
     monthly = EXPECTED["monthly_gross_posting"]
     assert february["current"]["grossSpendMinor"] == monthly["2026-02"]
     assert february["previous"]["grossSpendMinor"] == monthly["2026-01"]
+    assert february["previousPeriod"] == {"from": "2026-01-01", "to": "2026-01-31"}
+    january = (
+        await api.get(
+            "/v1/analytics/summary",
+            params={"from": "2026-01-01", "to": "2026-01-31"},
+        )
+    ).json()
+    assert february["previous"] == january["current"]
+
+
+async def test_the_previous_period_follows_the_calendar(api, golden):
+    body = (
+        await api.get(
+            "/v1/analytics/summary",
+            params={"from": "2026-02-01", "to": "2026-02-06"},
+        )
+    ).json()
+
+    assert body["previousPeriod"] == {"from": "2026-01-01", "to": "2026-01-06"}
+    assert body["previous"]["grossSpendMinor"] == 10000
 
 
 @pytest.mark.parametrize("params", [{}, {"from": "2026-01-01"}, {"to": "2026-02-28"}])
@@ -74,6 +94,7 @@ async def test_summary_of_an_open_range_has_no_previous_period(api, golden, para
     body = (await api.get("/v1/analytics/summary", params=params)).json()
 
     assert body["previous"] is None
+    assert body["previousPeriod"] is None
 
 
 async def test_breakdowns_match_the_golden_dataset(api, golden):

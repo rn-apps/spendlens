@@ -933,6 +933,27 @@
         "title": "Page[ImportJob]",
         "type": "object"
       },
+      "Period": {
+        "description": "A first and a last day, both included.",
+        "properties": {
+          "from": {
+            "format": "date",
+            "title": "From",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "title": "Period",
+        "type": "object"
+      },
       "Person": {
         "description": "A household member.",
         "properties": {
@@ -1967,7 +1988,7 @@
         "type": "object"
       },
       "Summary": {
-        "description": "The period and the same-length one before it.\n\n``previous`` is null when the filter has no ``from`` or no ``to``.",
+        "description": "The period and the one it is compared with.\n\n``previous`` and ``previousPeriod`` are null when the filter has no ``from``\nor no ``to``.",
         "properties": {
           "currency": {
             "title": "Currency",
@@ -1985,12 +2006,23 @@
                 "type": "null"
               }
             ]
+          },
+          "previousPeriod": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Period"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "currency",
           "current",
-          "previous"
+          "previous",
+          "previousPeriod"
         ],
         "title": "Summary",
         "type": "object"

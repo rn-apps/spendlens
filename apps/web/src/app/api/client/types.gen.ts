@@ -620,6 +620,22 @@ export type PageImportJob = {
 };
 
 /**
+ * Period
+ *
+ * A first and a last day, both included.
+ */
+export type Period = {
+    /**
+     * From
+     */
+    from: string;
+    /**
+     * To
+     */
+    to: string;
+};
+
+/**
  * Person
  *
  * A household member.
@@ -1263,9 +1279,10 @@ export type StepUp = {
 /**
  * Summary
  *
- * The period and the same-length one before it.
+ * The period and the one it is compared with.
  *
- * ``previous`` is null when the filter has no ``from`` or no ``to``.
+ * ``previous`` and ``previousPeriod`` are null when the filter has no ``from``
+ * or no ``to``.
  */
 export type Summary = {
     /**
@@ -1274,6 +1291,7 @@ export type Summary = {
     currency: string;
     current: Metrics;
     previous: Metrics | null;
+    previousPeriod: Period | null;
 };
 
 /**

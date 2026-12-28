@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from calendar import monthrange
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -47,6 +48,7 @@ __all__ = [
     "LinkedTransfer",
     "MerchantRow",
     "PersonRow",
+    "PreviousSummary",
     "ProvenanceRow",
     "ReviewQueue",
     "ReviewQueueItem",
@@ -65,6 +67,7 @@ __all__ = [
     "merchant_names",
     "merchants",
     "period_summaries",
+    "previous_period",
     "review_queue",
     "rules",
     "statement_coverage",
@@ -532,22 +535,59 @@ async def transaction_detail(
     return TransactionDetail(found[0], provenance, transfer, history.all())
 
 
-def _previous(filter: MetricFilter) -> MetricFilter | None:
-    """The same-length period before *filter*'s, or ``None`` for an open one."""
-    if filter.date_from is None or filter.date_to is None:
+def _month_end(day: date) -> date:
+    return day.replace(day=monthrange(day.year, day.month)[1])
+
+
+def _months_before(day: date, months: int) -> date:
+    """The first day of the month *months* before *day*'s."""
+    year, month = divmod(day.year * 12 + day.month - 1 - months, 12)
+    return date(year, month + 1, 1)
+
+
+def previous_period(filter: MetricFilter) -> MetricFilter | None:
+    """Return *filter* moved to the period it is compared with.
+
+    A period from the first of a month is moved back by the number of calendar
+    months it touches, and one that ends on a month's last day still does. Any
+    other closed range is compared with as many days immediately before it. An
+    open range has no previous period.
+    """
+    first, last = filter.date_from, filter.date_to
+    if first is None or last is None:
         return None
-    end = filter.date_from - timedelta(days=1)
-    start = end - (filter.date_to - filter.date_from)
+    if first.day == 1:
+        months = (last.year - first.year) * 12 + last.month - first.month + 1
+        start = _months_before(first, months)
+        end = _month_end(_months_before(last, months))
+        if last != _month_end(last):
+            end = end.replace(day=min(last.day, end.day))
+    else:
+        end = first - timedelta(days=1)
+        start = end - (last - first)
     return replace(filter, date_from=start, date_to=end)
+
+
+@dataclass(frozen=True)
+class PreviousSummary:
+    """The metrics of a previous period, with its first and last day."""
+
+    date_from: date
+    date_to: date
+    summary: Summary
 
 
 async def period_summaries(
     session: AsyncSession, filter: MetricFilter
-) -> tuple[Summary, Summary | None]:
-    """Return the metrics of *filter* and of the same-length period before it."""
-    before = _previous(filter)
+) -> tuple[Summary, PreviousSummary | None]:
+    """Return the metrics of *filter* and of its previous period."""
+    before = previous_period(filter)
     current = await summary(session, filter)
-    return current, None if before is None else await summary(session, before)
+    if before is None or before.date_from is None or before.date_to is None:
+        return current, None
+    return current, PreviousSummary(
+        before.date_from, before.date_to, await summary(session, before)
+    )
 
 
 _NEWEST_PER_GROUP = 5

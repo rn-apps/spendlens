@@ -6,6 +6,7 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from pydantic import Field
 from rn_forge.web.models import WireModel
 
 from spendlens_api.analytics.anomalies import fees_and_interest, spikes
@@ -43,15 +44,24 @@ class Metrics(WireModel):
     other_outflow_minor: int
 
 
-class Summary(WireModel):
-    """The period and the same-length one before it.
+class Period(WireModel):
+    """A first and a last day, both included."""
 
-    ``previous`` is null when the filter has no ``from`` or no ``to``.
+    date_from: date = Field(serialization_alias="from")
+    date_to: date = Field(serialization_alias="to")
+
+
+class Summary(WireModel):
+    """The period and the one it is compared with.
+
+    ``previous`` and ``previousPeriod`` are null when the filter has no ``from``
+    or no ``to``.
     """
 
     currency: str
     current: Metrics
     previous: Metrics | None
+    previous_period: Period | None
 
 
 class BreakdownRow(WireModel):
@@ -161,7 +171,10 @@ async def get_summary(
     return Summary(
         currency=household.home_currency,
         current=Metrics.model_validate(current),
-        previous=None if previous is None else Metrics.model_validate(previous),
+        previous=None if previous is None else Metrics.model_validate(previous.summary),
+        previous_period=None
+        if previous is None
+        else Period(date_from=previous.date_from, date_to=previous.date_to),
     )
 
 
