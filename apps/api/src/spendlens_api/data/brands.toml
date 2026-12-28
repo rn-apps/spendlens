@@ -871,7 +871,7 @@ patterns = ["BEST BUY", "BESTBUY"]
 [[brand]]
 name = "APPLE STORE"
 category = "shopping/electronics"
-patterns = ["APPLE STORE"]
+patterns = ["APPLE STORE", "APPLE ONLINE", "APPLE ONLIN", "APPLE.COM/US"]
 
 [[brand]]
 name = "GAMESTOP"
@@ -1327,6 +1327,70 @@ patterns = ["COURSERA"]
 name = "DUOLINGO"
 category = "education/courses"
 patterns = ["DUOLINGO"]
+
+[[brand]]
+name = "AIR INDIA"
+category = "travel/flights"
+patterns = ["AIR INDIA"]
+
+[[brand]]
+name = "AIR FRANCE"
+category = "travel/flights"
+patterns = ["AIR FRANCE"]
+
+[[brand]]
+name = "LUFTHANSA"
+category = "travel/flights"
+patterns = ["LUFTHANSA"]
+
+[[brand]]
+name = "EMIRATES"
+category = "travel/flights"
+patterns = ["EMIRATES"]
+
+[[brand]]
+name = "QATAR AIRWAYS"
+category = "travel/flights"
+patterns = ["QATAR AIR", "QATAR AIRWAYS"]
+
+[[brand]]
+name = "CHASE TRAVEL"
+category = "travel/other-travel"
+patterns = ["CHASE TRAVEL"]
+
+[[brand]]
+name = "IRS"
+category = "fees/taxes"
+patterns = ["IRS USATAXPYMT", "IRS TREAS"]
+
+[[brand]]
+name = "GODDARD SCHOOL"
+category = "education/childcare"
+patterns = ["GODDARD SCHOOL", "GODDARD SCHO"]
+
+[[brand]]
+name = "KINDERCARE"
+category = "education/childcare"
+patterns = ["KINDERCARE"]
+
+[[brand]]
+name = "BRIGHT HORIZONS"
+category = "education/childcare"
+patterns = ["BRIGHT HORIZONS"]
+
+[[brand]]
+name = "DELL"
+category = "shopping/electronics"
+patterns = ["DELL SALES", "DELL ONLINE"]
+
+[[brand]]
+name = "AAA"
+category = "insurance/car-insurance"
+patterns = ["AAA CLUB/INSUR", "AAA INSURANCE"]
+
+[[word]]
+category = "education/childcare"
+patterns = ["DAYCARE", "PRESCHOOL", "MONTESSORI"]
 
 [[word]]
 category = "food/groceries"

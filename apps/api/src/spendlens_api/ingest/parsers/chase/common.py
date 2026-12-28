@@ -82,14 +82,17 @@ _CARD_PAYMENT = re.compile(
 )
 # Another issuer's card, paid from checking. Only debits are read this way.
 _OTHER_CARD_PAYMENT = re.compile(
-    r"e-payment|applecard|gsbank payment|amex epayment|american express ach"
+    r"e-payment|ccpymt|applecard|gsbank payment|amex epayment|american express ach"
     r"|citi autopay|citi card online|capital one crcardpmt|barclaycard us"
     r"|synchrony(?=.*payment)|payment(?=.*synchrony)"
     r"|bk of amer(?=.*(?:\bvisa\b|\bmc\b|card))",
     re.IGNORECASE,
 )
 _TRANSFER = re.compile(
-    r"online transfer|transfer (?:to|from)\b|xoom|real time payment|\bwire\b",
+    r"online transfer|transfer (?:to|from)\b|xoom|real ?time payment|\bwire\b"
+    # Money sent to a broker, a remittance service or another bank.
+    r"|quickpay|robinhood|coinbase|remitly|money2india|etransfer|webxfr"
+    r"|bank transfer|edi paymts|^(?:\d\d/\d\d )?withdrawal\b",
     re.IGNORECASE,
 )
 _ATM_CASH = re.compile(r"atm withdraw|atm cash", re.IGNORECASE)

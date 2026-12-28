@@ -24,7 +24,7 @@ class ChaseCheckingCsvParser(CsvParser):
     """Reads the checking export. A row with no running balance is pending."""
 
     key = ParserKey(ISSUER, "checking", "csv")
-    version = "3"
+    version = "4"
     required_columns = ("Posting Date", "Description", "Amount", "Balance")
 
     def to_row(self, row_number: int, columns: dict[str, str]) -> RawRow:

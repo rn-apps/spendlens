@@ -85,6 +85,7 @@ categories:
       - {slug: fees/bank-fees, name: Bank fees}
       - {slug: fees/interest, name: Interest charges}
       - {slug: fees/annual-fees, name: Annual fees}
+      - {slug: fees/taxes, name: Taxes}
   - slug: entertainment
     name: Entertainment
     kind: discretionary
@@ -117,6 +118,7 @@ categories:
     name: Education
     kind: discretionary
     children:
+      - {slug: education/childcare, name: Childcare, kind: essential}
       - {slug: education/courses, name: Courses}
       - {slug: education/tuition, name: Tuition, kind: essential}
   - slug: income

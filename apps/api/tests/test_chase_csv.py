@@ -101,7 +101,7 @@ def test_chase_csv_parsers_are_registered(account: str):
     found = parser(account)
 
     assert found.name == f"chase-{ACCOUNTS[account]}-csv"
-    assert found.version == ("1" if account == "card" else "3")
+    assert found.version == ("1" if account == "card" else "4")
 
 
 def test_chase_csv_card_rows_have_dates_types_and_hints():
@@ -213,3 +213,22 @@ def test_chase_checking_other_rows_are_not_card_payments(description: str, amoun
     kind, _ = classify_checking(description, Decimal(amount))
 
     assert kind != "card_payment"
+
+
+@pytest.mark.parametrize(
+    ("description", "kind"),
+    [
+        ("Robinhood Debits PPD ID: 1234", "transfer"),
+        ("Chase Quickpay Electronic Transfer 1234 To Person A", "transfer"),
+        ("02/03 Online Realtime Payment To Some Broker", "transfer"),
+        ("Remitly Inc Remittance 1234", "transfer"),
+        ("Some Bank Ck Webxfr Etransfer", "transfer"),
+        ("10/26 Withdrawal", "transfer"),
+        ("Wells Fargo Card Ccpymt PPD ID: 1234", "card_payment"),
+        ("Card Purchase 10/02 WITHDRAWAL SYMPTOMS CAFE", "purchase"),
+    ],
+)
+def test_chase_checking_money_moved_elsewhere_is_not_a_purchase(
+    description: str, kind: str
+):
+    assert classify_checking(description, Decimal(-100))[0] == kind
