@@ -34,8 +34,9 @@ describe('App', () => {
   };
 
   const state = (element: unknown) =>
-    (element as HTMLElement).querySelector('[data-testid="api-state"]')
-      ?.textContent;
+    (element as HTMLElement).querySelector(
+      '[data-testid="top-bar"] [data-testid="api-state"]',
+    )?.textContent;
 
   it('shows that the API is connected', async () => {
     const fixture = await render();

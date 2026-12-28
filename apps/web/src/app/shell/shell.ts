@@ -12,6 +12,7 @@ import {
 import { ReviewCount } from '../shared/review-count';
 import { ApiState } from './api-state';
 import { PAGES } from './navigation';
+import { Rail } from './rail';
 
 const BADGES = {
   checking: { tone: 'neutral', label: 'Checking API' },
@@ -20,13 +21,14 @@ const BADGES = {
 } as const;
 
 /**
- * The frame around every page: a side navigation from 820 px up, a top bar with
- * a menu button below that, the theme toggle, the API's state and the open
- * review count.
+ * The frame around every page: the rail from 820 px up, and a top bar with a
+ * menu button below that. Both offer the theme and show the API's state, and
+ * the navigation shows the open review count.
  */
 @Component({
   selector: 'app-shell',
   imports: [
+    Rail,
     RnfButton,
     RnfMenu,
     RnfMenuItem,
