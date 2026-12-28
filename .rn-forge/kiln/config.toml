@@ -91,7 +91,7 @@ external_url = ""
 [tasks]
 # Repo-owned taskfiles the generated `Taskfile.yml` includes. Changing
 # the list rewrites `Taskfile.yml` on `kiln apply`.
-includes = []
+includes = [{ namespace = "dev", taskfile = "tasks/dev.yml" }]
 
 # Extra tasks a root verb calls, keyed by that verb (`validate`, `test`, ...).
 # Changing it rewrites the root verb in `Taskfile.yml` on `kiln apply`.

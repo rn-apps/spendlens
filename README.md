@@ -23,6 +23,17 @@ from rn_forge.fastapi import AppConfig, FastApiApp
 app = FastApiApp(AppConfig())
 ```
 
+## Running beside other apps
+
+`task dev` uses ports 8000 and 4200, as every kiln web app does by default. To
+run spendlens while another one is up, use its own ports:
+
+| Task | Runs |
+| -- | -- |
+| `task dev:all` | Both servers |
+| `task dev:api` | The API on <http://localhost:8020> |
+| `task dev:web` | The frontend on <http://localhost:4220>, calling the API on 8020 |
+
 ## Conventions
 
 - Python 3.14, `src/` layout, pyright strict, ruff for lint and format.
