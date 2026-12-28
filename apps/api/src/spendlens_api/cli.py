@@ -36,6 +36,11 @@ from spendlens_api.ledger.reconcile import (
     unassigned_count,
 )
 from spendlens_api.ledger.taxonomy import load_taxonomy
+from spendlens_api.ledger.transfers import (
+    row_details,
+    run_matching,
+    transfer_review_items,
+)
 from spendlens_api.money import format_minor
 
 app = CliApp(
@@ -351,6 +356,45 @@ def reconcile(
                 difference,
             )
         console.print("unassigned rows: {}", unassigned)
+
+    asyncio.run(run())
+
+
+@app.command("match")
+def match() -> None:
+    """Pair card payments and transfers, then list what needs review."""
+
+    async def run() -> None:
+        async with session_scope(load_settings()) as session:
+            household_id = (await current_household(session)).id
+            linked = await run_matching(session, household_id)
+            review = await transfer_review_items(session, household_id)
+            details = await row_details(
+                session,
+                household_id,
+                [i for item in review.items for i in item.transaction_ids],
+            )
+
+        console.print("linked: {}", len(linked))
+        kinds = [item.kind for item in review.items]
+        console.print("ambiguous: {}", kinds.count("ambiguous_transfer"))
+        console.print("unmatched: {}", kinds.count("unmatched_card_payment"))
+        for item in review.items:
+            rows = [details[i] for i in item.transaction_ids]
+            console.print(
+                "{}: {}",
+                item.kind,
+                "; ".join(
+                    f"{row.ledger_date} "
+                    f"{format_minor(row.amount_minor, row.currency)} {row.last4}"
+                    for row in rows
+                ),
+            )
+        if review.uncovered_payments:
+            console.print(
+                "card payments not listed, no checking records for their date: {}",
+                review.uncovered_payments,
+            )
 
     asyncio.run(run())
 

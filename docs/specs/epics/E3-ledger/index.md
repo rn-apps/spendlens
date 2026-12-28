@@ -10,7 +10,7 @@
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
 | [F3.1 — Statement reconciliation](F3.1-reconciliation.md) | Closed | release-1 | 4 Closed |
-| [F3.2 — Card-payment and transfer matching](F3.2-transfer-matching.md) | New | release-1 | 3 New |
+| [F3.2 — Card-payment and transfer matching](F3.2-transfer-matching.md) | Closed | release-1 | 3 Closed |
 | [F3.3 — Merchant normalization and aliases](F3.3-merchants.md) | New | release-1 | 2 New |
 | [F3.4 — Rules and classification](F3.4-classification.md) | New | release-1 | 3 New |
 | [F3.5 — LLM categorization suggestions](F3.5-llm-suggestions.md) | New | — | 4 New |
