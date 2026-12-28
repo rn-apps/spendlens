@@ -12,7 +12,7 @@
 | [F2.1 — Parser protocol, shared extraction and normalization](F2.1-adapter-protocol.md) | Closed | release-1 | 3 Closed |
 | [F2.2 — Encrypted source-file store](F2.2-source-file-store.md) | Closed | release-1 | 2 Closed |
 | [F2.3 — File and row deduplication](F2.3-deduplication.md) | Closed | release-1 | 4 Closed |
-| [F2.4 — First issuer end to end](F2.4-first-issuer.md) | Active | release-1 | 1 New · 2 Closed |
+| [F2.4 — First issuer end to end](F2.4-first-issuer.md) | Closed | release-1 | 3 Closed |
 | [F2.5 — Remaining issuer adapters](F2.5-remaining-issuers.md) | New | — | — |
 | [F2.6 — OFX/QFX adapter](F2.6-ofx-adapter.md) | New | — | — |
 

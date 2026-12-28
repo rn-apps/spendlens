@@ -5,14 +5,18 @@ from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from importlib.metadata import version as package_version
+from pathlib import Path
 from typing import Annotated
 
 from rn_forge.cli import Argument, CliApp, CliGroup, Option, UsageError
+from rn_forge.commons.exceptions import AppException
 from rn_forge.commons.runtime.console import console
 from rn_forge.sqlalchemy.migrate import run_migrations
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from spendlens_api.config import load_settings
 from spendlens_api.db.session import current_household, session_scope
+from spendlens_api.ingest.pipeline import ImportResult, import_file
 from spendlens_api.ingest.storage import (
     FileStore,
     StorageError,
@@ -190,6 +194,79 @@ def file_delete(
             await delete_source_file(session, store, household_id, sha256)
 
     asyncio.run(run())
+
+
+_COUNTS = (
+    "rows_read",
+    "rows_new",
+    "rows_matched",
+    "rows_duplicate",
+    "rows_skipped",
+    "rows_review",
+)
+
+
+def _print_result(name: str, result: ImportResult, *, alone: bool) -> None:
+    outcome = result.outcome.replace("_", " ")
+    if alone:
+        if result.outcome != "imported":
+            console.print(outcome)
+            return
+        for count in _COUNTS:
+            console.print("{}: {}", count, getattr(result, count))
+        return
+    if result.outcome == "imported":
+        outcome += "".join(
+            f", {getattr(result, count)} {count.removeprefix('rows_')}"
+            for count in _COUNTS[1:]
+        )
+    console.print("{}: {}", console.escape(name), outcome)
+
+
+@app.command("import")
+def import_files(
+    files: Annotated[list[Path], Argument(help="CSV or statement PDF files.")],
+    account_id: Annotated[
+        int, Option("--account", help="The account's id, from account list.")
+    ],
+) -> None:
+    """Import files into an account, in the order given."""
+
+    async def run() -> bool:
+        settings = load_settings()
+        store = FileStore(settings.storage_dir, settings.key_file)
+        failed = False
+        async with session_scope(settings) as session:
+            household_id = (await current_household(session)).id
+            factory = async_sessionmaker(session.bind)
+            for path in files:
+                try:
+                    result = await import_file(
+                        factory,
+                        store,
+                        household_id,
+                        account_id,
+                        path.read_bytes(),
+                        path.name,
+                    )
+                except Exception as exc:  # noqa: BLE001 - one bad file must not stop the rest
+                    failed = True
+                    # Other errors can quote SQL parameters, which hold rows.
+                    if isinstance(exc, AppException):
+                        reason = exc.message
+                    elif isinstance(exc, OSError):
+                        reason = exc.strerror or type(exc).__name__
+                    else:
+                        reason = f"unexpected error ({type(exc).__name__})"
+                    console.error(
+                        "{}: {}", console.escape(path.name), console.escape(reason)
+                    )
+                else:
+                    _print_result(path.name, result, alone=len(files) == 1)
+        return failed
+
+    if asyncio.run(run()):
+        raise SystemExit(1)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
