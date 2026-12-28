@@ -133,6 +133,8 @@ nav:
               - F7.6 — Feedback primitives: specs/epics/E7-frontend-foundation/F7.6-feedback-primitives.md
               - F7.7 — Upstream to ng-tailwind: specs/epics/E7-frontend-foundation/F7.7-upstream-to-ngkit.md
               - F7.8 — The web app uses the generated client: specs/epics/E7-frontend-foundation/F7.8-generated-client-in-the-app.md
+              - F7.9 — Palettes in one file: specs/epics/E7-frontend-foundation/F7.9-palettes-in-one-file.md
+              - F7.10 — Navigation rail and phone drawer: specs/epics/E7-frontend-foundation/F7.10-navigation-rail-and-drawer.md
           - E8 — Dashboards:
               - specs/epics/E8-dashboards/index.md
               - F8.1 — Overview: specs/epics/E8-dashboards/F8.1-overview.md
@@ -142,6 +144,7 @@ nav:
               - F8.5 — Transaction explorer: specs/epics/E8-dashboards/F8.5-transaction-explorer.md
               - F8.6 — Budgets and targets: specs/epics/E8-dashboards/F8.6-budgets-and-targets.md
               - F8.7 — Import screen: specs/epics/E8-dashboards/F8.7-import-screen.md
+              - F8.8 — Overview that explains the period: specs/epics/E8-dashboards/F8.8-overview-explains-the-period.md
           - E9 — Assistant and voice:
               - specs/epics/E9-assistant-and-voice/index.md
               - F9.1 — Typed query planner: specs/epics/E9-assistant-and-voice/F9.1-typed-query-planner.md
