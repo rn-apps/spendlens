@@ -124,6 +124,16 @@ def test_card_combined_purchases_include_cash_advances():
     assert card_differences(summary, rows) == []
 
 
+def test_card_combined_purchases_include_fees_without_a_fees_line():
+    fields = {"opening_balance": 0, "purchases": 7000, "closing_balance": 7000}
+    rows = [_row("purchase", -5000), _row("fee", -2000)]
+
+    summary = _summary(fields, purchases_include_cash=1)
+
+    assert card_differences(summary, rows) == []
+    assert card_differences(_summary(fields), rows) != []
+
+
 def test_card_review_rows_are_not_summed():
     rows = [*_rows(), Row(-1, "purchase", statement_id=1, status="review")]
 

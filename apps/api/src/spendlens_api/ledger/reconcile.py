@@ -167,6 +167,9 @@ def _card_sums(summary: StatementSummary, rows: Sequence[Row]) -> dict[str, int]
     }
     if summary.extra.get("purchases_include_cash"):
         sums["purchases"] += sums.pop("cash_advances")
+        # The same layout counts a fee as a purchase and prints no fees line.
+        if "fees" not in summary.fields:
+            sums["purchases"] += sums.pop("fees")
     if "payments_credits" in summary.fields:
         sums["payments_credits"] = _total(rows, "refund", "card_payment") + adjusted_up
     else:
