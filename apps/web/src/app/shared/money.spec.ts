@@ -1,4 +1,4 @@
-import { formatMinor } from './money';
+import { decimalOfMinor, formatMinor, parseMinor } from './money';
 
 describe('formatMinor', () => {
   it('formats negative and positive minor units', () => {
@@ -32,5 +32,25 @@ describe('formatMinor', () => {
 
   it('refuses a value that is not a safe integer', () => {
     expect(() => formatMinor(1.5, 'USD')).toThrow(RangeError);
+  });
+});
+
+describe('parseMinor', () => {
+  it('reads an amount into minor units without rounding', () => {
+    expect(parseMinor('12', 'USD')).toBe(1200);
+    expect(parseMinor(' 0.07 ', 'USD')).toBe(7);
+    expect(parseMinor('19.9', 'USD')).toBe(1990);
+    expect(parseMinor('500', 'JPY')).toBe(500);
+  });
+
+  it.each(['', '-1', '1.234', '1,000', 'ten', '99999999999999999999'])(
+    'refuses %j',
+    (text) => expect(parseMinor(text, 'USD')).toBeNull(),
+  );
+
+  it('writes minor units back as a plain amount', () => {
+    expect(decimalOfMinor(1990, 'USD')).toBe('19.90');
+    expect(decimalOfMinor(7, 'USD')).toBe('0.07');
+    expect(decimalOfMinor(500, 'JPY')).toBe('500');
   });
 });

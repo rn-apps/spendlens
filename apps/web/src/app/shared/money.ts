@@ -32,3 +32,31 @@ export function formatMinor(
   if (minor < 0) return `-${text}`;
   return sign === 'always' ? `+${text}` : text;
 }
+
+/**
+ * Reads an unsigned amount typed as `12` or `12.50` into minor units of
+ * `currency`; `null` for other text or more decimals than the currency has.
+ */
+export function parseMinor(text: string, currency: string): number | null {
+  const places = placesOf(currency);
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(text.trim());
+  if (!match || (match[2]?.length ?? 0) > places) return null;
+  const minor = Number(match[1] + (match[2] ?? '').padEnd(places, '0'));
+  return Number.isSafeInteger(minor) ? minor : null;
+}
+
+/** An unsigned `minor` amount as `parseMinor` reads it, such as `12.50`. */
+export function decimalOfMinor(minor: number, currency: string): string {
+  const places = placesOf(currency);
+  const digits = String(minor).padStart(places + 1, '0');
+  if (!places) return digits;
+  return `${digits.slice(0, -places)}.${digits.slice(-places)}`;
+}
+
+function placesOf(currency: string): number {
+  const format = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+  });
+  return format.resolvedOptions().maximumFractionDigits ?? 0;
+}

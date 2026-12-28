@@ -167,3 +167,18 @@ async def test_merchants_are_found_by_name(api, seeded, query, names):
     body = (await api.get("/v1/merchants", params={"q": query})).json()
 
     assert [item["name"] for item in body["items"]] == names
+
+
+async def test_a_rule_names_its_merchant(api, seeded):
+    created = (await _create(api, seeded)).json()["rule"]
+    plain = (
+        await _create(api, seeded, conditions={"descriptionContains": "tea"})
+    ).json()["rule"]
+
+    updated = await api.patch(f"/v1/rules/{created['id']}", json={"active": False})
+    items = (await api.get("/v1/rules")).json()["items"]
+
+    assert created["merchantName"] == "Corner Cafe"
+    assert updated.json()["rule"]["merchantName"] == "Corner Cafe"
+    assert plain["merchantName"] is None
+    assert [item["merchantName"] for item in items] == ["Corner Cafe", None]

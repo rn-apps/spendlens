@@ -28,6 +28,7 @@ import { formatDate } from '../../shared/date';
 import { transactionsQuery } from '../../shared/drill-down';
 import { FilterState } from '../../shared/filter-state';
 import { formatMinor } from '../../shared/money';
+import { CategoryPicker } from '../../shared/ui/category-picker';
 import { LoadState } from '../../shared/ui/load-state';
 import { TransactionType, TYPES, wordsOf } from './transaction-query';
 
@@ -41,6 +42,7 @@ export interface TransactionPanelData {
 @Component({
   selector: 'app-transaction-panel',
   imports: [
+    CategoryPicker,
     LoadState,
     RnfButton,
     RnfModal,
@@ -55,7 +57,7 @@ export class TransactionPanel {
   private readonly dialog = inject(DialogRef);
   private readonly toasts = inject(RnfToasts);
   private readonly filter = inject(FilterState);
-  private readonly reference = inject(ReferenceData);
+  protected readonly reference = inject(ReferenceData);
   protected readonly types = TYPES.map((value) => ({
     value,
     label: wordsOf(value),
@@ -85,12 +87,6 @@ export class TransactionPanel {
   protected readonly categoryId = linkedSignal(
     () => this.row()?.categoryId ?? null,
   );
-  protected readonly categoryName = computed(
-    () =>
-      this.reference
-        .categories()
-        .find((option) => option.id === this.categoryId())?.label,
-  );
   protected readonly type = linkedSignal(
     () => this.row()?.transactionType ?? '',
   );
@@ -99,23 +95,8 @@ export class TransactionPanel {
     this.row();
     return false;
   });
-  protected readonly categorySearch = signal('');
   protected readonly saving = signal(false);
   protected readonly saveProblem = signal<string | null>(null);
-
-  /** The categories that match the search, under their top category. */
-  protected readonly groups = computed(() => {
-    const text = this.categorySearch().trim().toLowerCase();
-    const matches = this.reference
-      .categories()
-      .filter((option) => option.label.toLowerCase().includes(text));
-    return [...new Set(matches.map((option) => option.group ?? ''))].map(
-      (name) => ({
-        name,
-        options: matches.filter((option) => (option.group ?? '') === name),
-      }),
-    );
-  });
 
   private readonly patch = computed<TransactionPatch>(() => {
     const row = this.row();

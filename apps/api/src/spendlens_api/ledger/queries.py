@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any, Literal
@@ -62,6 +62,7 @@ __all__ = [
     "import_jobs",
     "mask_digit_runs",
     "members",
+    "merchant_names",
     "merchants",
     "period_summaries",
     "review_queue",
@@ -680,6 +681,18 @@ async def merchants(
         .limit(limit)
     )
     return [MerchantRow(*row) for row in (await session.execute(statement)).tuples()]
+
+
+async def merchant_names(
+    session: AsyncSession, household_id: int, ids: Collection[int]
+) -> dict[int, str]:
+    """Return the name of each of the household's merchants among *ids*."""
+    if not ids:
+        return {}
+    statement = select(Merchant.id, Merchant.canonical_name).where(
+        Merchant.household_id == household_id, Merchant.id.in_(ids)
+    )
+    return dict((await session.execute(statement)).tuples().all())
 
 
 async def rules(

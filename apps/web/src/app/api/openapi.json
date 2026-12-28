@@ -1341,7 +1341,7 @@
         "type": "object"
       },
       "Rule": {
-        "description": "One rule. The lowest priority number applies first.",
+        "description": "One rule. The lowest priority number applies first.\n\n``merchantName`` names the merchant of ``conditions``, if there is one.",
         "properties": {
           "active": {
             "title": "Active",
@@ -1357,6 +1357,17 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "merchantName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merchantname"
           },
           "name": {
             "anyOf": [
@@ -1379,6 +1390,7 @@
           "name",
           "priority",
           "conditions",
+          "merchantName",
           "categoryId",
           "active"
         ],

@@ -1,6 +1,13 @@
+import { provideHttpClient, withFetch } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideRnForgeColorMode } from '@rn-forge/ng/core';
+import { provideApiClient } from '../core/api-client';
+import { answerAll, Failure } from '../shared/testing/api-stub';
 import { Shell } from './shell';
 
 const PAGES = [
@@ -27,6 +34,9 @@ describe('Shell', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        provideHttpClient(withFetch()),
+        provideHttpClientTesting(),
+        ...provideApiClient(),
         provideRnForgeColorMode({ storageKey: 'spendlens.theme' }),
       ],
     });
@@ -84,5 +94,25 @@ describe('Shell', () => {
     await fixture.whenStable();
     expect(status()?.textContent).toContain('API unavailable');
     expect(status()?.textContent).toContain('gone');
+  });
+
+  const reviewLink = async (reply: () => unknown) => {
+    const { fixture, el } = await render();
+    await answerAll(TestBed.inject(HttpTestingController), reply);
+    await fixture.whenStable();
+    return el.querySelector('nav a[href="/review"]')?.textContent?.trim();
+  };
+
+  it('shows the open review count beside Review', async () => {
+    const text = await reviewLink(() => ({
+      currency: 'USD',
+      items: [],
+      counts: { unclassified: 4, import_collision: 1 },
+    }));
+    expect(text?.replace(/\s+/g, ' ')).toBe('Review 5');
+  });
+
+  it('shows no count when it cannot be loaded', async () => {
+    expect(await reviewLink(() => new Failure('away'))).toBe('Review');
   });
 });

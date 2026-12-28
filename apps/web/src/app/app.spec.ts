@@ -26,6 +26,10 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await tick();
+    // The navigation asks for the open review count as it starts.
+    http
+      .expectOne((request) => request.url.startsWith('/v1/review'))
+      .flush({ currency: 'USD', items: [], counts: {} });
     return fixture;
   };
 

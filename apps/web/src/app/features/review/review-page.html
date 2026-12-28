@@ -1,0 +1,228 @@
+<app-page-header
+  heading="Review"
+  description="Transactions that need your decision." />
+
+<div #content tabindex="-1">
+  <app-load-state
+    [loading]="loading()"
+    [problem]="problem()"
+    [empty]="empty()"
+    emptyHeading="Nothing to review"
+    emptyText="Import a statement, and anything that needs a decision appears here."
+    (retry)="data.reload()">
+    <rnf-tabs [selected]="shownKind()" (selectedChange)="choose($event)">
+      <div rnfTabList ariaLabel="Kinds of item" class="flex flex-wrap">
+        @for (tab of tabs(); track tab.value) {
+          <button rnfTab [value]="tab.value">
+            {{ tab.label }} {{ tab.count }}
+          </button>
+        }
+      </div>
+      @for (tab of tabs(); track tab.value) {
+        <div rnfTabPanel [value]="tab.value">
+          <ng-template rnfTabContent>
+            @if (view(); as view) {
+              <ul class="mt-3 flex flex-col gap-3">
+                @for (item of view.items; track item.key; let index = $index) {
+                  <li
+                    data-item
+                    tabindex="-1"
+                    class="rounded-lg border border-border bg-surface-1 p-3">
+                    @if (item.group; as group) {
+                      <h2 class="break-words font-semibold">
+                        {{ group.name }}
+                      </h2>
+                      <p class="tabular-nums">
+                        @if (group.query) {
+                          <a
+                            class="underline"
+                            routerLink="/transactions"
+                            [queryParams]="group.query">
+                            {{ group.count }}
+                            {{ group.count === 1 ? 'row' : 'rows' }},
+                            {{ group.total }}
+                          </a>
+                        } @else {
+                          {{ group.count }}
+                          {{ group.count === 1 ? 'row' : 'rows' }},
+                          {{ group.total }}
+                        }
+                      </p>
+                    } @else if (item.exception; as exception) {
+                      <h2 class="break-words font-semibold">
+                        {{ exception.account }}: {{ exception.term }}
+                      </h2>
+                      <p class="text-sm text-muted">{{ exception.period }}</p>
+                      <dl class="my-2 flex flex-wrap gap-x-6 tabular-nums">
+                        <div>
+                          <dt class="text-sm text-muted">Expected</dt>
+                          <dd>{{ exception.expected }}</dd>
+                        </div>
+                        <div>
+                          <dt class="text-sm text-muted">Actual</dt>
+                          <dd>{{ exception.actual }}</dd>
+                        </div>
+                        <div>
+                          <dt class="text-sm text-muted">Difference</dt>
+                          <dd>{{ exception.difference }}</dd>
+                        </div>
+                      </dl>
+                      <a
+                        class="underline"
+                        routerLink="/transactions"
+                        [queryParams]="exception.query">
+                        Transactions of this statement
+                      </a>
+                    } @else {
+                      <h2 class="font-semibold">{{ item.reason }}</h2>
+                    }
+
+                    @if (item.rows.length) {
+                      <ul class="my-2 text-sm">
+                        @for (row of item.rows; track row.id) {
+                          <li class="flex flex-wrap gap-x-2 py-0.5">
+                            <span>{{ row.date }}</span>
+                            <span class="text-muted">{{ row.account }}</span>
+                            <span class="min-w-0 break-all">
+                              {{ row.description }}
+                            </span>
+                            <a
+                              class="ms-auto underline tabular-nums"
+                              routerLink="/transactions"
+                              [queryParams]="row.query">
+                              {{ row.amount }}
+                            </a>
+                          </li>
+                        }
+                      </ul>
+                    }
+
+                    @if (item.group; as group) {
+                      <button
+                        rnfButton
+                        type="button"
+                        variant="secondary"
+                        [attr.aria-expanded]="picking() === item.key"
+                        (click)="togglePicker(item.key)">
+                        Pick category
+                      </button>
+                      @if (picking() === item.key) {
+                        <app-category-picker
+                          class="mt-2"
+                          [radioGroup]="'category-' + item.key"
+                          [options]="reference.categories()"
+                          [(selected)]="categoryId" />
+                        @if (group.merchant) {
+                          <label class="flex items-center gap-2 py-1">
+                            <input
+                              type="checkbox"
+                              [checked]="onlyOne()"
+                              (change)="tick($event)" />
+                            Only the newest row
+                          </label>
+                        } @else {
+                          <p class="text-sm text-muted">
+                            With no merchant, the category applies to the newest
+                            row only.
+                          </p>
+                        }
+                        <button
+                          rnfButton
+                          type="button"
+                          [disabled]="
+                            categoryId() === null || busy() === item.key
+                          "
+                          (click)="save(index, item.key, item.row)">
+                          Save
+                        </button>
+                      }
+                    } @else if (item.exception; as exception) {
+                      <label class="my-2 block">
+                        <span class="font-semibold">Note</span>
+                        <textarea
+                          rows="2"
+                          class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+                          [value]="notes()[item.key] ?? ''"
+                          (input)="write(item.key, $event)"></textarea>
+                      </label>
+                      <button
+                        rnfButton
+                        type="button"
+                        [disabled]="
+                          !notes()[item.key]?.trim() || busy() === item.key
+                        "
+                        (click)="resolve(index, item.key, exception.id)">
+                        Accept difference
+                      </button>
+                    } @else if (item.compare) {
+                      <div class="flex flex-wrap items-center gap-3">
+                        <a
+                          class="underline"
+                          routerLink="/transactions"
+                          [queryParams]="item.compare">
+                          Compare
+                        </a>
+                        <button
+                          rnfButton
+                          type="button"
+                          [disabled]="busy() === item.key"
+                          (click)="keep(index, item.key, item.row.id)">
+                          Keep it
+                        </button>
+                        <button
+                          rnfButton
+                          type="button"
+                          variant="danger"
+                          [disabled]="busy() === item.key"
+                          (click)="remove(index, item.key, item.row.id)">
+                          Remove it
+                        </button>
+                      </div>
+                    } @else {
+                      <p class="text-sm text-muted">
+                        Open a row to change its type.
+                      </p>
+                      @if (item.pair) {
+                        <a
+                          class="underline"
+                          routerLink="/transactions"
+                          [queryParams]="item.pair">
+                          See these rows together
+                        </a>
+                      }
+                    }
+
+                    @if (failed()?.key === item.key) {
+                      <p class="text-danger" role="alert">
+                        {{ failed()?.message }}
+                      </p>
+                    }
+                  </li>
+                } @empty {
+                  <li>Nothing of this kind is left.</li>
+                }
+              </ul>
+              @if (view.more) {
+                <button
+                  rnfButton
+                  type="button"
+                  class="mt-3"
+                  [disabled]="data.isLoading()"
+                  (click)="showMore()">
+                  Show more
+                </button>
+              }
+              @if (view.capped) {
+                <p class="mt-3 text-muted">
+                  The first 200 are shown. Resolve some to see the rest.
+                </p>
+              }
+            } @else {
+              <p class="mt-3 text-muted" role="status">Loading</p>
+            }
+          </ng-template>
+        </div>
+      }
+    </rnf-tabs>
+  </app-load-state>
+</div>

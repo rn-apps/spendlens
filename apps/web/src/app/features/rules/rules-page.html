@@ -1,0 +1,168 @@
+<app-page-header
+  heading="Rules"
+  description="The first rule that matches a transaction sets its category.">
+  <button rnfButton type="button" (click)="add()">Add rule</button>
+</app-page-header>
+
+<p role="status" class="mb-3">{{ outcome() }}</p>
+@if (saveProblem(); as message) {
+  <p class="mb-3 text-danger" role="alert">{{ message }}</p>
+}
+
+@if (form(); as form) {
+  <form
+    class="mb-4 flex max-w-xl flex-col gap-3 rounded-lg border border-border bg-surface-1 p-3"
+    [attr.aria-label]="form.id === null ? 'New rule' : 'Edit rule'"
+    (submit)="save($event)">
+    <label class="block">
+      <span class="font-semibold">Name (optional)</span>
+      <input
+        name="name"
+        class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+        [value]="form.name"
+        (input)="change({ name: valueOf($event) })" />
+    </label>
+
+    <fieldset class="flex flex-col gap-2">
+      <legend class="font-semibold">
+        When all of these hold (set at least one)
+      </legend>
+      <label class="block">
+        Find a merchant
+        <input
+          type="search"
+          name="merchantSearch"
+          class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+          [value]="search()"
+          (input)="search.set(valueOf($event))" />
+      </label>
+      <label class="block">
+        Merchant
+        <select
+          name="merchantId"
+          class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+          (change)="chooseMerchant($event)">
+          <option value="" [selected]="!form.merchant">Any</option>
+          @for (merchant of merchants(); track merchant.id) {
+            <option
+              [value]="merchant.id"
+              [selected]="form.merchant?.id === merchant.id">
+              {{ merchant.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="block">
+        Description contains
+        <input
+          name="descriptionContains"
+          class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+          [value]="form.descriptionContains"
+          (input)="change({ descriptionContains: valueOf($event) })" />
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <label class="block min-w-0 flex-1">
+          Amount at least
+          <input
+            name="amountMin"
+            inputmode="decimal"
+            class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+            [value]="form.amountMin"
+            (input)="change({ amountMin: valueOf($event) })" />
+        </label>
+        <label class="block min-w-0 flex-1">
+          Amount at most
+          <input
+            name="amountMax"
+            inputmode="decimal"
+            class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+            [value]="form.amountMax"
+            (input)="change({ amountMax: valueOf($event) })" />
+        </label>
+      </div>
+      @if (amountProblem(); as message) {
+        <p class="text-danger" role="alert">{{ message }}</p>
+      }
+      <label class="block">
+        Account
+        <select
+          name="accountId"
+          class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+          (change)="chooseAccount($event)">
+          <option value="" [selected]="form.accountId === null">Any</option>
+          @for (account of accounts(); track account.id) {
+            <option
+              [value]="account.id"
+              [selected]="form.accountId === account.id">
+              {{ account.name }}
+            </option>
+          }
+        </select>
+      </label>
+    </fieldset>
+
+    <app-category-picker
+      radioGroup="rule-category"
+      [options]="reference.categories()"
+      [selected]="form.categoryId"
+      (selectedChange)="change({ categoryId: $event })" />
+
+    <div class="flex gap-2">
+      <button rnfButton type="submit" [disabled]="!complete() || saving()">
+        Save rule
+      </button>
+      <button rnfButton type="button" variant="ghost" (click)="close()">
+        Cancel
+      </button>
+    </div>
+  </form>
+}
+
+<app-load-state
+  [loading]="!rows().length && data.isLoading()"
+  [problem]="problem()"
+  [empty]="empty()"
+  emptyHeading="No rules yet"
+  emptyText="Add a rule to categorise matching transactions, past and future."
+  (retry)="data.reload()">
+  <ol class="flex flex-col gap-2">
+    @for (row of rows(); track row.rule.id) {
+      <li data-rule class="rounded-lg border border-border bg-surface-1 p-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="min-w-0 break-words font-semibold">{{ row.name }}</h2>
+          <rnf-status-badge
+            [tone]="row.rule.active ? 'success' : 'neutral'"
+            [label]="row.rule.active ? 'On' : 'Off'" />
+        </div>
+        <p class="break-words">{{ row.conditions }}</p>
+        <p class="text-muted">Category: {{ row.category }}</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button
+            rnfButton
+            type="button"
+            variant="secondary"
+            [attr.aria-label]="'Edit ' + row.name"
+            (click)="edit(row.rule)">
+            Edit
+          </button>
+          <button
+            rnfButton
+            type="button"
+            variant="secondary"
+            [disabled]="saving()"
+            (click)="toggle(row.rule)">
+            {{ row.rule.active ? 'Switch off' : 'Switch on' }}
+          </button>
+          <button
+            rnfButton
+            type="button"
+            variant="ghost"
+            [disabled]="saving()"
+            (click)="remove(row.rule, row.name)">
+            Delete
+          </button>
+        </div>
+      </li>
+    }
+  </ol>
+</app-load-state>

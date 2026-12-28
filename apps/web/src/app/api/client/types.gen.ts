@@ -898,6 +898,8 @@ export type ReviewItem = {
  * Rule
  *
  * One rule. The lowest priority number applies first.
+ *
+ * ``merchantName`` names the merchant of ``conditions``, if there is one.
  */
 export type Rule = {
     /**
@@ -913,6 +915,10 @@ export type Rule = {
      * Id
      */
     id: number;
+    /**
+     * Merchantname
+     */
+    merchantName: string | null;
     /**
      * Name
      */

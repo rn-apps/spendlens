@@ -9,6 +9,7 @@ import {
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideRnForgeColorMode } from '@rn-forge/ng/core';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { appRoutes } from './app.routes';
 
 /** Pages that show data, and so have no fixed empty state. */
@@ -20,6 +21,8 @@ const BUILT = [
   'savings',
   'statements',
   'import',
+  'review',
+  'rules',
 ];
 const PAGES = [
   'overview',
@@ -40,6 +43,7 @@ describe('appRoutes', () => {
         provideRouter(appRoutes, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRnfToasts({ closeLabel: 'Dismiss' }),
         provideRnForgeColorMode({ storageKey: 'spendlens.theme' }),
       ],
     });

@@ -26,6 +26,11 @@
               routerLinkActive="bg-accent-muted font-semibold underline"
               ariaCurrentWhenActive="page">
               {{ page.label }}
+              @if (page.path === '/review' && reviewCount(); as count) {
+                <span class="ms-1 rounded-full bg-surface-2 px-2 text-sm">
+                  {{ count }}
+                </span>
+              }
             </a>
           </li>
         }
@@ -65,6 +70,9 @@
         routerLinkActive="font-semibold underline"
         ariaCurrentWhenActive="page">
         {{ page.label }}
+        @if (page.path === '/review' && reviewCount(); as count) {
+          <span class="ms-1">{{ count }}</span>
+        }
       </a>
     }
   </rnf-menu>

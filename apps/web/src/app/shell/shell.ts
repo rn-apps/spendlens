@@ -9,6 +9,7 @@ import {
   RnfStatusBadge,
   RnfThemeToggle,
 } from '@rn-forge/ng-tailwind';
+import { ReviewCount } from '../shared/review-count';
 import { ApiState } from './api-state';
 import { PAGES } from './navigation';
 
@@ -20,7 +21,8 @@ const BADGES = {
 
 /**
  * The frame around every page: a side navigation from 820 px up, a top bar with
- * a menu button below that, the theme toggle and the API's state.
+ * a menu button below that, the theme toggle, the API's state and the open
+ * review count.
  */
 @Component({
   selector: 'app-shell',
@@ -40,6 +42,7 @@ export class Shell {
   readonly apiState = input.required<ApiState>();
   protected readonly pages = PAGES;
   protected readonly colorMode = inject(ColorModeService);
+  protected readonly reviewCount = inject(ReviewCount).total;
   protected readonly badge = computed(() => BADGES[this.apiState().status]);
   protected readonly problem = computed(() => {
     const state = this.apiState();

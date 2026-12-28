@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Annotated, Self
 
 from fastapi import APIRouter, Query
@@ -41,12 +42,16 @@ class Conditions(WireModel):
 
 
 class Rule(WireModel):
-    """One rule. The lowest priority number applies first."""
+    """One rule. The lowest priority number applies first.
+
+    ``merchantName`` names the merchant of ``conditions``, if there is one.
+    """
 
     id: int
     name: str | None
     priority: int
     conditions: Conditions
+    merchant_name: str | None
     category_id: int
     active: bool
 
@@ -132,15 +137,29 @@ class MerchantList(WireModel):
     items: list[Merchant]
 
 
-def _rule(row: ClassificationRule) -> Rule:
-    return Rule(
-        id=row.id,
-        name=row.name,
-        priority=row.priority,
-        conditions=Conditions.model_validate(row.conditions),
-        category_id=row.target_category_id,
-        active=row.active,
+async def _rules(
+    session: Session, household_id: int, rows: Sequence[ClassificationRule]
+) -> list[Rule]:
+    conditions = [Conditions.model_validate(row.conditions) for row in rows]
+    names = await queries.merchant_names(
+        session,
+        household_id,
+        {each.merchant_id for each in conditions if each.merchant_id is not None},
     )
+    return [
+        Rule(
+            id=row.id,
+            name=row.name,
+            priority=row.priority,
+            conditions=each,
+            merchant_name=None
+            if each.merchant_id is None
+            else names.get(each.merchant_id),
+            category_id=row.target_category_id,
+            active=row.active,
+        )
+        for row, each in zip(rows, conditions, strict=True)
+    ]
 
 
 def _change(body: RuleCreate | RulePatch) -> RuleChange:
@@ -165,7 +184,7 @@ def _change(body: RuleCreate | RulePatch) -> RuleChange:
 async def list_rules(household: CurrentHousehold, session: Session) -> RuleList:
     """List the rules."""
     rows = await queries.rules(session, household.id)
-    return RuleList(items=[_rule(row) for row in rows])
+    return RuleList(items=await _rules(session, household.id, rows))
 
 
 @router.post("/rules", operation_id="createRule", tags=["rules"])
@@ -176,7 +195,8 @@ async def add_rule(
     change = _change(body)
     change["active"] = body.active
     row, changed = await create_rule(session, household.id, change)
-    return SavedRule(rule=_rule(row), changed=changed)
+    (rule,) = await _rules(session, household.id, [row])
+    return SavedRule(rule=rule, changed=changed)
 
 
 @router.patch("/rules/{rule_id}", operation_id="updateRule", tags=["rules"])
@@ -185,7 +205,8 @@ async def change_rule(
 ) -> SavedRule:
     """Change a rule and re-classify history."""
     row, changed = await update_rule(session, household.id, rule_id, _change(body))
-    return SavedRule(rule=_rule(row), changed=changed)
+    (rule,) = await _rules(session, household.id, [row])
+    return SavedRule(rule=rule, changed=changed)
 
 
 @router.delete("/rules/{rule_id}", operation_id="deleteRule", tags=["rules"])
