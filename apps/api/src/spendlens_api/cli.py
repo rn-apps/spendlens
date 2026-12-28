@@ -29,7 +29,14 @@ from spendlens_api.ledger.household import (
     init_household,
     list_accounts,
 )
+from spendlens_api.ledger.reconcile import (
+    open_exceptions,
+    reconcile_account,
+    reconcile_household,
+    unassigned_count,
+)
 from spendlens_api.ledger.taxonomy import load_taxonomy
+from spendlens_api.money import format_minor
 
 app = CliApp(
     "spendlens",
@@ -267,6 +274,85 @@ def import_files(
 
     if asyncio.run(run()):
         raise SystemExit(1)
+
+
+@app.command("reconcile")
+def reconcile(
+    last4: Annotated[
+        str | None,
+        Option("--account", help="Only the account with these last four digits."),
+    ] = None,
+) -> None:
+    """Check every statement against its rows and list the result."""
+
+    async def run() -> None:
+        async with session_scope(load_settings()) as session:
+            household_id = (await current_household(session)).id
+            accounts = {
+                account.id: account.last4
+                for account in await list_accounts(session)
+                if last4 is None or account.last4 == last4
+            }
+            if last4 is None:
+                states = await reconcile_household(session, household_id)
+            elif accounts:
+                states = [
+                    state
+                    for account_id in accounts
+                    for state in await reconcile_account(
+                        session, household_id, account_id
+                    )
+                ]
+            else:
+                raise UsageError(f"--account: no account ends in {last4!r}")
+            # Read now: the commit expires the rows.
+            exceptions = [
+                (
+                    row.statement_id,
+                    row.term,
+                    format_minor(row.expected_minor, row.currency),
+                    format_minor(row.actual_minor, row.currency),
+                    format_minor(row.actual_minor - row.expected_minor, row.currency),
+                )
+                for row in await open_exceptions(session, household_id)
+            ]
+            unassigned = await unassigned_count(session, household_id, list(accounts))
+
+        periods = {
+            state.statement_id: f"{state.period_start} to {state.period_end}"
+            for state in states
+        }
+        console.table(
+            "account",
+            "period",
+            "state",
+            "open",
+            rows=[
+                (
+                    accounts[state.account_id],
+                    periods[state.statement_id],
+                    state.state,
+                    state.open_exceptions,
+                )
+                for state in states
+            ],
+        )
+        owners = {state.statement_id: accounts[state.account_id] for state in states}
+        for statement_id, term, expected, actual, difference in exceptions:
+            if statement_id not in periods:
+                continue
+            console.print(
+                "{} {} {}: expected {}, actual {}, difference {}",
+                owners[statement_id],
+                periods[statement_id],
+                term,
+                expected,
+                actual,
+                difference,
+            )
+        console.print("unassigned rows: {}", unassigned)
+
+    asyncio.run(run())
 
 
 def main(argv: Sequence[str] | None = None) -> int:

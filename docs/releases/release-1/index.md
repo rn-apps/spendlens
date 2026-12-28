@@ -38,7 +38,7 @@ starting the review workflow.
 | [F2.2 — Encrypted source-file store](../../specs/epics/E2-ingestion/F2.2-source-file-store.md) | E2 | Closed |
 | [F2.3 — File and row deduplication](../../specs/epics/E2-ingestion/F2.3-deduplication.md) | E2 | Closed |
 | [F2.4 — First issuer end to end](../../specs/epics/E2-ingestion/F2.4-first-issuer.md) | E2 | Closed |
-| [F3.1 — Statement reconciliation](../../specs/epics/E3-ledger/F3.1-reconciliation.md) | E3 | New |
+| [F3.1 — Statement reconciliation](../../specs/epics/E3-ledger/F3.1-reconciliation.md) | E3 | Closed |
 | [F3.2 — Card-payment and transfer matching](../../specs/epics/E3-ledger/F3.2-transfer-matching.md) | E3 | New |
 | [F3.3 — Merchant normalization and aliases](../../specs/epics/E3-ledger/F3.3-merchants.md) | E3 | New |
 | [F3.4 — Rules and classification](../../specs/epics/E3-ledger/F3.4-classification.md) | E3 | New |
