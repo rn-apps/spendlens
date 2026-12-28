@@ -1,6 +1,6 @@
 <a
   href="#main-content"
-  class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded focus:bg-surface-3 focus:p-2"
+  class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded focus:bg-surface-3 focus:p-2"
   (click)="skip($event, content)">
   Skip to content
 </a>
@@ -8,29 +8,36 @@
   <app-rail [apiState]="apiState()" />
   <header
     data-testid="top-bar"
-    class="flex flex-wrap items-center gap-3 border-b border-border bg-surface-1 p-3 min-[820px]:hidden">
-    <button
-      rnfButton
-      type="button"
-      data-testid="menu-button"
-      [rnfMenuTriggerFor]="menu">
-      Menu
-    </button>
+    class="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-surface-1 px-3 py-1.5 min-[820px]:hidden">
+    <div
+      aria-hidden="true"
+      class="flex size-9 flex-none items-center justify-center rounded-full bg-accent text-on-accent">
+      <app-icon name="search" class="size-5" />
+    </div>
     <p class="text-lg font-semibold text-accent">SpendLens</p>
-    <div class="ms-auto flex flex-wrap items-center gap-3">
-      <rnf-theme-toggle
-        label="Theme"
-        systemLabel="System"
-        lightLabel="Light"
-        darkLabel="Dark"
-        [mode]="colorMode.mode()"
-        (modeChange)="colorMode.set($event)" />
-      <div role="status" data-testid="api-state">
-        <rnf-status-badge [tone]="badge().tone" [label]="badge().label" />
-        @if (problem(); as message) {
-          <p class="text-sm text-muted">{{ message }}</p>
-        }
-      </div>
+    <div class="ms-auto flex items-center gap-2">
+      @if (reviewCount(); as count) {
+        <a
+          routerLink="/review"
+          class="flex min-h-11 items-center gap-1.5 rounded px-2 text-sm hover:bg-surface-2">
+          Review
+          <span
+            class="rounded-full bg-(--app-accent-2) px-2 text-xs leading-5 text-(--app-on-accent-2) tabular-nums">
+            &ngsp;{{ count }}
+          </span>
+        </a>
+      }
+      <button
+        #menuButton
+        type="button"
+        data-testid="menu-button"
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="menuOpen()"
+        class="flex size-11 flex-none cursor-pointer items-center justify-center rounded text-muted hover:bg-surface-2"
+        (click)="openMenu(menuButton)">
+        <app-icon name="menu" class="size-5" />
+      </button>
     </div>
   </header>
   <main
@@ -41,19 +48,3 @@
     <ng-content />
   </main>
 </div>
-<ng-template #menu>
-  <rnf-menu label="Pages">
-    @for (page of pages; track page.path) {
-      <a
-        rnfMenuItem
-        [routerLink]="page.path"
-        routerLinkActive="font-semibold underline"
-        ariaCurrentWhenActive="page">
-        {{ page.label }}
-        @if (page.path === '/review' && reviewCount(); as count) {
-          <span class="ms-1">{{ count }}</span>
-        }
-      </a>
-    }
-  </rnf-menu>
-</ng-template>

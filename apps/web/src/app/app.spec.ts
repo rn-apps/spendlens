@@ -35,8 +35,18 @@ describe('App', () => {
 
   const state = (element: unknown) =>
     (element as HTMLElement).querySelector(
-      '[data-testid="top-bar"] [data-testid="api-state"]',
+      '[data-testid="rail"] [data-testid="api-state"]',
     )?.textContent;
+
+  /** The message in the dialog that the "Offline" button opens. */
+  const problem = async (fixture: Awaited<ReturnType<typeof render>>) => {
+    const element = fixture.nativeElement as HTMLElement;
+    element
+      .querySelector<HTMLButtonElement>('[data-testid="api-state"] button')
+      ?.click();
+    await fixture.whenStable();
+    return document.querySelector('[role="dialog"]')?.textContent;
+  };
 
   it('shows that the API is connected', async () => {
     const fixture = await render();
@@ -44,7 +54,7 @@ describe('App', () => {
     http.expectOne('/livez').flush({ status: 'ok' });
     await tick();
     await fixture.whenStable();
-    expect(state(fixture.nativeElement)).toContain('API connected');
+    expect(state(fixture.nativeElement)).toContain('Online');
   });
 
   it('shows the problem detail when the API fails', async () => {
@@ -64,8 +74,8 @@ describe('App', () => {
     );
     await tick();
     await fixture.whenStable();
-    expect(state(fixture.nativeElement)).toContain('API unavailable');
-    expect(state(fixture.nativeElement)).toContain('gone');
+    expect(state(fixture.nativeElement)).toContain('Offline');
+    expect(await problem(fixture)).toContain('gone');
   });
 
   it('says so when the API cannot be reached', async () => {
@@ -73,6 +83,7 @@ describe('App', () => {
     http.expectOne('/livez').error(new ProgressEvent('error'));
     await tick();
     await fixture.whenStable();
-    expect(state(fixture.nativeElement)).toContain('cannot be reached');
+    expect(state(fixture.nativeElement)).toContain('Offline');
+    expect(await problem(fixture)).toContain('cannot be reached');
   });
 });

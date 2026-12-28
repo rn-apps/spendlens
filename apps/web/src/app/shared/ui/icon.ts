@@ -15,6 +15,8 @@ const ICONS = {
   rules: {
     line: 'M2 5h8M13 5h1M2 11h1M6 11h8M13 5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM6 11a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z',
   },
+  menu: { line: 'M2 4h12M2 8h12M2 12h12' },
+  close: { line: 'M4 4l8 8M12 4l-8 8' },
   search: { line: 'M11 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM10 10l4 4' },
   theme: {
     line: 'M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0z',

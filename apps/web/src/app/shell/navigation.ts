@@ -55,3 +55,10 @@ export const PAGES = [
     icon: 'rules',
   },
 ] as const;
+
+/** The names of the groups, in the order the pages list them. */
+export const GROUPS = [
+  { id: 'understand', name: 'Understand' },
+  { id: 'records', name: 'Records' },
+  { id: 'upkeep', name: 'Upkeep' },
+] as const;
