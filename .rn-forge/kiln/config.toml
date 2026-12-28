@@ -165,3 +165,8 @@ docs = []
 # `ci.yml` and the check tasks on `kiln apply`.
 # Default: {}.
 [ci.checks]
+
+# Accepted for now: no fixed Pillow exists. Remove this once one is released.
+[[ci.checks.pip-audit.ignore]]
+id = "GHSA-rr9w-vmjp-9cg9"
+reason = "Pillow comes with pdfplumber; the flaw is in ImageMath, which neither calls, and no fixed version exists (2026-12-28)"

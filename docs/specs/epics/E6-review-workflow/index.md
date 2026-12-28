@@ -9,9 +9,9 @@
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
 | [F6.1 — Auth and users](F6.1-auth-and-users.md) | New | — | — |
-| [F6.2 — Import API](F6.2-import-api.md) | New | — | — |
-| [F6.3 — Review queue](F6.3-review-queue.md) | New | — | — |
-| [F6.4 — Corrections and rules](F6.4-corrections-and-rules.md) | New | — | — |
+| [F6.2 — Import API](F6.2-import-api.md) | New | release-1 | 1 New |
+| [F6.3 — Review queue](F6.3-review-queue.md) | New | release-1 | 2 New |
+| [F6.4 — Corrections and rules](F6.4-corrections-and-rules.md) | New | release-1 | 2 New |
 | [F6.5 — Splits, notes and tags](F6.5-splits-notes-tags.md) | New | — | — |
 | [F6.6 — Audit log](F6.6-audit-log.md) | New | — | — |
 | [F6.7 — Re-processing](F6.7-reprocessing.md) | New | — | — |

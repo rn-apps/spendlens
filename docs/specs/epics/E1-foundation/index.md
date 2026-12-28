@@ -17,6 +17,7 @@
 | [F1.6 — Adopt pykit Release 12](F1.6-pykit-release-12.md) | Closed | release-1 | 2 Closed |
 | [F1.7 — Current kiln and ngkit 0.8](F1.7-current-kiln-and-ngkit.md) | New | — | 3 New |
 | [F1.8 — Settings on pykit's `EnvSettings`](F1.8-settings-on-envsettings.md) | New | — | 1 New |
+| [F1.9 — Household and accounts setup](F1.9-household-and-accounts.md) | New | release-1 | 1 New |
 
 <!-- END derived features -->
 

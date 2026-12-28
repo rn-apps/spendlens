@@ -490,7 +490,7 @@
     },
     "tasks/python.yml": {
       "begin_marker": null,
-      "content_hash": "b7ed82952d30ff0094963158a3c71967cb62915dd9c9a0cbbb6f3c22b40d301a",
+      "content_hash": "00ba190876e95ca08cddee33ea6d18167305198d2d8562817c05d0e4bbbfcbc1",
       "end_marker": null,
       "key_paths": null,
       "kind": "managed",
@@ -530,7 +530,7 @@
     }
   },
   "metadata": {
-    "config_hash": "13a129030af796d2378611ab616064d9ab72f83e9ebe619a1e14fb2e90d090e1",
+    "config_hash": "fcac590255e41d50e1ad8e1b18ddc5c3f5827866d3c5d8a5c68faa7ac778a0d9",
     "config_provenance": {
       "archetype.python-web-app.api_dir": {
         "layer": "defaults",

@@ -7,3 +7,4 @@ allowBuilds:
   "@parcel/watcher": true
 minimumReleaseAgeExclude:
   - "@rn-forge/ng@0.11.0"
+  - "@rn-forge/ng-tailwind@0.11.0"

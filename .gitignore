@@ -87,3 +87,6 @@ coverage.xml
 # Docs build output ([docs] site_dir)
 .docs-site/
 # END rn-forge kiln
+
+# SpendLens local data: encrypted source files, their key, and reports
+.spendlens/

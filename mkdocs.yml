@@ -87,6 +87,7 @@ nav:
               - F1.6 — Adopt pykit Release 12: specs/epics/E1-foundation/F1.6-pykit-release-12.md
               - F1.7 — Current kiln and ngkit 0.8: specs/epics/E1-foundation/F1.7-current-kiln-and-ngkit.md
               - F1.8 — Settings on pykit's `EnvSettings`: specs/epics/E1-foundation/F1.8-settings-on-envsettings.md
+              - F1.9 — Household and accounts setup: specs/epics/E1-foundation/F1.9-household-and-accounts.md
           - E2 — Ingestion:
               - specs/epics/E2-ingestion/index.md
               - F2.1 — Parser protocol, shared extraction and normalization: specs/epics/E2-ingestion/F2.1-adapter-protocol.md
@@ -136,10 +137,11 @@ nav:
               - specs/epics/E8-dashboards/index.md
               - F8.1 — Overview: specs/epics/E8-dashboards/F8.1-overview.md
               - F8.2 — Trends and categories: specs/epics/E8-dashboards/F8.2-trends-and-categories.md
-              - F8.3 — Merchants and recurring: specs/epics/E8-dashboards/F8.3-merchants-and-recurring.md
+              - F8.3 — Recurring and savings: specs/epics/E8-dashboards/F8.3-merchants-and-recurring.md
               - F8.4 — Reconciliation view: specs/epics/E8-dashboards/F8.4-reconciliation-view.md
               - F8.5 — Transaction explorer: specs/epics/E8-dashboards/F8.5-transaction-explorer.md
               - F8.6 — Budgets and targets: specs/epics/E8-dashboards/F8.6-budgets-and-targets.md
+              - F8.7 — Import screen: specs/epics/E8-dashboards/F8.7-import-screen.md
           - E9 — Assistant and voice:
               - specs/epics/E9-assistant-and-voice/index.md
               - F9.1 — Typed query planner: specs/epics/E9-assistant-and-voice/F9.1-typed-query-planner.md

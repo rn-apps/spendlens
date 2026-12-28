@@ -36,6 +36,7 @@ tasks:
         set -o pipefail;
         uv export --frozen --all-packages --all-groups --all-extras --no-emit-workspace --no-header
         | uv run pip-audit --disable-pip --require-hashes --strict -r /dev/stdin
+        --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   lint:licenses:
     desc: Fail if a dependency's licence matches the deny list (pip-licenses).

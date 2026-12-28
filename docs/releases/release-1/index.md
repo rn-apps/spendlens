@@ -7,9 +7,12 @@
 The first milestone, M0: every account's statements ingested from the command
 line into Postgres, reconciled, with transfers paired and a first spending and
 savings report. It carries the foundation, ingestion, ledger and analytics
-epics. It is core only: itemized purchases and shared bills come later, as
-modules ([ADR-0016](../../adr/ADR-0016.md)). Review findings and data quality
-before starting the review workflow.
+epics. The owner added the web app over the same ledger on 2026-12-27: import,
+overview, spending, transactions, review, rules, statements, recurring and
+savings screens, without login and on one machine only. It is core only:
+itemized purchases and shared bills come later, as modules
+([ADR-0016](../../adr/ADR-0016.md)). Review findings and data quality before
+starting the review workflow.
 
 ## Entry criteria
 
@@ -30,6 +33,7 @@ before starting the review workflow.
 | [F1.4 — Seeded taxonomy and money semantics](../../specs/epics/E1-foundation/F1.4-taxonomy-and-semantics.md) | E1 | New |
 | [F1.5 — Household inputs and redacted fixtures](../../specs/epics/E1-foundation/F1.5-inputs-and-fixtures.md) | E1 | New |
 | [F1.6 — Adopt pykit Release 12](../../specs/epics/E1-foundation/F1.6-pykit-release-12.md) | E1 | Closed |
+| [F1.9 — Household and accounts setup](../../specs/epics/E1-foundation/F1.9-household-and-accounts.md) | E1 | New |
 | [F2.1 — Parser protocol, shared extraction and normalization](../../specs/epics/E2-ingestion/F2.1-adapter-protocol.md) | E2 | New |
 | [F2.2 — Encrypted source-file store](../../specs/epics/E2-ingestion/F2.2-source-file-store.md) | E2 | New |
 | [F2.3 — File and row deduplication](../../specs/epics/E2-ingestion/F2.3-deduplication.md) | E2 | New |
@@ -42,6 +46,19 @@ before starting the review workflow.
 | [F4.2 — Recurring charges, spikes and fees](../../specs/epics/E4-analytics-and-reports/F4.2-detectors.md) | E4 | New |
 | [F4.3 — Savings opportunities](../../specs/epics/E4-analytics-and-reports/F4.3-savings-opportunities.md) | E4 | New |
 | [F4.4 — Household and savings reports](../../specs/epics/E4-analytics-and-reports/F4.4-reports.md) | E4 | New |
+| [F6.2 — Import API](../../specs/epics/E6-review-workflow/F6.2-import-api.md) | E6 | New |
+| [F6.3 — Review queue](../../specs/epics/E6-review-workflow/F6.3-review-queue.md) | E6 | New |
+| [F6.4 — Corrections and rules](../../specs/epics/E6-review-workflow/F6.4-corrections-and-rules.md) | E6 | New |
+| [F7.1 — App shell](../../specs/epics/E7-frontend-foundation/F7.1-app-shell.md) | E7 | New |
+| [F7.4 — Filters](../../specs/epics/E7-frontend-foundation/F7.4-filters.md) | E7 | New |
+| [F7.5 — Charts and cards](../../specs/epics/E7-frontend-foundation/F7.5-charts-and-cards.md) | E7 | New |
+| [F7.8 — The web app uses the generated client](../../specs/epics/E7-frontend-foundation/F7.8-generated-client-in-the-app.md) | E7 | New |
+| [F8.1 — Overview](../../specs/epics/E8-dashboards/F8.1-overview.md) | E8 | New |
+| [F8.2 — Trends and categories](../../specs/epics/E8-dashboards/F8.2-trends-and-categories.md) | E8 | New |
+| [F8.3 — Recurring and savings](../../specs/epics/E8-dashboards/F8.3-merchants-and-recurring.md) | E8 | New |
+| [F8.4 — Reconciliation view](../../specs/epics/E8-dashboards/F8.4-reconciliation-view.md) | E8 | New |
+| [F8.5 — Transaction explorer](../../specs/epics/E8-dashboards/F8.5-transaction-explorer.md) | E8 | New |
+| [F8.7 — Import screen](../../specs/epics/E8-dashboards/F8.7-import-screen.md) | E8 | New |
 
 <!-- END derived scope -->
 
@@ -95,6 +112,8 @@ No commits name a scope ID yet.
 1. Card payments are paired with checking debits, or listed for review.
 1. `spendlens report --from … --to …` produces the first cross-account spending
    and savings report, with drill-down to source rows.
+1. The web app imports a file, shows the dashboards, and every figure opens its
+   transactions.
 
 ## Shipped
 
