@@ -192,9 +192,9 @@ describe('OverviewPage', () => {
     expect(hrefOf(region('notice'), '2 suspected duplicates')).toBe(
       '/transactions?period=3m&status=review',
     );
-    expect(hrefOf(region('notice'), '3 transactions of type Other')).toContain(
-      'type=other',
-    );
+    expect(
+      hrefOf(region('notice'), 'Not counted: 3 with no known type'),
+    ).toContain('type=other');
   });
 
   it('asks for each month and links its figures', async () => {

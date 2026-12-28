@@ -204,8 +204,11 @@ export class OverviewPage {
       });
     }
     if (otherCount) {
+      const out = otherOutflowMinor
+        ? ` (${this.format()(otherOutflowMinor)} paid out)`
+        : '';
       items.push({
-        text: `${otherCount} ${otherCount === 1 ? 'transaction' : 'transactions'} of type Other (${this.format()(otherOutflowMinor)} out) ${otherCount === 1 ? 'is' : 'are'} not counted.`,
+        text: `Not counted: ${otherCount} with no known type, such as deposits, tax refunds and checks${out}. Set a type to count them.`,
         query: this.query({ type: ['other'] }),
       });
     }
