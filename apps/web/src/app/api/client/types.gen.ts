@@ -207,6 +207,63 @@ export type CategoryList = {
 };
 
 /**
+ * ChangeRow
+ *
+ * One key's spend, with the previous period's and the difference.
+ */
+export type ChangeRow = {
+    /**
+     * Amountminor
+     */
+    amountMinor: number;
+    /**
+     * Differenceminor
+     */
+    differenceMinor: number | null;
+    /**
+     * Key
+     */
+    key: number | null;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Previousminor
+     */
+    previousMinor: number | null;
+};
+
+/**
+ * Changes
+ *
+ * Spend by one dimension against the previous period.
+ *
+ * ``previousPeriod`` and every previous amount and difference are null when
+ * the filter has no ``from`` or no ``to``. ``movers`` is empty and
+ * ``restDifferenceMinor`` null unless movers were asked for.
+ */
+export type Changes = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<ChangeRow>;
+    /**
+     * Movers
+     */
+    movers: Array<ChangeRow>;
+    previousPeriod: Period | null;
+    /**
+     * Restdifferenceminor
+     */
+    restDifferenceMinor: number | null;
+};
+
+/**
  * ChargeTotal
  *
  * Fees or interest of one account or one month.
@@ -1957,6 +2014,124 @@ export type GetBreakdownResponses = {
 };
 
 export type GetBreakdownResponse = GetBreakdownResponses[keyof GetBreakdownResponses];
+
+export type GetChangesData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Dimension
+         */
+        dimension: 'category' | 'top_category' | 'person' | 'account' | 'merchant';
+        /**
+         * Measure
+         */
+        measure: 'gross' | 'net';
+        /**
+         * Movers
+         */
+        movers?: number | null;
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/analytics/changes';
+};
+
+export type GetChangesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type GetChangesError = GetChangesErrors[keyof GetChangesErrors];
+
+export type GetChangesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Changes;
+};
+
+export type GetChangesResponse = GetChangesResponses[keyof GetChangesResponses];
 
 export type GetFeesData = {
     body?: never;

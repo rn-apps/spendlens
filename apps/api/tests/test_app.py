@@ -12,6 +12,7 @@ OPERATIONS = {
     "discardTransaction",
     "exportTransactions",
     "getBreakdown",
+    "getChanges",
     "getFees",
     "getReview",
     "getStatementCoverage",

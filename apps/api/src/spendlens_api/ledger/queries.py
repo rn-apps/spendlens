@@ -15,7 +15,13 @@ from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlens_api.analytics.filters import MetricFilter, apply, date_column
-from spendlens_api.analytics.metrics import Summary, summary
+from spendlens_api.analytics.metrics import (
+    Measure,
+    Summary,
+    TrendDimension,
+    breakdown,
+    summary,
+)
 from spendlens_api.db.models import (
     Account,
     AuditEvent,
@@ -41,6 +47,8 @@ __all__ = [
     "AccountCoverage",
     "AccountRow",
     "CategoryRow",
+    "Change",
+    "Changes",
     "CoverageMonth",
     "ExceptionRow",
     "ImportJobPage",
@@ -66,6 +74,7 @@ __all__ = [
     "members",
     "merchant_names",
     "merchants",
+    "period_changes",
     "period_summaries",
     "previous_period",
     "review_queue",
@@ -587,6 +596,103 @@ async def period_summaries(
         return current, None
     return current, PreviousSummary(
         before.date_from, before.date_to, await summary(session, before)
+    )
+
+
+@dataclass(frozen=True)
+class Change:
+    """One key's spend in a period and in the previous one.
+
+    ``previous_minor`` and ``difference_minor`` are ``None`` when there is no
+    previous period.
+    """
+
+    key: int | None
+    label: str
+    amount_minor: int
+    previous_minor: int | None
+    difference_minor: int | None
+
+
+@dataclass(frozen=True)
+class Changes:
+    """Each key's change, and the keys that moved the total most.
+
+    ``previous_from`` and ``previous_to`` are ``None`` when there is no previous
+    period. ``rest_difference_minor`` is the change in the total that is not in
+    ``movers``, and ``None`` when no movers were asked for or can be named.
+    """
+
+    previous_from: date | None
+    previous_to: date | None
+    items: list[Change]
+    movers: list[Change]
+    rest_difference_minor: int | None
+
+
+def _key_order(change: Change) -> tuple[int, str, bool, int]:
+    """Larger current amount first, then by label, then by key with none last."""
+    return (-change.amount_minor, change.label, change.key is None, change.key or 0)
+
+
+async def period_changes(
+    session: AsyncSession,
+    filter: MetricFilter,
+    dimension: TrendDimension,
+    measure: Measure,
+    *,
+    movers: int | None = None,
+) -> Changes:
+    """Return spend by *dimension* in *filter*'s period and the previous one.
+
+    Every key with a row in either period is in ``items``, with zero for a
+    period without one. ``movers`` asks for at most that many keys with the
+    largest differences, none of them zero.
+    """
+    before = previous_period(filter)
+    current: dict[int | None, tuple[str, int]] = {}
+    previous: dict[int | None, tuple[str, int]] = {}
+    for period, amounts in ((filter, current), (before, previous)):
+        if period is None:
+            continue
+        for row in await breakdown(session, period, dimension, measure):
+            # Only the `month` dimension has a date as its key.
+            key = row.key if isinstance(row.key, int) else None
+            amounts[key] = row.label, row.amount_minor
+
+    items: list[Change] = []
+    for key, (label, _) in (previous | current).items():
+        amount = current[key][1] if key in current else 0
+        earlier = None
+        if before is not None:
+            earlier = previous[key][1] if key in previous else 0
+        items.append(
+            Change(
+                key,
+                label,
+                amount,
+                earlier,
+                None if earlier is None else amount - earlier,
+            )
+        )
+    items.sort(key=_key_order)
+
+    moved: list[Change] = []
+    rest = None
+    if before is not None and movers is not None:
+        differences = [(item.difference_minor or 0, item) for item in items]
+        # The sort is stable, so ties keep the order of the items.
+        ranked = sorted(differences, key=lambda pair: -abs(pair[0]))
+        moved = [item for difference, item in ranked if difference][:movers]
+        rest = sum(difference for difference, _ in differences) - sum(
+            item.difference_minor or 0 for item in moved
+        )
+    return Changes(
+        None if before is None else before.date_from,
+        None if before is None else before.date_to,
+        items,
+        moved,
+        rest,
     )
 
 

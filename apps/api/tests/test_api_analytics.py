@@ -161,6 +161,123 @@ async def test_trend_adds_up_to_the_monthly_totals(api, golden, dimension):
     assert months == EXPECTED["monthly_gross_posting"]
 
 
+FEBRUARY = {"from": "2026-02-01", "to": "2026-02-28"}
+
+
+async def _changes(api, **params):
+    response = await api.get(
+        "/v1/analytics/changes",
+        params={"dimension": "category", "measure": "net"} | params,
+    )
+    assert response.status_code == 200
+    return response.json()
+
+
+def _amounts(rows) -> list[tuple[str, int, int | None, int | None]]:
+    return [
+        (
+            row["label"],
+            row["amountMinor"],
+            row["previousMinor"],
+            row["differenceMinor"],
+        )
+        for row in rows
+    ]
+
+
+async def _categories_in(session, months: dict[str, tuple[int, int]]) -> None:
+    """Seed each category with a January and a February spend."""
+    household = await make_household(session)
+    account = await make_account(session, household)
+    for name, spent in months.items():
+        category = await make_category(session, household.id, name=name)
+        for month, amount in enumerate(spent, start=1):
+            if amount:
+                await make_transaction(
+                    session,
+                    account,
+                    txn_date=date(2026, month, 10),
+                    amount_minor=-amount,
+                    category_id=category.id,
+                )
+    await session.commit()
+
+
+async def test_changes_compare_each_category_with_the_previous_period(api, golden):
+    body = await _changes(api, **FEBRUARY)
+
+    assert body["currency"] == "USD"
+    assert body["previousPeriod"] == {"from": "2026-01-01", "to": "2026-01-31"}
+    assert _amounts(body["items"]) == [
+        ("utilities", 3500, 0, 3500),
+        ("groceries", 2500, 10000, -7500),
+        ("Uncategorized", 1600, 2000, -400),
+        ("dining", 0, 8500, -8500),
+    ]
+    assert body["movers"] == []
+    assert body["restDifferenceMinor"] is None
+
+
+async def test_movers_and_the_rest_add_up_to_the_change_in_net_spend(api, golden):
+    body = await _changes(api, movers=2, **FEBRUARY)
+
+    assert [row["label"] for row in body["movers"]] == ["dining", "groceries"]
+    assert body["restDifferenceMinor"] == 3100
+    summary = (await api.get("/v1/analytics/summary", params=FEBRUARY)).json()
+    change = summary["current"]["netSpendMinor"] - summary["previous"]["netSpendMinor"]
+    for dimension in ("category", "top_category", "merchant", "person", "account"):
+        body = await _changes(api, dimension=dimension, movers=2, **FEBRUARY)
+        moved = sum(row["differenceMinor"] for row in body["movers"])
+        assert moved + body["restDifferenceMinor"] == change, dimension
+        assert sum(row["differenceMinor"] for row in body["items"]) == change
+
+
+@pytest.mark.parametrize("params", [{"from": "2026-01-01"}, {"to": "2026-02-28"}, {}])
+async def test_changes_of_an_open_range_have_no_previous_amounts(api, golden, params):
+    body = await _changes(api, movers=3, **params)
+
+    assert body["previousPeriod"] is None
+    assert body["items"]
+    for row in body["items"]:
+        assert (row["previousMinor"], row["differenceMinor"]) == (None, None)
+    assert body["movers"] == []
+    assert body["restDifferenceMinor"] is None
+
+
+async def test_movers_leave_out_keys_that_did_not_change(api, session):
+    await _categories_in(session, {"same": (500, 500), "changed": (100, 300)})
+
+    body = await _changes(api, movers=3, **FEBRUARY)
+
+    assert [row["label"] for row in body["movers"]] == ["changed"]
+    assert body["restDifferenceMinor"] == 0
+
+
+async def test_movers_that_tie_are_ordered_by_amount_then_label(api, session):
+    await _categories_in(
+        session,
+        {"beta": (2000, 1000), "alpha": (0, 1000), "gamma": (2000, 3000)},
+    )
+
+    body = await _changes(api, movers=3, **FEBRUARY)
+
+    assert _amounts(body["movers"]) == [
+        ("gamma", 3000, 2000, 1000),
+        ("alpha", 1000, 0, 1000),
+        ("beta", 1000, 2000, -1000),
+    ]
+
+
+@pytest.mark.parametrize("movers", [0, 51])
+async def test_the_number_of_movers_is_bounded(api, golden, movers):
+    response = await api.get(
+        "/v1/analytics/changes",
+        params=FEBRUARY | {"dimension": "category", "measure": "net", "movers": movers},
+    )
+
+    assert response.status_code == 422
+
+
 async def test_fees_returns_totals_with_transaction_ids(api, golden):
     body = (await api.get("/v1/analytics/fees", params=PERIOD)).json()
 
@@ -220,7 +337,7 @@ async def test_recurring_and_spikes_return_findings_with_ids(api, session):
 
 @pytest.mark.parametrize(
     "path",
-    ["summary", "breakdown", "trend", "recurring", "spikes", "fees"],
+    ["summary", "breakdown", "trend", "recurring", "spikes", "fees", "changes"],
 )
 async def test_every_endpoint_takes_the_same_filter(api, golden, path):
     operation = (await api.get("/openapi.json")).json()["paths"][

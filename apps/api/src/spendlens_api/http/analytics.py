@@ -79,6 +79,31 @@ class Breakdown(WireModel):
     items: list[BreakdownRow]
 
 
+class ChangeRow(WireModel):
+    """One key's spend, with the previous period's and the difference."""
+
+    key: int | None
+    label: str
+    amount_minor: int
+    previous_minor: int | None
+    difference_minor: int | None
+
+
+class Changes(WireModel):
+    """Spend by one dimension against the previous period.
+
+    ``previousPeriod`` and every previous amount and difference are null when
+    the filter has no ``from`` or no ``to``. ``movers`` is empty and
+    ``restDifferenceMinor`` null unless movers were asked for.
+    """
+
+    currency: str
+    previous_period: Period | None
+    items: list[ChangeRow]
+    movers: list[ChangeRow]
+    rest_difference_minor: int | None
+
+
 class TrendRow(WireModel):
     """One key in one month."""
 
@@ -191,6 +216,30 @@ async def get_breakdown(
     return Breakdown(
         currency=household.home_currency,
         items=[BreakdownRow.model_validate(row) for row in rows],
+    )
+
+
+@router.get("/changes", operation_id="getChanges")
+async def get_changes(
+    household: CurrentHousehold,
+    session: Session,
+    criteria: Filter,
+    dimension: Annotated[TrendDimension, Query()],
+    measure: Annotated[Measure, Query()],
+    movers: Annotated[int | None, Query(ge=1, le=50)] = None,
+) -> Changes:
+    """Return spend by one dimension, with its change from the previous period."""
+    found = await queries.period_changes(
+        session, criteria, dimension, measure, movers=movers
+    )
+    return Changes(
+        currency=household.home_currency,
+        previous_period=None
+        if found.previous_from is None or found.previous_to is None
+        else Period(date_from=found.previous_from, date_to=found.previous_to),
+        items=[ChangeRow.model_validate(row) for row in found.items],
+        movers=[ChangeRow.model_validate(row) for row in found.movers],
+        rest_difference_minor=found.rest_difference_minor,
     )
 
 
