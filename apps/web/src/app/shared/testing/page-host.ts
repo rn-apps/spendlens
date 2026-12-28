@@ -47,7 +47,7 @@ export function setUpPage(path: string, page: Type<unknown>): void {
       {
         provide: CHART_COLORS,
         useValue: () => ({
-          series: Array.from({ length: 10 }, () => 'black'),
+          series: Array.from({ length: 8 }, () => 'black'),
           text: 'black',
           line: 'black',
           surface: 'white',

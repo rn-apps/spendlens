@@ -12,7 +12,7 @@ import {
 import { Chart } from '../../shared/ui/chart';
 import { SpendingPage } from './spending-page';
 
-// Eleven categories, so two of them make up Other.
+// Eleven categories, so four of them make up Other.
 const top = Array.from({ length: 11 }, (_, i) => ({
   key: i + 1,
   label: `Category ${i + 1}`,
@@ -105,19 +105,19 @@ describe('SpendingPage', () => {
     expect(seen.some((u) => u.includes('dimension=top_category'))).toBe(true);
   });
 
-  it('stacks the top nine and Other by month', async () => {
+  it('stacks the top seven and Other by month', async () => {
     await render();
     const series = chart().series();
     expect(series.map((s) => s.label)).toEqual([
-      ...top.slice(0, 9).map((row) => row.label),
+      ...top.slice(0, 7).map((row) => row.label),
       'Other',
     ]);
-    expect(series[9].values).toEqual([300]);
+    expect(series[7].values).toEqual([1000]);
     const months = el.querySelector('[data-testid="months"]') as HTMLElement;
     expect(hrefOf(months, '$11.00')).toContain('categoryId=1&');
     expect(hrefOf(months, '$11.00')).toContain('from=2026-02-01&to=2026-02-28');
     const other = [...months.querySelectorAll('tbody td')].pop() as Element;
-    expect(textOf(other).trim()).toBe('$3.00');
+    expect(textOf(other).trim()).toBe('$10.00');
     expect(other.querySelector('a')).toBeNull();
   });
 

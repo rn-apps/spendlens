@@ -1,26 +1,9 @@
 /*
- * The one place the app's colours and type are set. Every pair of text and
- * background used here keeps a contrast of at least 4.5:1 in both schemes.
+ * The app's type and colour scheme. The colours are in palette.css.
  */
 :root {
   /* The colour-mode service narrows this to the chosen scheme. */
   color-scheme: light dark;
 
-  --rnf-accent: light-dark(#0f6b63, #4fd1c0);
-  --rnf-accent-muted: light-dark(#d5eeea, #10393a);
-  --rnf-on-accent: light-dark(#ffffff, #06201d);
-  --rnf-focus: light-dark(#0f6b63, #4fd1c0);
   --rnf-font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  /* Chart series: at least 3:1 against surfaces 0 and 1 in both schemes. */
-  --app-chart-1: light-dark(#0f766e, #2dd4bf);
-  --app-chart-2: light-dark(#1d4ed8, #60a5fa);
-  --app-chart-3: light-dark(#c2410c, #fb923c);
-  --app-chart-4: light-dark(#7e22ce, #c084fc);
-  --app-chart-5: light-dark(#be185d, #f472b6);
-  --app-chart-6: light-dark(#4d7c0f, #a3e635);
-  --app-chart-7: light-dark(#a16207, #facc15);
-  --app-chart-8: light-dark(#b91c1c, #f87171);
-  --app-chart-9: light-dark(#4338ca, #a5b4fc);
-  --app-chart-other: light-dark(#64748b, #94a3b8);
 }

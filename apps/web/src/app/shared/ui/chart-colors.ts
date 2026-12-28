@@ -10,8 +10,6 @@ export const CHART_SERIES_TOKENS = [
   '--app-chart-5',
   '--app-chart-6',
   '--app-chart-7',
-  '--app-chart-8',
-  '--app-chart-9',
   '--app-chart-other',
 ] as const;
 

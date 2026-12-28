@@ -33,7 +33,7 @@ const MEASURES: readonly RnfSegment<Measure>[] = [
   { value: 'gross', label: 'Gross' },
 ];
 /** How many keys the trend draws on their own; the rest are `Other`. */
-const STACKED = 9;
+const STACKED = 7;
 
 @Component({
   selector: 'app-spending-page',

@@ -1,0 +1,105 @@
+/*
+ * Every colour the app sets. Each palette is one rule giving a value to each
+ * role; the last rule maps the tokens to a light and a dark palette.
+ *
+ * To switch, replace a palette's name in every line of the mapping rule. To
+ * add a palette, copy a rule, rename its properties and change the values.
+ * The tests check every palette here for contrast.
+ */
+:root {
+  --saffron-surface-0: #f5f5f2;
+  --saffron-surface-1: #ffffff;
+  --saffron-surface-2: #ecedea;
+  --saffron-surface-3: #ffffff;
+  --saffron-border: #e2e3e0;
+  --saffron-border-strong: #6b7285;
+  --saffron-text: #1b2540;
+  --saffron-text-muted: #3d4763;
+  --saffron-text-subtle: #5c6479;
+  --saffron-accent: #27358f;
+  --saffron-accent-muted: #e3e6f6;
+  --saffron-on-accent: #ffffff;
+  --saffron-accent-2: #e0a21a;
+  --saffron-accent-2-text: #8a5a00;
+  --saffron-on-accent-2: #1b2540;
+  --saffron-chart-2: #0f766e;
+  --saffron-chart-3: #c2410c;
+  --saffron-chart-4: #7e22ce;
+  --saffron-chart-5: #be185d;
+  --saffron-chart-6: #4d7c0f;
+  --saffron-chart-7: #b91c1c;
+  --saffron-chart-other: #64748b;
+}
+
+:root {
+  --sky-surface-0: #121316;
+  --sky-surface-1: #1b1d22;
+  --sky-surface-2: #26282e;
+  --sky-surface-3: #24272e;
+  --sky-border: #2e3138;
+  --sky-border-strong: #7f8591;
+  --sky-text: #ecedef;
+  --sky-text-muted: #c9cbd1;
+  --sky-text-subtle: #a0a4ae;
+  --sky-accent: #8ab4f8;
+  --sky-accent-muted: #1f2b45;
+  --sky-on-accent: #10131a;
+  --sky-accent-2: #e9b872;
+  --sky-accent-2-text: #e9b872;
+  --sky-on-accent-2: #10131a;
+  --sky-chart-2: #2dd4bf;
+  --sky-chart-3: #fb923c;
+  --sky-chart-4: #c084fc;
+  --sky-chart-5: #f472b6;
+  --sky-chart-6: #a3e635;
+  --sky-chart-7: #f87171;
+  --sky-chart-other: #94a3b8;
+}
+
+:root {
+  --rnf-surface-0: light-dark(var(--saffron-surface-0), var(--sky-surface-0));
+  --rnf-surface-1: light-dark(var(--saffron-surface-1), var(--sky-surface-1));
+  --rnf-surface-2: light-dark(var(--saffron-surface-2), var(--sky-surface-2));
+  --rnf-surface-3: light-dark(var(--saffron-surface-3), var(--sky-surface-3));
+  --rnf-border: light-dark(var(--saffron-border), var(--sky-border));
+  --rnf-border-strong: light-dark(
+    var(--saffron-border-strong),
+    var(--sky-border-strong)
+  );
+  --rnf-text: light-dark(var(--saffron-text), var(--sky-text));
+  --rnf-text-muted: light-dark(
+    var(--saffron-text-muted),
+    var(--sky-text-muted)
+  );
+  --rnf-text-subtle: light-dark(
+    var(--saffron-text-subtle),
+    var(--sky-text-subtle)
+  );
+  --rnf-accent: light-dark(var(--saffron-accent), var(--sky-accent));
+  --rnf-focus: light-dark(var(--saffron-accent), var(--sky-accent));
+  --rnf-accent-muted: light-dark(
+    var(--saffron-accent-muted),
+    var(--sky-accent-muted)
+  );
+  --rnf-on-accent: light-dark(var(--saffron-on-accent), var(--sky-on-accent));
+  --app-accent-2: light-dark(var(--saffron-accent-2), var(--sky-accent-2));
+  --app-accent-2-text: light-dark(
+    var(--saffron-accent-2-text),
+    var(--sky-accent-2-text)
+  );
+  --app-on-accent-2: light-dark(
+    var(--saffron-on-accent-2),
+    var(--sky-on-accent-2)
+  );
+  --app-chart-1: light-dark(var(--saffron-accent), var(--sky-accent));
+  --app-chart-2: light-dark(var(--saffron-chart-2), var(--sky-chart-2));
+  --app-chart-3: light-dark(var(--saffron-chart-3), var(--sky-chart-3));
+  --app-chart-4: light-dark(var(--saffron-chart-4), var(--sky-chart-4));
+  --app-chart-5: light-dark(var(--saffron-chart-5), var(--sky-chart-5));
+  --app-chart-6: light-dark(var(--saffron-chart-6), var(--sky-chart-6));
+  --app-chart-7: light-dark(var(--saffron-chart-7), var(--sky-chart-7));
+  --app-chart-other: light-dark(
+    var(--saffron-chart-other),
+    var(--sky-chart-other)
+  );
+}
