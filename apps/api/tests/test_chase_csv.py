@@ -101,7 +101,7 @@ def test_chase_csv_parsers_are_registered(account: str):
     found = parser(account)
 
     assert found.name == f"chase-{ACCOUNTS[account]}-csv"
-    assert found.version == ("1" if account == "card" else "2")
+    assert found.version == ("1" if account == "card" else "3")
 
 
 def test_chase_csv_card_rows_have_dates_types_and_hints():
@@ -173,3 +173,43 @@ def test_chase_checking_autopay_to_chase_is_a_card_payment():
     kind, merchant = classify_checking("Chase Autopay PPD ID: 4760", Decimal(-100))
 
     assert (kind, merchant) == ("card_payment", "Chase")
+
+
+@pytest.mark.parametrize(
+    ("description", "merchant"),
+    [
+        ("Discover E-Payment 1234", "Discover"),
+        ("Applecard Gsbank Payment", "Applecard Gsbank Payment"),
+        ("Gsbank Payment", "Gsbank Payment"),
+        ("Amex Epayment ACH Pmt", "Amex"),
+        ("American Express ACH Pmt", "American Express ACH Pmt"),
+        ("Citi Autopay Payment", "Citi Autopay Payment"),
+        ("Citi Card Online Payment", "Citi"),
+        ("Capital One Crcardpmt", "Capital One"),
+        ("Barclaycard US Creditcard", "Barclaycard US Creditcard"),
+        ("Synchrony Bank Payment", "Synchrony Bank Payment"),
+        ("Bk Of Amer Visa Online Pmt", "Bk Of Amer Visa Online Pmt"),
+        ("Bk Of Amer MC Online Pmt", "Bk Of Amer MC Online Pmt"),
+        ("Bk Of Amer Credit Card Bill", "Bk Of Amer Credit Card Bill"),
+    ],
+)
+def test_chase_checking_debits_to_another_issuers_card_are_card_payments(
+    description: str, merchant: str
+):
+    found = classify_checking(description, Decimal(-100))
+
+    assert found == ("card_payment", merchant)
+
+
+@pytest.mark.parametrize(
+    ("description", "amount"),
+    [
+        ("Synchrony Bank Transfer", "-5.00"),
+        ("Bk Of Amer Mortgage", "-5.00"),
+        ("Applecard Gsbank Rebate", "5.00"),
+    ],
+)
+def test_chase_checking_other_rows_are_not_card_payments(description: str, amount: str):
+    kind, _ = classify_checking(description, Decimal(amount))
+
+    assert kind != "card_payment"

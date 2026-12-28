@@ -80,6 +80,14 @@ _CARD_PAYMENT = re.compile(
     r"|payment to chase card|chase autopay",
     re.IGNORECASE,
 )
+# Another issuer's card, paid from checking. Only debits are read this way.
+_OTHER_CARD_PAYMENT = re.compile(
+    r"e-payment|applecard|gsbank payment|amex epayment|american express ach"
+    r"|citi autopay|citi card online|capital one crcardpmt|barclaycard us"
+    r"|synchrony(?=.*payment)|payment(?=.*synchrony)"
+    r"|bk of amer(?=.*(?:\bvisa\b|\bmc\b|card))",
+    re.IGNORECASE,
+)
 _TRANSFER = re.compile(
     r"online transfer|transfer (?:to|from)\b|xoom|real time payment|\bwire\b",
     re.IGNORECASE,
@@ -103,7 +111,9 @@ def classify_checking(description: str, amount: Decimal) -> tuple[str, str]:
         return "income", "Interest"
     if match := _ZELLE.search(description):
         return "transfer", f"Zelle {_strip_references(match[1], mixed_only=False)}"
-    if match := _CARD_PAYMENT.search(description):
+    if match := _CARD_PAYMENT.search(description) or (
+        amount < 0 and _OTHER_CARD_PAYMENT.search(description)
+    ):
         if "chase" in description.lower():
             return "card_payment", "Chase"
         return "card_payment", description[: match.start()].strip() or description

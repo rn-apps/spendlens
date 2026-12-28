@@ -3,6 +3,10 @@
 Matching compares the normalised merchant string only: an `exact` alias beats a
 `prefix` one, which beats `contains`; then the longer pattern wins, then the
 lower id.
+
+The packaged brands and words name well-known merchants and kinds of business.
+Their patterns match where the characters beside them are not letters; the
+longer pattern wins, then file order.
 """
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
+from typing import Any
 
 from rn_forge.commons.exceptions import AppException
 from sqlalchemy import select, update
@@ -24,12 +29,19 @@ from spendlens_api.ingest.normalize import clean_merchant
 
 __all__ = [
     "Alias",
+    "Brand",
     "UnknownMerchant",
+    "Word",
     "add_alias",
     "assign_merchants",
+    "brand_category",
     "canonical_name",
     "default_category",
+    "find_brand",
+    "find_word",
+    "read_brands",
     "read_mcc_map",
+    "read_words",
     "resolve_alias",
 ]
 
@@ -38,6 +50,8 @@ _KINDS = ("exact", "prefix", "contains")
 _PROCESSOR = re.compile(r"^(?:(?:TST|SQ|PY|CTLP|DD|PAYPAL) ?\*|SP )\s*")
 _STORE_NUMBER = re.compile(r"#\s*\d+")
 _PHONE = re.compile(r"(?:^| )(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}$")
+_MASKED = re.compile(r"(?:\*{2,}|(?<![A-Z])X{4,})\d+")
+_PAYMENT_WORDS = (("WEB", "PMTS"), ("AUTOPAY",), ("AUTO", "PAY"), ("ACH", "TRAN"))
 _STATES = frozenset(
     [
         "AL",
@@ -131,14 +145,38 @@ def resolve_alias(normalised: str, aliases: Iterable[Alias]) -> Alias | None:
     )
 
 
+def _has_word(tokens: list[str]) -> bool:
+    return any(char.isalpha() for token in tokens for char in token)
+
+
+def _drop_trailing(tokens: list[str]) -> list[str]:
+    """Drop trailing references and payment words for as long as a word stays."""
+    while tokens:
+        length = next(
+            (
+                len(phrase)
+                for phrase in _PAYMENT_WORDS
+                if tuple(tokens[-len(phrase) :]) == phrase
+            ),
+            1 if any(char.isdigit() for char in tokens[-1]) else 0,
+        )
+        if not length or not _has_word(tokens[:-length]):
+            break
+        tokens = tokens[:-length]
+    return tokens
+
+
 def canonical_name(normalised: str) -> str:
     """The readable name of a merchant first seen as *normalised*.
 
-    Drops a payment processor's prefix, store numbers, and a trailing phone
-    number or city and state. Only the one word before a state is taken as the
-    city. Returns *normalised* if nothing would be left.
+    Drops a payment processor's prefix, store and masked numbers, and a
+    trailing phone number or city and state. Only the one word before a state is
+    taken as the city. Then drops trailing tokens with a digit and trailing
+    payment words such as `AUTOPAY`, as long as a word stays. Returns
+    *normalised* if nothing would be left.
     """
     text = _STORE_NUMBER.sub(" ", _PROCESSOR.sub("", normalised))
+    text = _MASKED.sub(" ", text)
     words = text.split()
     if len(words) > 1 and words[-1] in _STATES:
         if _PHONE.search(" ".join(words[:-1])):
@@ -146,7 +184,80 @@ def canonical_name(normalised: str) -> str:
         elif len(words) > 2:
             words = words[:-2]
     name = _PHONE.sub("", " ".join(words))
-    return name or normalised
+    return " ".join(_drop_trailing(name.split())) or normalised
+
+
+@dataclass(frozen=True)
+class Brand:
+    """A well-known merchant: its name, category slug and statement patterns."""
+
+    name: str
+    category: str
+    patterns: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Word:
+    """Generic words that name a kind of business, and its category slug."""
+
+    category: str
+    patterns: tuple[str, ...]
+
+
+@cache
+def _read_catalog() -> Mapping[str, list[dict[str, Any]]]:
+    text = (files("spendlens_api") / "data" / "brands.toml").read_text("utf-8")
+    return tomllib.loads(text)
+
+
+@cache
+def read_brands() -> tuple[Brand, ...]:
+    """Return the packaged brands in file order."""
+    return tuple(
+        Brand(entry["name"], entry["category"], tuple(entry["patterns"]))
+        for entry in _read_catalog()["brand"]
+    )
+
+
+@cache
+def read_words() -> tuple[Word, ...]:
+    """Return the packaged words in file order."""
+    return tuple(
+        Word(entry["category"], tuple(entry["patterns"]))
+        for entry in _read_catalog()["word"]
+    )
+
+
+def _longest[Entry: (Brand, Word)](text: str, entries: Iterable[Entry]) -> Entry | None:
+    """The entry with the longest pattern in *text*, the first one on a tie."""
+    text = text.upper()
+    found: Entry | None = None
+    length = 0
+    for entry in entries:
+        for pattern in entry.patterns:
+            if (
+                len(pattern) > length
+                and pattern in text
+                and re.search(rf"(?<![A-Z]){re.escape(pattern)}(?![A-Z])", text)
+            ):
+                found, length = entry, len(pattern)
+    return found
+
+
+def find_brand(text: str) -> Brand | None:
+    """Return the brand whose pattern *text* holds, or ``None``."""
+    return _longest(text, read_brands())
+
+
+def find_word(text: str) -> str | None:
+    """Return the category slug of a generic word *text* holds, or ``None``."""
+    word = _longest(text, read_words())
+    return word.category if word else None
+
+
+def brand_category(name: str) -> str | None:
+    """Return the category slug of the brand named *name*, or ``None``."""
+    return next((brand.category for brand in read_brands() if brand.name == name), None)
 
 
 @cache
@@ -199,8 +310,9 @@ async def _move(session: AsyncSession, merchant_ids: Mapping[int, int]) -> None:
 async def assign_merchants(session: AsyncSession, household_id: int) -> int:
     """Give every transaction that lacks a merchant one.
 
-    A string no alias matches gets an `exact` alias to the merchant with its
-    canonical name, which is created if the household has none.
+    A string no alias matches gets an `exact` alias to the merchant named for its
+    brand, else with its canonical name, which is created if the household has
+    none.
 
     Returns:
         How many transactions were given a merchant.
@@ -228,7 +340,8 @@ async def assign_merchants(session: AsyncSession, household_id: int) -> int:
         if alias := resolve_alias(text, aliases):
             found[text] = alias.merchant_id
             continue
-        name = canonical_name(text)
+        brand = find_brand(text)
+        name = brand.name if brand else canonical_name(text)
         if name not in merchants:
             merchants[name] = Merchant(household_id=household_id, canonical_name=name)
             repository.add(merchants[name])

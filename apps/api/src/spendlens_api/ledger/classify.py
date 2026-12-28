@@ -6,7 +6,8 @@ covers has no category and is left for review.
 
 The merchant mapping is the first of: the merchant's own default; the fixed
 category of a fee, interest or income row; the merchant's MCC; its parent's
-default; the category hint most of the merchant's rows carry.
+default; the category of the brand it is named for; the category hint most of
+the merchant's rows carry; the category of a generic word in its name.
 """
 
 from __future__ import annotations
@@ -30,7 +31,11 @@ from spendlens_api.db.models import (
 from spendlens_api.db.repository import HouseholdRepository
 from spendlens_api.ingest.normalize import clean_merchant
 from spendlens_api.ledger.audit import record_event
-from spendlens_api.ledger.merchants import default_category
+from spendlens_api.ledger.merchants import (
+    brand_category,
+    default_category,
+    find_word,
+)
 from spendlens_api.ledger.review import ReviewItem
 from spendlens_api.ledger.rules import (
     CONDITION_KEYS,
@@ -140,7 +145,8 @@ def merchant_category(
     Args:
         txn: The transaction.
         own: The merchant's own default category.
-        inherited: What the merchant's MCC, parent or category hint give.
+        inherited: What the merchant's MCC, parent, brand, category hint or name
+            give.
         category_ids: The household's category ids by slug.
     """
     if own is not None:
@@ -255,7 +261,9 @@ async def classify_household(
         inherited[merchant.id] = (
             default_category(merchant, category_ids)
             or (parent.default_category_id if parent else None)
+            or category_ids.get(brand_category(merchant.canonical_name) or "")
             or common.get(merchant.id)
+            or category_ids.get(find_word(merchant.canonical_name) or "")
         )
 
     counts: Counter[str] = Counter()

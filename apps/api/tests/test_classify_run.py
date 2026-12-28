@@ -252,6 +252,57 @@ async def test_classify_falls_back_to_mcc_parent_then_category_hint(books: Books
     assert plain.default_category_id is None
 
 
+async def test_classify_takes_brand_then_hint_then_word(books: Books):
+    await load_taxonomy(books.session, books.household.id)
+    household_id = books.household.id
+    hint = {"category_hint": "shopping/books"}
+
+    async def row(name: str, details: dict[str, str], **values: Any) -> Transaction:
+        merchant = await make_merchant(
+            books.session, household_id, canonical_name=name, **values
+        )
+        return await books.row(merchant_id=merchant.id, details=details)
+
+    branded = await row("STARBUCKS", hint)
+    hinted = await row("MADE UP PIZZA", hint)
+    worded = await row("MADE UP GRILL", {})
+    with_mcc = await row("DUNKIN", {}, mcc="5541")
+    child = await row("COMED", {}, parent_merchant_id=books.merchant.id)
+    owned = await row("NETFLIX", hint, default_category_id=books.other.id)
+    fee = await books.row(
+        merchant_id=branded.merchant_id,
+        transaction_type="fee",
+        description="MADE UP FEE",
+    )
+
+    await books.run()
+
+    assert await books.slug(branded) == "food/coffee"
+    assert await books.slug(hinted) == "shopping/books"
+    assert await books.slug(worded) == "food/restaurants"
+    assert await books.slug(with_mcc) == "transport/fuel"
+    assert await books.state(child) == (books.groceries.id, "merchant")
+    assert await books.state(owned) == (books.other.id, "merchant")
+    assert await books.slug(fee) == "fees/bank-fees"
+    assert (await books.state(branded))[1] == "merchant"
+    merchant = await books.session.get(Merchant, branded.merchant_id)
+    assert merchant
+    assert merchant.default_category_id is None
+
+
+async def test_classify_rule_beats_a_brand(books: Books):
+    await load_taxonomy(books.session, books.household.id)
+    books.merchant = await make_merchant(
+        books.session, books.household.id, canonical_name="STARBUCKS"
+    )
+    row = await books.row()
+    await books.rule()
+
+    await books.run()
+
+    assert await books.state(row) == (books.other.id, "rule")
+
+
 async def test_process_household_assigns_merchants_then_classifies(books: Books):
     await load_taxonomy(books.session, books.household.id)
     row = await books.row(

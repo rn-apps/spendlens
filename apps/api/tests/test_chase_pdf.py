@@ -185,7 +185,7 @@ def test_chase_pdf_parses_a_built_pdf(account: str):
 @pytest.mark.parametrize("account", ACCOUNTS)
 def test_chase_pdf_parsers_are_registered(account: str):
     assert parser(account).name == f"chase-{ACCOUNTS[account]}-pdf"
-    assert parser(account).version == "2"
+    assert parser(account).version == ("2" if account == "card" else "3")
 
 
 def test_chase_pdf_card_rows_carry_types_detail_and_original_amount():

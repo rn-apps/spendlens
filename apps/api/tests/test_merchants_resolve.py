@@ -60,3 +60,28 @@ def test_no_alias_matches_returns_none():
 )
 def test_canonical_name(normalised: str, expected: str):
     assert canonical_name(normalised) == expected
+
+
+@pytest.mark.parametrize(
+    ("normalised", "expected"),
+    [
+        ("MADE UP STORE ****1234", "MADE UP STORE"),
+        ("MADE UP ****1234 STORE", "MADE UP STORE"),
+        ("MADE UP STORE XXXXX1234", "MADE UP STORE"),
+        ("MADE UP OIL 5744", "MADE UP OIL"),
+        ("MADE UP CO 12AB34 990011", "MADE UP CO"),
+        ("MADE UP POWER WEB PMTS", "MADE UP POWER"),
+        ("MADE UP POWER AUTOPAY", "MADE UP POWER"),
+        ("MADE UP POWER AUTO PAY", "MADE UP POWER"),
+        ("MADE UP POWER ACH TRAN", "MADE UP POWER"),
+        ("MADE UP POWER AUTOPAY 990011 WEB PMTS", "MADE UP POWER"),
+        ("AUTOPAY", "AUTOPAY"),
+        ("WEB PMTS", "WEB PMTS"),
+        ("7-ELEVEN", "7-ELEVEN"),
+        ("12 34", "12 34"),
+    ],
+)
+def test_canonical_name_drops_references_and_payment_words(
+    normalised: str, expected: str
+):
+    assert canonical_name(normalised) == expected

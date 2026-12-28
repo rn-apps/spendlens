@@ -161,3 +161,41 @@ async def test_assign_never_reads_other_household_aliases(books: Books):
 
     (merchant,) = await books.merchants()
     assert await books.merchant_of(row) == merchant.id != foreign.id
+
+
+async def test_assign_gives_two_store_strings_of_one_brand_one_merchant(
+    books: Books,
+):
+    first = await books.row("WM SUPERCENTER #12")
+    second = await books.row("WAL-MART 0099 SPRINGFIELD CA")
+
+    await books.assign()
+
+    (merchant,) = await books.merchants()
+    assert merchant.canonical_name == "WALMART"
+    assert await books.merchant_of(first) == merchant.id
+    assert await books.merchant_of(second) == merchant.id
+    assert sorted((a.pattern, a.pattern_type) for a in await books.aliases()) == [
+        ("WAL-MART 0099 SPRINGFIELD CA", "exact"),
+        ("WM SUPERCENTER #12", "exact"),
+    ]
+
+
+async def test_assign_prefers_an_alias_to_a_brand(books: Books):
+    merchant = await make_merchant(books.session, books.household.id)
+    await books.alias(merchant, "STARBUCKS")
+    row = await books.row("STARBUCKS STORE")
+
+    await books.assign()
+
+    assert await books.merchant_of(row) == merchant.id
+    assert len(await books.merchants()) == 1
+
+
+async def test_assign_never_names_a_merchant_after_a_word(books: Books):
+    await books.row("MADE UP PIZZA")
+
+    await books.assign()
+
+    (merchant,) = await books.merchants()
+    assert merchant.canonical_name == "MADE UP PIZZA"

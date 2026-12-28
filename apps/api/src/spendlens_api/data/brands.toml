@@ -1,0 +1,1419 @@
+# Widely known US brands as card statements print them, and words that name a
+# kind of business. A pattern is upper case and matches where the characters
+# beside it are not letters. The longest pattern wins, then file order; brands
+# come before words. A category is a slug of the taxonomy.
+
+[[brand]]
+name = "KROGER"
+category = "food/groceries"
+patterns = ["KROGER"]
+
+[[brand]]
+name = "SAFEWAY"
+category = "food/groceries"
+patterns = ["SAFEWAY"]
+
+[[brand]]
+name = "PUBLIX"
+category = "food/groceries"
+patterns = ["PUBLIX"]
+
+[[brand]]
+name = "ALDI"
+category = "food/groceries"
+patterns = ["ALDI"]
+
+[[brand]]
+name = "TRADER JOE'S"
+category = "food/groceries"
+patterns = ["TRADER JOE", "TRADER JOES"]
+
+[[brand]]
+name = "WHOLE FOODS"
+category = "food/groceries"
+patterns = ["WHOLE FOODS", "WHOLEFDS", "WHOLE FDS"]
+
+[[brand]]
+name = "WEGMANS"
+category = "food/groceries"
+patterns = ["WEGMANS"]
+
+[[brand]]
+name = "H-E-B"
+category = "food/groceries"
+patterns = ["H-E-B"]
+
+[[brand]]
+name = "MEIJER"
+category = "food/groceries"
+patterns = ["MEIJER"]
+
+[[brand]]
+name = "JEWEL-OSCO"
+category = "food/groceries"
+patterns = ["JEWEL-OSCO", "JEWEL OSCO"]
+
+[[brand]]
+name = "MARIANO'S"
+category = "food/groceries"
+patterns = ["MARIANOS", "MARIANO'S"]
+
+[[brand]]
+name = "FOOD LION"
+category = "food/groceries"
+patterns = ["FOOD LION"]
+
+[[brand]]
+name = "SPROUTS"
+category = "food/groceries"
+patterns = ["SPROUTS FARMERS", "SPROUTS FARM"]
+
+[[brand]]
+name = "COSTCO"
+category = "food/groceries"
+patterns = ["COSTCO"]
+
+[[brand]]
+name = "SAM'S CLUB"
+category = "food/groceries"
+patterns = ["SAMSCLUB", "SAMS CLUB", "SAM'S CLUB"]
+
+[[brand]]
+name = "INSTACART"
+category = "food/groceries"
+patterns = ["INSTACART"]
+
+[[brand]]
+name = "MCDONALD'S"
+category = "food/fast-food"
+patterns = ["MCDONALD'S", "MCDONALDS", "MCDONALD"]
+
+[[brand]]
+name = "BURGER KING"
+category = "food/fast-food"
+patterns = ["BURGER KING"]
+
+[[brand]]
+name = "WENDY'S"
+category = "food/fast-food"
+patterns = ["WENDY'S", "WENDYS"]
+
+[[brand]]
+name = "TACO BELL"
+category = "food/fast-food"
+patterns = ["TACO BELL"]
+
+[[brand]]
+name = "CHICK-FIL-A"
+category = "food/fast-food"
+patterns = ["CHICK-FIL-A", "CHICK FIL A"]
+
+[[brand]]
+name = "SUBWAY"
+category = "food/fast-food"
+patterns = ["SUBWAY"]
+
+[[brand]]
+name = "CHIPOTLE"
+category = "food/fast-food"
+patterns = ["CHIPOTLE"]
+
+[[brand]]
+name = "KFC"
+category = "food/fast-food"
+patterns = ["KFC"]
+
+[[brand]]
+name = "POPEYES"
+category = "food/fast-food"
+patterns = ["POPEYES"]
+
+[[brand]]
+name = "ARBY'S"
+category = "food/fast-food"
+patterns = ["ARBY'S", "ARBYS"]
+
+[[brand]]
+name = "DAIRY QUEEN"
+category = "food/fast-food"
+patterns = ["DAIRY QUEEN", "DQ GRILL"]
+
+[[brand]]
+name = "FIVE GUYS"
+category = "food/fast-food"
+patterns = ["FIVE GUYS"]
+
+[[brand]]
+name = "IN-N-OUT"
+category = "food/fast-food"
+patterns = ["IN-N-OUT", "IN N OUT"]
+
+[[brand]]
+name = "PANDA EXPRESS"
+category = "food/fast-food"
+patterns = ["PANDA EXPRESS"]
+
+[[brand]]
+name = "DOMINO'S"
+category = "food/fast-food"
+patterns = ["DOMINO'S", "DOMINOS"]
+
+[[brand]]
+name = "PIZZA HUT"
+category = "food/fast-food"
+patterns = ["PIZZA HUT"]
+
+[[brand]]
+name = "LITTLE CAESARS"
+category = "food/fast-food"
+patterns = ["LITTLE CAESARS", "LITTLE CAESAR"]
+
+[[brand]]
+name = "PAPA JOHN'S"
+category = "food/fast-food"
+patterns = ["PAPA JOHN'S", "PAPA JOHNS"]
+
+[[brand]]
+name = "JIMMY JOHN'S"
+category = "food/fast-food"
+patterns = ["JIMMY JOHNS", "JIMMY JOHN'S"]
+
+[[brand]]
+name = "WINGSTOP"
+category = "food/fast-food"
+patterns = ["WINGSTOP"]
+
+[[brand]]
+name = "STARBUCKS"
+category = "food/coffee"
+patterns = ["STARBUCKS", "SBUX"]
+
+[[brand]]
+name = "DUNKIN"
+category = "food/coffee"
+patterns = ["DUNKIN"]
+
+[[brand]]
+name = "PEET'S COFFEE"
+category = "food/coffee"
+patterns = ["PEET'S", "PEETS"]
+
+[[brand]]
+name = "TIM HORTONS"
+category = "food/coffee"
+patterns = ["TIM HORTONS"]
+
+[[brand]]
+name = "APPLEBEE'S"
+category = "food/restaurants"
+patterns = ["APPLEBEE'S", "APPLEBEES"]
+
+[[brand]]
+name = "CHILI'S"
+category = "food/restaurants"
+patterns = ["CHILI'S", "CHILIS GRILL"]
+
+[[brand]]
+name = "OLIVE GARDEN"
+category = "food/restaurants"
+patterns = ["OLIVE GARDEN"]
+
+[[brand]]
+name = "OUTBACK STEAKHOUSE"
+category = "food/restaurants"
+patterns = ["OUTBACK"]
+
+[[brand]]
+name = "TEXAS ROADHOUSE"
+category = "food/restaurants"
+patterns = ["TEXAS ROADHOUSE"]
+
+[[brand]]
+name = "CHEESECAKE FACTORY"
+category = "food/restaurants"
+patterns = ["CHEESECAKE FACTORY"]
+
+[[brand]]
+name = "BUFFALO WILD WINGS"
+category = "food/restaurants"
+patterns = ["BUFFALO WILD WINGS"]
+
+[[brand]]
+name = "IHOP"
+category = "food/restaurants"
+patterns = ["IHOP"]
+
+[[brand]]
+name = "DENNY'S"
+category = "food/restaurants"
+patterns = ["DENNY'S", "DENNYS"]
+
+[[brand]]
+name = "CRACKER BARREL"
+category = "food/restaurants"
+patterns = ["CRACKER BARREL"]
+
+[[brand]]
+name = "PANERA BREAD"
+category = "food/restaurants"
+patterns = ["PANERA"]
+
+[[brand]]
+name = "DOORDASH"
+category = "food/restaurants"
+patterns = ["DOORDASH"]
+
+[[brand]]
+name = "GRUBHUB"
+category = "food/restaurants"
+patterns = ["GRUBHUB"]
+
+[[brand]]
+name = "UBER EATS"
+category = "food/restaurants"
+patterns = ["UBER EATS", "UBER *EATS", "UBER* EATS", "UBEREATS"]
+
+[[brand]]
+name = "TOTAL WINE"
+category = "food/alcohol"
+patterns = ["TOTAL WINE"]
+
+[[brand]]
+name = "BINNY'S BEVERAGE DEPOT"
+category = "food/alcohol"
+patterns = ["BINNY'S", "BINNYS"]
+
+[[brand]]
+name = "AMERICAN AIRLINES"
+category = "travel/flights"
+patterns = ["AMERICAN AIRLINES", "AMERICAN AIR"]
+
+[[brand]]
+name = "UNITED AIRLINES"
+category = "travel/flights"
+patterns = ["UNITED AIRLINES", "UNITED AIR"]
+
+[[brand]]
+name = "DELTA AIR LINES"
+category = "travel/flights"
+patterns = ["DELTA AIR", "DELTA AIR LINES"]
+
+[[brand]]
+name = "SOUTHWEST AIRLINES"
+category = "travel/flights"
+patterns = ["SOUTHWEST AIR", "SOUTHWEST AIRLINES", "SOUTHWES"]
+
+[[brand]]
+name = "JETBLUE"
+category = "travel/flights"
+patterns = ["JETBLUE", "JET BLUE"]
+
+[[brand]]
+name = "ALASKA AIRLINES"
+category = "travel/flights"
+patterns = ["ALASKA AIR", "ALASKA AIRLINES"]
+
+[[brand]]
+name = "SPIRIT AIRLINES"
+category = "travel/flights"
+patterns = ["SPIRIT AIRLINES", "SPIRIT AIRL"]
+
+[[brand]]
+name = "FRONTIER AIRLINES"
+category = "travel/flights"
+patterns = ["FRONTIER AIRLINES", "FRONTIER AI"]
+
+[[brand]]
+name = "BRITISH AIRWAYS"
+category = "travel/flights"
+patterns = ["BRITISH AIRWAYS", "BRITISH A"]
+
+[[brand]]
+name = "MARRIOTT"
+category = "travel/hotels"
+patterns = ["MARRIOTT"]
+
+[[brand]]
+name = "HILTON"
+category = "travel/hotels"
+patterns = ["HILTON"]
+
+[[brand]]
+name = "HYATT"
+category = "travel/hotels"
+patterns = ["HYATT"]
+
+[[brand]]
+name = "HOLIDAY INN"
+category = "travel/hotels"
+patterns = ["HOLIDAY INN"]
+
+[[brand]]
+name = "HAMPTON INN"
+category = "travel/hotels"
+patterns = ["HAMPTON INN"]
+
+[[brand]]
+name = "SHERATON"
+category = "travel/hotels"
+patterns = ["SHERATON"]
+
+[[brand]]
+name = "WESTIN"
+category = "travel/hotels"
+patterns = ["WESTIN"]
+
+[[brand]]
+name = "BEST WESTERN"
+category = "travel/hotels"
+patterns = ["BEST WESTERN"]
+
+[[brand]]
+name = "WYNDHAM"
+category = "travel/hotels"
+patterns = ["WYNDHAM"]
+
+[[brand]]
+name = "AIRBNB"
+category = "travel/hotels"
+patterns = ["AIRBNB"]
+
+[[brand]]
+name = "HERTZ"
+category = "travel/car-rental"
+patterns = ["HERTZ"]
+
+[[brand]]
+name = "AVIS"
+category = "travel/car-rental"
+patterns = ["AVIS RENT", "AVIS CAR"]
+
+[[brand]]
+name = "ENTERPRISE RENT-A-CAR"
+category = "travel/car-rental"
+patterns = ["ENTERPRISE RENT", "ENTERPRISE RENT-A-CAR"]
+
+[[brand]]
+name = "BUDGET RENT A CAR"
+category = "travel/car-rental"
+patterns = ["BUDGET RENT", "BUDGET CAR"]
+
+[[brand]]
+name = "NATIONAL CAR RENTAL"
+category = "travel/car-rental"
+patterns = ["NATIONAL CAR", "NATIONAL CAR RENTAL"]
+
+[[brand]]
+name = "ALAMO RENT A CAR"
+category = "travel/car-rental"
+patterns = ["ALAMO RENT"]
+
+[[brand]]
+name = "SIXT"
+category = "travel/car-rental"
+patterns = ["SIXT"]
+
+[[brand]]
+name = "EXPEDIA"
+category = "travel/other-travel"
+patterns = ["EXPEDIA"]
+
+[[brand]]
+name = "PRICELINE"
+category = "travel/other-travel"
+patterns = ["PRICELINE"]
+
+[[brand]]
+name = "BOOKING.COM"
+category = "travel/other-travel"
+patterns = ["BOOKING.COM"]
+
+[[brand]]
+name = "CARNIVAL CRUISE"
+category = "travel/other-travel"
+patterns = ["CARNIVAL CRUISE", "CARNIVAL CRUI"]
+
+[[brand]]
+name = "ROYAL CARIBBEAN"
+category = "travel/other-travel"
+patterns = ["ROYAL CARIBBEAN"]
+
+[[brand]]
+name = "SHELL"
+category = "transport/fuel"
+patterns = ["SHELL OIL", "SHELL SERVICE"]
+
+[[brand]]
+name = "EXXONMOBIL"
+category = "transport/fuel"
+patterns = ["EXXONMOBIL", "EXXON", "MOBIL"]
+
+[[brand]]
+name = "CHEVRON"
+category = "transport/fuel"
+patterns = ["CHEVRON"]
+
+[[brand]]
+name = "BP"
+category = "transport/fuel"
+patterns = ["BP"]
+
+[[brand]]
+name = "SPEEDWAY"
+category = "transport/fuel"
+patterns = ["SPEEDWAY"]
+
+[[brand]]
+name = "MARATHON PETRO"
+category = "transport/fuel"
+patterns = ["MARATHON PETRO"]
+
+[[brand]]
+name = "CITGO"
+category = "transport/fuel"
+patterns = ["CITGO"]
+
+[[brand]]
+name = "SUNOCO"
+category = "transport/fuel"
+patterns = ["SUNOCO"]
+
+[[brand]]
+name = "VALERO"
+category = "transport/fuel"
+patterns = ["VALERO"]
+
+[[brand]]
+name = "PHILLIPS 66"
+category = "transport/fuel"
+patterns = ["PHILLIPS 66"]
+
+[[brand]]
+name = "CIRCLE K"
+category = "transport/fuel"
+patterns = ["CIRCLE K"]
+
+[[brand]]
+name = "WAWA"
+category = "transport/fuel"
+patterns = ["WAWA"]
+
+[[brand]]
+name = "7-ELEVEN"
+category = "transport/fuel"
+patterns = ["7-ELEVEN"]
+
+[[brand]]
+name = "COSTCO GAS"
+category = "transport/fuel"
+patterns = ["COSTCO GAS"]
+
+[[brand]]
+name = "SAM'S CLUB FUEL"
+category = "transport/fuel"
+patterns = ["SAMSCLUB GAS", "SAMS CLUB FUEL", "SAM'S CLUB FUEL"]
+
+[[brand]]
+name = "KROGER FUEL"
+category = "transport/fuel"
+patterns = ["KROGER FUEL"]
+
+[[brand]]
+name = "TESLA SUPERCHARGER"
+category = "transport/fuel"
+patterns = ["TESLA SUPERCHARG"]
+
+[[brand]]
+name = "ILLINOIS TOLLWAY"
+category = "transport/parking-tolls"
+patterns = ["IL TOLLWAY", "ILLINOIS TOLLWAY", "IPASS", "I-PASS"]
+
+[[brand]]
+name = "E-ZPASS"
+category = "transport/parking-tolls"
+patterns = ["E-ZPASS", "EZPASS", "E-Z PASS"]
+
+[[brand]]
+name = "FASTRAK"
+category = "transport/parking-tolls"
+patterns = ["FASTRAK"]
+
+[[brand]]
+name = "SUNPASS"
+category = "transport/parking-tolls"
+patterns = ["SUNPASS"]
+
+[[brand]]
+name = "PARKMOBILE"
+category = "transport/parking-tolls"
+patterns = ["PARKMOBILE"]
+
+[[brand]]
+name = "VENTRA"
+category = "transport/public-transit"
+patterns = ["VENTRA"]
+
+[[brand]]
+name = "CHICAGO TRANSIT AUTHORITY"
+category = "transport/public-transit"
+patterns = ["CHICAGO TRANSIT"]
+
+[[brand]]
+name = "METRA"
+category = "transport/public-transit"
+patterns = ["METRA"]
+
+[[brand]]
+name = "AMTRAK"
+category = "transport/public-transit"
+patterns = ["AMTRAK"]
+
+[[brand]]
+name = "MTA"
+category = "transport/public-transit"
+patterns = ["MTA*NYCT", "MTA NYCT", "OMNY"]
+
+[[brand]]
+name = "UBER"
+category = "transport/rideshare"
+patterns = ["UBER"]
+
+[[brand]]
+name = "LYFT"
+category = "transport/rideshare"
+patterns = ["LYFT"]
+
+[[brand]]
+name = "JIFFY LUBE"
+category = "transport/car-maintenance"
+patterns = ["JIFFY LUBE"]
+
+[[brand]]
+name = "FIRESTONE"
+category = "transport/car-maintenance"
+patterns = ["FIRESTONE"]
+
+[[brand]]
+name = "GOODYEAR"
+category = "transport/car-maintenance"
+patterns = ["GOODYEAR"]
+
+[[brand]]
+name = "DISCOUNT TIRE"
+category = "transport/car-maintenance"
+patterns = ["DISCOUNT TIRE"]
+
+[[brand]]
+name = "AUTOZONE"
+category = "transport/car-maintenance"
+patterns = ["AUTOZONE"]
+
+[[brand]]
+name = "O'REILLY AUTO PARTS"
+category = "transport/car-maintenance"
+patterns = ["O'REILLY", "OREILLY AUTO"]
+
+[[brand]]
+name = "COMED"
+category = "utilities/electricity"
+patterns = ["COMED", "COMMONWEALTH EDISON"]
+
+[[brand]]
+name = "AMEREN"
+category = "utilities/electricity"
+patterns = ["AMEREN"]
+
+[[brand]]
+name = "PG&E"
+category = "utilities/electricity"
+patterns = ["PG&E", "PGANDE", "PACIFIC GAS"]
+
+[[brand]]
+name = "SOUTHERN CALIFORNIA EDISON"
+category = "utilities/electricity"
+patterns = ["SO CAL EDISON", "SOUTHERN CALIFORNIA EDISON", "SCE EZ"]
+
+[[brand]]
+name = "SAN DIEGO GAS & ELECTRIC"
+category = "utilities/electricity"
+patterns = ["SDGE", "SAN DIEGO GAS"]
+
+[[brand]]
+name = "CON EDISON"
+category = "utilities/electricity"
+patterns = ["CON ED", "CONED", "CON EDISON"]
+
+[[brand]]
+name = "NATIONAL GRID"
+category = "utilities/electricity"
+patterns = ["NATIONAL GRID"]
+
+[[brand]]
+name = "PSE&G"
+category = "utilities/electricity"
+patterns = ["PSE&G", "PSEG"]
+
+[[brand]]
+name = "DUKE ENERGY"
+category = "utilities/electricity"
+patterns = ["DUKE ENERGY", "DUKE-ENERGY"]
+
+[[brand]]
+name = "FLORIDA POWER & LIGHT"
+category = "utilities/electricity"
+patterns = ["FPL DIRECT", "FLORIDA POWER"]
+
+[[brand]]
+name = "GEORGIA POWER"
+category = "utilities/electricity"
+patterns = ["GEORGIA POWER"]
+
+[[brand]]
+name = "NICOR GAS"
+category = "utilities/gas"
+patterns = ["NICOR"]
+
+[[brand]]
+name = "NORTH SHORE GAS"
+category = "utilities/gas"
+patterns = ["NORTH SHORE GAS"]
+
+[[brand]]
+name = "PEOPLES GAS"
+category = "utilities/gas"
+patterns = ["PEOPLES GAS"]
+
+[[brand]]
+name = "SOCALGAS"
+category = "utilities/gas"
+patterns = ["SOCALGAS", "SO CAL GAS", "SOUTHERN CALIFORNIA GAS"]
+
+[[brand]]
+name = "CENTERPOINT ENERGY"
+category = "utilities/gas"
+patterns = ["CENTERPOINT"]
+
+[[brand]]
+name = "AMERICAN WATER"
+category = "utilities/water"
+patterns = ["AMERICAN WATER", "ILLINOIS AMERICAN WATER"]
+
+[[brand]]
+name = "WASTE MANAGEMENT"
+category = "utilities/other-utilities"
+patterns = ["WASTE MANAGEMENT", "WASTE MGMT", "WM.COM"]
+
+[[brand]]
+name = "REPUBLIC SERVICES"
+category = "utilities/other-utilities"
+patterns = ["REPUBLIC SERVICES"]
+
+[[brand]]
+name = "XFINITY"
+category = "utilities/internet"
+patterns = ["XFINITY", "COMCAST"]
+
+[[brand]]
+name = "SPECTRUM"
+category = "utilities/internet"
+patterns = ["SPECTRUM"]
+
+[[brand]]
+name = "COX COMMUNICATIONS"
+category = "utilities/internet"
+patterns = ["COX COMM"]
+
+[[brand]]
+name = "AT&T"
+category = "utilities/phone"
+patterns = ["AT&T", "ATT*BILL", "ATT BILL"]
+
+[[brand]]
+name = "VERIZON"
+category = "utilities/phone"
+patterns = ["VERIZON", "VZWRLSS"]
+
+[[brand]]
+name = "T-MOBILE"
+category = "utilities/phone"
+patterns = ["T-MOBILE", "TMOBILE"]
+
+[[brand]]
+name = "CRICKET WIRELESS"
+category = "utilities/phone"
+patterns = ["CRICKET WIRELESS"]
+
+[[brand]]
+name = "GOOGLE FI"
+category = "utilities/phone"
+patterns = ["GOOGLE FI"]
+
+[[brand]]
+name = "AMAZON"
+category = "shopping/general"
+patterns = ["AMAZON", "AMZN"]
+
+[[brand]]
+name = "WALMART"
+category = "shopping/general"
+patterns = ["WALMART", "WAL-MART", "WM SUPERCENTER"]
+
+[[brand]]
+name = "TARGET"
+category = "shopping/general"
+patterns = ["TARGET"]
+
+[[brand]]
+name = "EBAY"
+category = "shopping/general"
+patterns = ["EBAY"]
+
+[[brand]]
+name = "ETSY"
+category = "shopping/general"
+patterns = ["ETSY"]
+
+[[brand]]
+name = "TEMU"
+category = "shopping/general"
+patterns = ["TEMU"]
+
+[[brand]]
+name = "DOLLAR TREE"
+category = "shopping/general"
+patterns = ["DOLLAR TREE"]
+
+[[brand]]
+name = "DOLLAR GENERAL"
+category = "shopping/general"
+patterns = ["DOLLAR GENERAL"]
+
+[[brand]]
+name = "FAMILY DOLLAR"
+category = "shopping/general"
+patterns = ["FAMILY DOLLAR"]
+
+[[brand]]
+name = "MACY'S"
+category = "shopping/general"
+patterns = ["MACY'S", "MACYS"]
+
+[[brand]]
+name = "KOHL'S"
+category = "shopping/general"
+patterns = ["KOHL'S", "KOHLS"]
+
+[[brand]]
+name = "NORDSTROM"
+category = "shopping/general"
+patterns = ["NORDSTROM"]
+
+[[brand]]
+name = "JCPENNEY"
+category = "shopping/general"
+patterns = ["JCPENNEY", "JC PENNEY"]
+
+[[brand]]
+name = "OLD NAVY"
+category = "shopping/clothing"
+patterns = ["OLD NAVY"]
+
+[[brand]]
+name = "GAP"
+category = "shopping/clothing"
+patterns = ["GAP"]
+
+[[brand]]
+name = "H&M"
+category = "shopping/clothing"
+patterns = ["H&M"]
+
+[[brand]]
+name = "ZARA"
+category = "shopping/clothing"
+patterns = ["ZARA"]
+
+[[brand]]
+name = "T.J. MAXX"
+category = "shopping/clothing"
+patterns = ["TJ MAXX", "TJMAXX", "T.J. MAXX"]
+
+[[brand]]
+name = "MARSHALLS"
+category = "shopping/clothing"
+patterns = ["MARSHALLS"]
+
+[[brand]]
+name = "ROSS DRESS FOR LESS"
+category = "shopping/clothing"
+patterns = ["ROSS STORE", "ROSS DRESS"]
+
+[[brand]]
+name = "NIKE"
+category = "shopping/clothing"
+patterns = ["NIKE"]
+
+[[brand]]
+name = "ADIDAS"
+category = "shopping/clothing"
+patterns = ["ADIDAS"]
+
+[[brand]]
+name = "DICK'S SPORTING GOODS"
+category = "shopping/clothing"
+patterns = ["DICK'S SPORTING", "DICKS SPORTING"]
+
+[[brand]]
+name = "BEST BUY"
+category = "shopping/electronics"
+patterns = ["BEST BUY", "BESTBUY"]
+
+[[brand]]
+name = "APPLE STORE"
+category = "shopping/electronics"
+patterns = ["APPLE STORE"]
+
+[[brand]]
+name = "GAMESTOP"
+category = "shopping/electronics"
+patterns = ["GAMESTOP"]
+
+[[brand]]
+name = "BARNES & NOBLE"
+category = "shopping/books"
+patterns = ["BARNES & NOBLE", "BARNESNOBLE", "B&N"]
+
+[[brand]]
+name = "AUDIBLE"
+category = "shopping/books"
+patterns = ["AUDIBLE"]
+
+[[brand]]
+name = "KINDLE"
+category = "shopping/books"
+patterns = ["KINDLE SVCS", "KINDLE"]
+
+[[brand]]
+name = "CVS"
+category = "health/pharmacy"
+patterns = ["CVS", "CVS/PHARMACY"]
+
+[[brand]]
+name = "WALGREENS"
+category = "health/pharmacy"
+patterns = ["WALGREENS"]
+
+[[brand]]
+name = "RITE AID"
+category = "health/pharmacy"
+patterns = ["RITE AID"]
+
+[[brand]]
+name = "EXPRESS SCRIPTS"
+category = "health/pharmacy"
+patterns = ["EXPRESS SCRIPTS"]
+
+[[brand]]
+name = "QUEST DIAGNOSTICS"
+category = "health/medical"
+patterns = ["QUEST DIAGNOSTICS"]
+
+[[brand]]
+name = "LABCORP"
+category = "health/medical"
+patterns = ["LABCORP"]
+
+[[brand]]
+name = "KAISER PERMANENTE"
+category = "health/medical"
+patterns = ["KAISER PERMANENTE"]
+
+[[brand]]
+name = "ASPEN DENTAL"
+category = "health/dental"
+patterns = ["ASPEN DENTAL"]
+
+[[brand]]
+name = "LENSCRAFTERS"
+category = "health/vision"
+patterns = ["LENSCRAFTERS"]
+
+[[brand]]
+name = "WARBY PARKER"
+category = "health/vision"
+patterns = ["WARBY PARKER"]
+
+[[brand]]
+name = "IKEA"
+category = "home/furnishings"
+patterns = ["IKEA"]
+
+[[brand]]
+name = "WAYFAIR"
+category = "home/furnishings"
+patterns = ["WAYFAIR"]
+
+[[brand]]
+name = "ASHLEY FURNITURE"
+category = "home/furnishings"
+patterns = ["ASHLEY FURN", "ASHLEY HOMESTORE"]
+
+[[brand]]
+name = "HOMEGOODS"
+category = "home/furnishings"
+patterns = ["HOMEGOODS", "HOME GOODS"]
+
+[[brand]]
+name = "HOME DEPOT"
+category = "home/maintenance"
+patterns = ["HOME DEPOT"]
+
+[[brand]]
+name = "LOWE'S"
+category = "home/maintenance"
+patterns = ["LOWE'S", "LOWES"]
+
+[[brand]]
+name = "MENARDS"
+category = "home/maintenance"
+patterns = ["MENARDS"]
+
+[[brand]]
+name = "ACE HARDWARE"
+category = "home/maintenance"
+patterns = ["ACE HARDWARE"]
+
+[[brand]]
+name = "AJ MADISON"
+category = "home/appliances"
+patterns = ["AJ MADISON"]
+
+[[brand]]
+name = "TRACTOR SUPPLY"
+category = "home/garden"
+patterns = ["TRACTOR SUPPLY"]
+
+[[brand]]
+name = "ROCKET MORTGAGE"
+category = "housing/mortgage"
+patterns = ["ROCKET MORTGAGE"]
+
+[[brand]]
+name = "MR. COOPER"
+category = "housing/mortgage"
+patterns = ["MR COOPER", "MR. COOPER"]
+
+[[brand]]
+name = "GEICO"
+category = "insurance/car-insurance"
+patterns = ["GEICO"]
+
+[[brand]]
+name = "PROGRESSIVE"
+category = "insurance/car-insurance"
+patterns = ["PROGRESSIVE INS", "PROGRESSIVE *INS"]
+
+[[brand]]
+name = "ALLSTATE"
+category = "insurance/car-insurance"
+patterns = ["ALLSTATE"]
+
+[[brand]]
+name = "STATE FARM"
+category = "insurance/car-insurance"
+patterns = ["STATE FARM"]
+
+[[brand]]
+name = "LIBERTY MUTUAL"
+category = "insurance/car-insurance"
+patterns = ["LIBERTY MUTUAL"]
+
+[[brand]]
+name = "NATIONWIDE"
+category = "insurance/car-insurance"
+patterns = ["NATIONWIDE INS"]
+
+[[brand]]
+name = "FARMERS INSURANCE"
+category = "insurance/car-insurance"
+patterns = ["FARMERS INS"]
+
+[[brand]]
+name = "LEMONADE"
+category = "insurance/home-insurance"
+patterns = ["LEMONADE INSURANCE", "LEMONADE INS"]
+
+[[brand]]
+name = "BLUE CROSS BLUE SHIELD"
+category = "insurance/health-insurance"
+patterns = ["BLUE CROSS", "BCBS"]
+
+[[brand]]
+name = "CIGNA"
+category = "insurance/health-insurance"
+patterns = ["CIGNA"]
+
+[[brand]]
+name = "AETNA"
+category = "insurance/health-insurance"
+patterns = ["AETNA"]
+
+[[brand]]
+name = "HUMANA"
+category = "insurance/health-insurance"
+patterns = ["HUMANA"]
+
+[[brand]]
+name = "UNITEDHEALTHCARE"
+category = "insurance/health-insurance"
+patterns = ["UNITEDHEALTHCARE", "UNITED HEALTHCARE"]
+
+[[brand]]
+name = "NORTHWESTERN MUTUAL"
+category = "insurance/life-insurance"
+patterns = ["NORTHWESTERN MUTUAL"]
+
+[[brand]]
+name = "NEW YORK LIFE"
+category = "insurance/life-insurance"
+patterns = ["NEW YORK LIFE"]
+
+[[brand]]
+name = "TICKETMASTER"
+category = "entertainment/events"
+patterns = ["TICKETMASTER"]
+
+[[brand]]
+name = "STUBHUB"
+category = "entertainment/events"
+patterns = ["STUBHUB"]
+
+[[brand]]
+name = "SEATGEEK"
+category = "entertainment/events"
+patterns = ["SEATGEEK"]
+
+[[brand]]
+name = "LIVE NATION"
+category = "entertainment/events"
+patterns = ["LIVE NATION"]
+
+[[brand]]
+name = "AMC THEATRES"
+category = "entertainment/events"
+patterns = ["AMC THEATRE", "AMC THEATRES", "AMC ONLINE"]
+
+[[brand]]
+name = "REGAL CINEMAS"
+category = "entertainment/events"
+patterns = ["REGAL CINEMA", "REGAL CINEMAS"]
+
+[[brand]]
+name = "NETFLIX"
+category = "entertainment/streaming"
+patterns = ["NETFLIX"]
+
+[[brand]]
+name = "HULU"
+category = "entertainment/streaming"
+patterns = ["HULU"]
+
+[[brand]]
+name = "DISNEY PLUS"
+category = "entertainment/streaming"
+patterns = ["DISNEY PLUS", "DISNEYPLUS"]
+
+[[brand]]
+name = "HBO MAX"
+category = "entertainment/streaming"
+patterns = ["HBO MAX", "HBOMAX"]
+
+[[brand]]
+name = "SPOTIFY"
+category = "entertainment/streaming"
+patterns = ["SPOTIFY"]
+
+[[brand]]
+name = "SIRIUSXM"
+category = "entertainment/streaming"
+patterns = ["SIRIUSXM", "SIRIUS XM"]
+
+[[brand]]
+name = "YOUTUBE"
+category = "entertainment/streaming"
+patterns = ["YOUTUBE", "YOUTUBEPREMIUM"]
+
+[[brand]]
+name = "PRIME VIDEO"
+category = "entertainment/streaming"
+patterns = ["PRIME VIDEO"]
+
+[[brand]]
+name = "APPLE TV"
+category = "entertainment/streaming"
+patterns = ["APPLE TV"]
+
+[[brand]]
+name = "STEAM"
+category = "entertainment/games"
+patterns = ["STEAMGAMES", "STEAM PURCHASE"]
+
+[[brand]]
+name = "PLAYSTATION"
+category = "entertainment/games"
+patterns = ["PLAYSTATION"]
+
+[[brand]]
+name = "XBOX"
+category = "entertainment/games"
+patterns = ["XBOX"]
+
+[[brand]]
+name = "NINTENDO"
+category = "entertainment/games"
+patterns = ["NINTENDO"]
+
+[[brand]]
+name = "MICHAELS"
+category = "entertainment/hobbies"
+patterns = ["MICHAELS STORES", "MICHAELS #"]
+
+[[brand]]
+name = "HOBBY LOBBY"
+category = "entertainment/hobbies"
+patterns = ["HOBBY LOBBY"]
+
+[[brand]]
+name = "AMERICAN RED CROSS"
+category = "gifts/donations"
+patterns = ["AMERICAN RED CROSS"]
+
+[[brand]]
+name = "1-800-FLOWERS"
+category = "gifts/gifts-given"
+patterns = ["1-800-FLOWERS", "1800FLOWERS"]
+
+[[brand]]
+name = "HALLMARK"
+category = "gifts/gifts-given"
+patterns = ["HALLMARK"]
+
+[[brand]]
+name = "USPS"
+category = "services/shipping"
+patterns = ["USPS"]
+
+[[brand]]
+name = "UPS"
+category = "services/shipping"
+patterns = ["UPS STORE", "THE UPS STORE", "UPS*"]
+
+[[brand]]
+name = "FEDEX"
+category = "services/shipping"
+patterns = ["FEDEX"]
+
+[[brand]]
+name = "DHL"
+category = "services/shipping"
+patterns = ["DHL"]
+
+[[brand]]
+name = "H&R BLOCK"
+category = "services/professional"
+patterns = ["H&R BLOCK"]
+
+[[brand]]
+name = "TURBOTAX"
+category = "services/professional"
+patterns = ["TURBOTAX"]
+
+[[brand]]
+name = "ADT SECURITY"
+category = "services/household-services"
+patterns = ["ADT SECURITY"]
+
+[[brand]]
+name = "GREAT CLIPS"
+category = "personal/personal-care"
+patterns = ["GREAT CLIPS"]
+
+[[brand]]
+name = "ULTA"
+category = "personal/personal-care"
+patterns = ["ULTA"]
+
+[[brand]]
+name = "SEPHORA"
+category = "personal/personal-care"
+patterns = ["SEPHORA"]
+
+[[brand]]
+name = "PLANET FITNESS"
+category = "personal/fitness"
+patterns = ["PLANET FITNESS"]
+
+[[brand]]
+name = "LA FITNESS"
+category = "personal/fitness"
+patterns = ["LA FITNESS"]
+
+[[brand]]
+name = "LIFE TIME FITNESS"
+category = "personal/fitness"
+patterns = ["LIFE TIME"]
+
+[[brand]]
+name = "ANYTIME FITNESS"
+category = "personal/fitness"
+patterns = ["ANYTIME FITNESS"]
+
+[[brand]]
+name = "PELOTON"
+category = "personal/fitness"
+patterns = ["PELOTON"]
+
+[[brand]]
+name = "YMCA"
+category = "personal/fitness"
+patterns = ["YMCA"]
+
+[[brand]]
+name = "APPLE SERVICES"
+category = "personal/subscriptions"
+patterns = ["APPLE.COM/BILL", "APPLE.COM BILL", "ITUNES"]
+
+[[brand]]
+name = "GOOGLE PLAY"
+category = "personal/subscriptions"
+patterns = ["GOOGLE PLAY", "GOOGLE *PLAY", "GOOGLE*PLAY"]
+
+[[brand]]
+name = "GOOGLE ONE"
+category = "personal/subscriptions"
+patterns = ["GOOGLE ONE", "GOOGLE *GOOGLE ONE"]
+
+[[brand]]
+name = "AMAZON PRIME"
+category = "personal/subscriptions"
+patterns = ["AMAZON PRIME", "AMZN PRIME", "PRIME MEMBER"]
+
+[[brand]]
+name = "MICROSOFT"
+category = "personal/subscriptions"
+patterns = ["MICROSOFT", "MSBILL"]
+
+[[brand]]
+name = "OPENAI"
+category = "personal/subscriptions"
+patterns = ["OPENAI", "CHATGPT"]
+
+[[brand]]
+name = "ANTHROPIC"
+category = "personal/subscriptions"
+patterns = ["ANTHROPIC", "CLAUDE.AI"]
+
+[[brand]]
+name = "NEW YORK TIMES"
+category = "personal/subscriptions"
+patterns = ["NYTIMES", "NEW YORK TIMES"]
+
+[[brand]]
+name = "COURSERA"
+category = "education/courses"
+patterns = ["COURSERA"]
+
+[[brand]]
+name = "DUOLINGO"
+category = "education/courses"
+patterns = ["DUOLINGO"]
+
+[[word]]
+category = "food/groceries"
+patterns = ["GROCER", "GROCERS", "GROCERY", "FOOD MART", "SUPERMARKET"]
+
+[[word]]
+category = "food/restaurants"
+patterns = [
+    "RESTAURANT",
+    "PIZZA",
+    "PIZZERIA",
+    "GRILL",
+    "DINER",
+    "SUSHI",
+    "TAQUERIA",
+    "STEAKHOUSE",
+    "BISTRO",
+    "TRATTORIA",
+]
+
+[[word]]
+category = "food/coffee"
+patterns = ["CAFE", "COFFEE", "BAKERY"]
+
+[[word]]
+category = "food/alcohol"
+patterns = [
+    "LIQUOR",
+    "LIQUORS",
+    "BREWERY",
+    "BREWING",
+    "TAVERN",
+    "WINE & SPIRITS",
+]
+
+[[word]]
+category = "travel/flights"
+patterns = ["AIRLINES", "AIRWAYS"]
+
+[[word]]
+category = "travel/hotels"
+patterns = ["HOTEL", "MOTEL"]
+
+[[word]]
+category = "transport/parking-tolls"
+patterns = ["PARKING", "TOLLWAY", "TOLL PLAZA"]
+
+[[word]]
+category = "transport/car-maintenance"
+patterns = ["CAR WASH", "AUTO REPAIR", "AUTO BODY"]
+
+[[word]]
+category = "health/pharmacy"
+patterns = ["PHARMACY"]
+
+[[word]]
+category = "health/dental"
+patterns = ["DENTAL", "DENTISTRY", "ORTHODONTICS"]
+
+[[word]]
+category = "health/medical"
+patterns = ["MEDICAL", "CLINIC", "PEDIATRICS", "DERMATOLOGY"]
+
+[[word]]
+category = "health/vision"
+patterns = ["OPTICAL", "EYE CARE", "OPTOMETRY"]
+
+[[word]]
+category = "home/maintenance"
+patterns = ["HARDWARE", "PLUMBING"]
+
+[[word]]
+category = "entertainment/events"
+patterns = ["CINEMA", "CINEMAS"]
+
+[[word]]
+category = "shopping/books"
+patterns = ["BOOKSTORE", "BOOKSHOP"]
+
+[[word]]
+category = "services/household-services"
+patterns = ["DRY CLEANERS", "LAUNDRY"]
+
+[[word]]
+category = "personal/personal-care"
+patterns = ["BARBER", "BARBERSHOP", "SALON", "NAIL SPA"]
+
+[[word]]
+category = "personal/fitness"
+patterns = ["FITNESS", "YOGA"]
