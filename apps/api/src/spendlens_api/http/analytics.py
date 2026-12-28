@@ -15,6 +15,7 @@ from spendlens_api.analytics.metrics import (
     Measure,
     TrendDimension,
     breakdown,
+    monthly_totals,
     trend,
 )
 from spendlens_api.analytics.recurring import Cadence, recurring_series
@@ -118,6 +119,39 @@ class Trend(WireModel):
 
     currency: str
     items: list[TrendRow]
+
+
+class PacePoint(WireModel):
+    """The net spend of a period up to the end of one of its days."""
+
+    date: date
+    amount_minor: int
+
+
+class Pace(WireModel):
+    """Cumulative net spend by day.
+
+    ``previous`` is null when the filter has no ``from`` or no ``to``.
+    """
+
+    currency: str
+    current: list[PacePoint]
+    previous: list[PacePoint] | None
+
+
+class MonthRow(WireModel):
+    """One calendar month, named by its first day."""
+
+    month: date
+    net_spend_minor: int
+    income_minor: int
+
+
+class Monthly(WireModel):
+    """Net spend and income of 12 months, oldest first."""
+
+    currency: str
+    items: list[MonthRow]
 
 
 class StepUp(WireModel):
@@ -256,6 +290,36 @@ async def get_trend(
     return Trend(
         currency=household.home_currency,
         items=[TrendRow.model_validate(row) for row in rows],
+    )
+
+
+@router.get("/pace", operation_id="getPace")
+async def get_pace(
+    household: CurrentHousehold, session: Session, criteria: Filter
+) -> Pace:
+    """Return cumulative net spend by day, with the previous period's."""
+    found = await queries.pace(session, criteria)
+    return Pace(
+        currency=household.home_currency,
+        current=[PacePoint.model_validate(point) for point in found.current],
+        previous=None
+        if found.previous is None
+        else [PacePoint.model_validate(point) for point in found.previous],
+    )
+
+
+@router.get("/monthly", operation_id="getMonthly")
+async def get_monthly(
+    household: CurrentHousehold, session: Session, criteria: Filter
+) -> Monthly:
+    """Return net spend and income of the 12 months that end with ``to``'s.
+
+    ``from`` is ignored. Without ``to`` the last month is the current one.
+    """
+    found = await monthly_totals(session, criteria, as_of=date.today())
+    return Monthly(
+        currency=household.home_currency,
+        items=[MonthRow.model_validate(row) for row in found],
     )
 
 

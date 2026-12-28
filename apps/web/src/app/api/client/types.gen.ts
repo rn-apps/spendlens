@@ -659,6 +659,80 @@ export type Metrics = {
 };
 
 /**
+ * MonthRow
+ *
+ * One calendar month, named by its first day.
+ */
+export type MonthRow = {
+    /**
+     * Incomeminor
+     */
+    incomeMinor: number;
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Netspendminor
+     */
+    netSpendMinor: number;
+};
+
+/**
+ * Monthly
+ *
+ * Net spend and income of 12 months, oldest first.
+ */
+export type Monthly = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<MonthRow>;
+};
+
+/**
+ * Pace
+ *
+ * Cumulative net spend by day.
+ *
+ * ``previous`` is null when the filter has no ``from`` or no ``to``.
+ */
+export type Pace = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Current
+     */
+    current: Array<PacePoint>;
+    /**
+     * Previous
+     */
+    previous: Array<PacePoint> | null;
+};
+
+/**
+ * PacePoint
+ *
+ * The net spend of a period up to the end of one of its days.
+ */
+export type PacePoint = {
+    /**
+     * Amountminor
+     */
+    amountMinor: number;
+    /**
+     * Date
+     */
+    date: string;
+};
+
+/**
  * Page[ImportJob]
  */
 export type PageImportJob = {
@@ -2238,6 +2312,218 @@ export type GetFeesResponses = {
 };
 
 export type GetFeesResponse = GetFeesResponses[keyof GetFeesResponses];
+
+export type GetMonthlyData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/analytics/monthly';
+};
+
+export type GetMonthlyErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type GetMonthlyError = GetMonthlyErrors[keyof GetMonthlyErrors];
+
+export type GetMonthlyResponses = {
+    /**
+     * Successful Response
+     */
+    200: Monthly;
+};
+
+export type GetMonthlyResponse = GetMonthlyResponses[keyof GetMonthlyResponses];
+
+export type GetPaceData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/analytics/pace';
+};
+
+export type GetPaceErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type GetPaceError = GetPaceErrors[keyof GetPaceErrors];
+
+export type GetPaceResponses = {
+    /**
+     * Successful Response
+     */
+    200: Pace;
+};
+
+export type GetPaceResponse = GetPaceResponses[keyof GetPaceResponses];
 
 export type ListRecurringData = {
     body?: never;

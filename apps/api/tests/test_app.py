@@ -14,6 +14,8 @@ OPERATIONS = {
     "getBreakdown",
     "getChanges",
     "getFees",
+    "getMonthly",
+    "getPace",
     "getReview",
     "getStatementCoverage",
     "getSummary",

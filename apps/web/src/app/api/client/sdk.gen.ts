@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptTransactionData, AcceptTransactionErrors, AcceptTransactionResponses, CreateImportData, CreateImportErrors, CreateImportResponses, CreateRuleData, CreateRuleErrors, CreateRuleResponses, DeleteRuleData, DeleteRuleErrors, DeleteRuleResponses, DiscardTransactionData, DiscardTransactionErrors, DiscardTransactionResponses, ExportTransactionsData, ExportTransactionsErrors, ExportTransactionsResponses, GetBreakdownData, GetBreakdownErrors, GetBreakdownResponses, GetChangesData, GetChangesErrors, GetChangesResponses, GetFeesData, GetFeesErrors, GetFeesResponses, GetReviewData, GetReviewErrors, GetReviewResponses, GetStatementCoverageData, GetStatementCoverageErrors, GetStatementCoverageResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, GetTrendData, GetTrendErrors, GetTrendResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListImportsData, ListImportsErrors, ListImportsResponses, ListMerchantsData, ListMerchantsErrors, ListMerchantsResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListRecurringData, ListRecurringErrors, ListRecurringResponses, ListRulesData, ListRulesErrors, ListRulesResponses, ListSavingsData, ListSavingsErrors, ListSavingsResponses, ListSpikesData, ListSpikesErrors, ListSpikesResponses, ListStatementsData, ListStatementsErrors, ListStatementsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LivezListData, LivezListErrors, LivezListResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshSavingsData, RefreshSavingsErrors, RefreshSavingsResponses, ResolveExceptionData, ResolveExceptionErrors, ResolveExceptionResponses, UpdateRuleData, UpdateRuleErrors, UpdateRuleResponses, UpdateSavingData, UpdateSavingErrors, UpdateSavingResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
+import type { AcceptTransactionData, AcceptTransactionErrors, AcceptTransactionResponses, CreateImportData, CreateImportErrors, CreateImportResponses, CreateRuleData, CreateRuleErrors, CreateRuleResponses, DeleteRuleData, DeleteRuleErrors, DeleteRuleResponses, DiscardTransactionData, DiscardTransactionErrors, DiscardTransactionResponses, ExportTransactionsData, ExportTransactionsErrors, ExportTransactionsResponses, GetBreakdownData, GetBreakdownErrors, GetBreakdownResponses, GetChangesData, GetChangesErrors, GetChangesResponses, GetFeesData, GetFeesErrors, GetFeesResponses, GetMonthlyData, GetMonthlyErrors, GetMonthlyResponses, GetPaceData, GetPaceErrors, GetPaceResponses, GetReviewData, GetReviewErrors, GetReviewResponses, GetStatementCoverageData, GetStatementCoverageErrors, GetStatementCoverageResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, GetTrendData, GetTrendErrors, GetTrendResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListImportsData, ListImportsErrors, ListImportsResponses, ListMerchantsData, ListMerchantsErrors, ListMerchantsResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListRecurringData, ListRecurringErrors, ListRecurringResponses, ListRulesData, ListRulesErrors, ListRulesResponses, ListSavingsData, ListSavingsErrors, ListSavingsResponses, ListSpikesData, ListSpikesErrors, ListSpikesResponses, ListStatementsData, ListStatementsErrors, ListStatementsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LivezListData, LivezListErrors, LivezListResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshSavingsData, RefreshSavingsErrors, RefreshSavingsResponses, ResolveExceptionData, ResolveExceptionErrors, ResolveExceptionResponses, UpdateRuleData, UpdateRuleErrors, UpdateRuleResponses, UpdateSavingData, UpdateSavingErrors, UpdateSavingResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -62,6 +62,22 @@ export const getChanges = <ThrowOnError extends boolean = false>(options: Option
  * Return the fees and interest.
  */
 export const getFees = <ThrowOnError extends boolean = false>(options?: Options<GetFeesData, ThrowOnError>): RequestResult<GetFeesResponses, GetFeesErrors, ThrowOnError> => (options?.client ?? client).get<GetFeesResponses, GetFeesErrors, ThrowOnError>({ url: '/v1/analytics/fees', ...options });
+
+/**
+ * Get Monthly
+ *
+ * Return net spend and income of the 12 months that end with ``to``'s.
+ *
+ * ``from`` is ignored. Without ``to`` the last month is the current one.
+ */
+export const getMonthly = <ThrowOnError extends boolean = false>(options?: Options<GetMonthlyData, ThrowOnError>): RequestResult<GetMonthlyResponses, GetMonthlyErrors, ThrowOnError> => (options?.client ?? client).get<GetMonthlyResponses, GetMonthlyErrors, ThrowOnError>({ url: '/v1/analytics/monthly', ...options });
+
+/**
+ * Get Pace
+ *
+ * Return cumulative net spend by day, with the previous period's.
+ */
+export const getPace = <ThrowOnError extends boolean = false>(options?: Options<GetPaceData, ThrowOnError>): RequestResult<GetPaceResponses, GetPaceErrors, ThrowOnError> => (options?.client ?? client).get<GetPaceResponses, GetPaceErrors, ThrowOnError>({ url: '/v1/analytics/pace', ...options });
 
 /**
  * List Recurring

@@ -6,7 +6,8 @@ in no result.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from calendar import monthrange
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any, Literal
 
@@ -38,14 +39,17 @@ __all__ = [
     "Dimension",
     "Key",
     "Measure",
+    "MonthTotal",
     "Row",
     "Summary",
     "TrendDimension",
     "TrendRow",
     "breakdown",
+    "daily_net_spend",
     "financing_cost",
     "gross_spend",
     "income",
+    "monthly_totals",
     "net_spend",
     "non_spend_activity",
     "refunds",
@@ -103,6 +107,15 @@ class TrendRow:
     key: Key
     label: str
     amount_minor: int
+
+
+@dataclass(frozen=True)
+class MonthTotal:
+    """The net spend and income of the month that starts on ``month``."""
+
+    month: date
+    net_spend_minor: int
+    income_minor: int
 
 
 async def summary(session: AsyncSession, filter: MetricFilter) -> Summary:
@@ -305,4 +318,56 @@ async def trend(
         TrendRow(each, row_key, row_label, amounts.get((each, row_key), 0))
         for each in _months(filter.date_from or min(seen), filter.date_to or max(seen))
         for row_key, row_label in keys.items()
+    ]
+
+
+async def daily_net_spend(
+    session: AsyncSession, filter: MetricFilter
+) -> dict[date, int]:
+    """Return the net spend of each day that has a row counted in it, oldest first."""
+    day = date_column(filter.date_basis)
+    statement: Select[*tuple[Any, ...]] = select().select_from(Transaction)
+    statement = (
+        _measured(statement, filter, "net")
+        .add_columns(day, -func.sum(Transaction.amount_minor))
+        .group_by(day)
+        .order_by(day)
+    )
+    return {row_day: int(total) for row_day, total in await session.execute(statement)}
+
+
+async def monthly_totals(
+    session: AsyncSession, filter: MetricFilter, *, as_of: date
+) -> list[MonthTotal]:
+    """Return net spend and income of 12 whole calendar months, oldest first.
+
+    The last is the month of the filter's ``date_to``, or of *as_of* without
+    one. The filter's dates limit nothing else, and a month without rows is
+    zero.
+    """
+    end = filter.date_to or as_of
+    last = end.replace(day=monthrange(end.year, end.month)[1])
+    year, month_index = divmod(end.year * 12 + end.month - 12, 12)
+    first = date(year, month_index + 1, 1)
+    whole = replace(filter, date_from=first, date_to=last)
+
+    statement, month, _ = _keyed(whole, "month")
+    amount = Transaction.amount_minor
+    kind = Transaction.transaction_type
+    statement = (
+        apply(statement, whole)
+        .where(Transaction.status.not_in(EXCLUDED_STATUSES))
+        .add_columns(
+            month,
+            func.coalesce(-func.sum(amount).filter(kind.in_(_MEASURE_TYPES["net"])), 0),
+            func.coalesce(func.sum(amount).filter(kind.in_(INCOME_TYPES)), 0),
+        )
+        .group_by(month)
+    )
+    totals = {
+        row_month: (int(spent), int(earned))
+        for row_month, spent, earned in await session.execute(statement)
+    }
+    return [
+        MonthTotal(each, *totals.get(each, (0, 0))) for each in _months(first, last)
     ]

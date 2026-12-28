@@ -1,5 +1,6 @@
 """The analytics endpoints against the golden dataset and seeded findings."""
 
+from calendar import monthrange
 from datetime import date
 
 import pytest
@@ -335,9 +336,178 @@ async def test_recurring_and_spikes_return_findings_with_ids(api, session):
     assert spike["transactionIds"] == [big.id]
 
 
+async def _get(api, path, **params):
+    response = await api.get(f"/v1/analytics/{path}", params=params)
+    assert response.status_code == 200
+    return response.json()
+
+
+def _points(series) -> list[tuple[str, int]]:
+    return [(point["date"], point["amountMinor"]) for point in series]
+
+
+def _ends(series) -> tuple[str, str]:
+    return series[0]["date"], series[-1]["date"]
+
+
+async def test_pace_adds_up_day_by_day(api, golden):
+    body = await _get(api, "pace", **{"from": "2026-02-01", "to": "2026-02-06"})
+
+    assert body["currency"] == "USD"
+    assert _points(body["current"]) == [
+        (f"2026-02-0{day}", amount)
+        for day, amount in enumerate([4000, 4000, 2500, 2500, 2500, 2500], start=1)
+    ]
+    assert len(body["previous"]) == 31
+    assert body["previous"][0]["date"] == "2026-01-01"
+    assert _points(body["previous"])[-1] == ("2026-01-31", 20500)
+
+
+async def test_the_last_point_of_the_pace_is_net_spend(api, golden):
+    for params in (PERIOD, FEBRUARY):
+        body = await _get(api, "pace", **params)
+        summary = await _get(api, "summary", **params)
+        assert body["current"][-1]["amountMinor"] == summary["current"]["netSpendMinor"]
+        if params == PERIOD:
+            assert (
+                body["previous"][-1]["amountMinor"]
+                == summary["previous"]["netSpendMinor"]
+            )
+            assert (len(body["current"]), len(body["previous"])) == (59, 61)
+
+
+async def test_pace_of_a_range_inside_a_month_has_equal_series(api, golden):
+    body = await _get(api, "pace", **{"from": "2026-02-10", "to": "2026-02-19"})
+
+    assert (len(body["current"]), len(body["previous"])) == (10, 10)
+    assert _ends(body["previous"]) == ("2026-01-31", "2026-02-09")
+
+
+@pytest.mark.parametrize(
+    ("params", "ends"),
+    [
+        ({}, ("2026-01-05", "2026-02-20")),
+        ({"from": "2026-01-01"}, ("2026-01-01", "2026-02-20")),
+        ({"to": "2026-02-28"}, ("2026-01-05", "2026-02-28")),
+    ],
+)
+async def test_pace_of_an_open_range_runs_between_the_rows(api, golden, params, ends):
+    body = await _get(api, "pace", **params)
+
+    assert _ends(body["current"]) == ends
+    assert body["previous"] is None
+
+    card = await _get(api, "pace", accountId=golden.accounts["card 1"])
+    assert card["current"][-1]["date"] == "2026-02-12"
+
+
+async def test_pace_and_monthly_leave_out_rows_in_review(api, session):
+    household = await make_household(session)
+    account = await make_account(session, household)
+    for day, amount, kind, status in (
+        (1, -100, "purchase", "review"),
+        (5, -1000, "purchase", "posted"),
+        (8, 5000, "income", "posted"),
+        (10, 7000, "income", "review"),
+        (20, -900, "purchase", "review"),
+    ):
+        await make_transaction(
+            session,
+            account,
+            txn_date=date(2026, 1, day),
+            amount_minor=amount,
+            transaction_type=kind,
+            status=status,
+        )
+    await session.commit()
+
+    pace = await _get(api, "pace")
+    monthly = await _get(api, "monthly", to="2026-01-31")
+
+    assert _points(pace["current"]) == [("2026-01-05", 1000)]
+    assert monthly["items"][-1] == {
+        "month": "2026-01-01",
+        "netSpendMinor": 1000,
+        "incomeMinor": 5000,
+    }
+
+
+async def test_pace_without_rows(api, session):
+    household = await make_household(session)
+    account = await make_account(session, household)
+    await session.commit()
+
+    opened = await _get(api, "pace", accountId=account.id)
+    closed = await _get(
+        api, "pace", accountId=account.id, **{"from": "2026-02-01", "to": "2026-02-03"}
+    )
+
+    assert (opened["current"], opened["previous"]) == ([], None)
+    assert [point["amountMinor"] for point in closed["current"]] == [0, 0, 0]
+    assert {point["amountMinor"] for point in closed["previous"]} == {0}
+
+
+async def _assert_months_match_summary(api, items, **params):
+    for row in items:
+        first = date.fromisoformat(row["month"])
+        last = first.replace(day=monthrange(first.year, first.month)[1])
+        summary = await _get(
+            api,
+            "summary",
+            **params,
+            **{"from": first.isoformat(), "to": last.isoformat()},
+        )
+        assert (row["netSpendMinor"], row["incomeMinor"]) == (
+            summary["current"]["netSpendMinor"],
+            summary["current"]["incomeMinor"],
+        ), row["month"]
+
+
+async def test_monthly_has_twelve_whole_months(api, golden):
+    body = await _get(api, "monthly", **{"from": "2026-02-10", "to": "2026-02-15"})
+
+    assert body["currency"] == "USD"
+    months = [row["month"] for row in body["items"]]
+    assert months == [f"2025-{month:02}-01" for month in range(3, 13)] + [
+        "2026-01-01",
+        "2026-02-01",
+    ]
+    assert all(
+        (row["netSpendMinor"], row["incomeMinor"]) == (0, 0)
+        for row in body["items"][:10]
+    )
+    await _assert_months_match_summary(api, body["items"])
+
+
+async def test_monthly_ends_with_the_current_month_when_the_range_is_open(api, golden):
+    body = await _get(api, "monthly")
+
+    assert body["items"][-1]["month"] == date.today().replace(day=1).isoformat()
+    assert len(body["items"]) == 12
+
+
+async def test_monthly_follows_the_date_basis_and_the_filter(api, golden):
+    params = {"dateBasis": "transaction", "accountId": golden.accounts["card 1"]}
+
+    body = await _get(api, "monthly", to="2026-02-28", **params)
+
+    assert any(row["netSpendMinor"] for row in body["items"])
+    await _assert_months_match_summary(api, body["items"], **params)
+
+
 @pytest.mark.parametrize(
     "path",
-    ["summary", "breakdown", "trend", "recurring", "spikes", "fees", "changes"],
+    [
+        "summary",
+        "breakdown",
+        "trend",
+        "recurring",
+        "spikes",
+        "fees",
+        "changes",
+        "pace",
+        "monthly",
+    ],
 )
 async def test_every_endpoint_takes_the_same_filter(api, golden, path):
     operation = (await api.get("/openapi.json")).json()["paths"][

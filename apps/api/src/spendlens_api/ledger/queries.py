@@ -20,6 +20,7 @@ from spendlens_api.analytics.metrics import (
     Summary,
     TrendDimension,
     breakdown,
+    daily_net_spend,
     summary,
 )
 from spendlens_api.db.models import (
@@ -55,6 +56,8 @@ __all__ = [
     "ImportJobRow",
     "LinkedTransfer",
     "MerchantRow",
+    "Pace",
+    "PacePoint",
     "PersonRow",
     "PreviousSummary",
     "ProvenanceRow",
@@ -74,6 +77,7 @@ __all__ = [
     "members",
     "merchant_names",
     "merchants",
+    "pace",
     "period_changes",
     "period_summaries",
     "previous_period",
@@ -597,6 +601,58 @@ async def period_summaries(
     return current, PreviousSummary(
         before.date_from, before.date_to, await summary(session, before)
     )
+
+
+@dataclass(frozen=True)
+class PacePoint:
+    """The net spend of a period up to the end of one of its days."""
+
+    date: date
+    amount_minor: int
+
+
+@dataclass(frozen=True)
+class Pace:
+    """A period's cumulative net spend by day, and the previous period's.
+
+    ``previous`` is ``None`` when there is no previous period.
+    """
+
+    current: list[PacePoint]
+    previous: list[PacePoint] | None
+
+
+def _cumulative(spent: dict[date, int], first: date, last: date) -> list[PacePoint]:
+    points: list[PacePoint] = []
+    total = 0
+    for offset in range((last - first).days + 1):
+        day = first + timedelta(days=offset)
+        total += spent.get(day, 0)
+        points.append(PacePoint(day, total))
+    return points
+
+
+async def pace(session: AsyncSession, filter: MetricFilter) -> Pace:
+    """Return cumulative net spend by day of *filter*'s period and the previous one.
+
+    An open end is the first or the last day with a row that counts in net
+    spend; without such a row ``current`` is empty. The previous series of a
+    period that starts on the first of a month and ends in that month runs to
+    the end of its own month.
+    """
+    spent = await daily_net_spend(session, filter)
+    first = filter.date_from or min(spent, default=None)
+    last = filter.date_to or max(spent, default=None)
+    current = [] if first is None or last is None else _cumulative(spent, first, last)
+    before = previous_period(filter)
+    if before is None or before.date_from is None or before.date_to is None:
+        return Pace(current, None)
+    start, end = before.date_from, before.date_to
+    # A previous period exists, so `first` and `last` are the stated ends.
+    if first and last and first.day == 1 and last <= _month_end(first):
+        end = _month_end(start)
+    earlier = await daily_net_spend(session, replace(before, date_to=end))
+    return Pace(current, _cumulative(earlier, start, end))
 
 
 @dataclass(frozen=True)
