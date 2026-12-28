@@ -16,3 +16,14 @@ export function formatDate(iso: string): string {
   // A date without a time parses as UTC midnight, and is formatted in UTC.
   return FORMAT.format(new Date(iso));
 }
+
+const MONTH = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+/** Formats the month of an ISO calendar date, such as `Feb 2026`. */
+export function formatMonth(iso: string): string {
+  return MONTH.format(new Date(iso));
+}

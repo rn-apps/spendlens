@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { booleanAttribute, Component, input } from '@angular/core';
 
 /** One headline figure. The caller formats the value. */
 @Component({
@@ -10,7 +10,12 @@ import { Component, input } from '@angular/core';
       {{ value() }}
     </p>
     @if (hint(); as text) {
-      <p class="text-sm text-subtle">{{ text }}</p>
+      <p
+        class="text-sm"
+        [class.text-subtle]="!alert()"
+        [class.text-danger]="alert()">
+        {{ text }}
+      </p>
     }
   `,
 })
@@ -18,4 +23,6 @@ export class KpiCard {
   readonly label = input.required<string>();
   readonly value = input.required<string>();
   readonly hint = input<string>();
+  /** Draws the hint as a warning, such as for spend that rose. */
+  readonly alert = input(false, { transform: booleanAttribute });
 }

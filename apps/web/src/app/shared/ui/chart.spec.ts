@@ -141,7 +141,7 @@ describe('Chart', () => {
       'Spending by month',
     );
     const table = el.querySelector('table') as HTMLTableElement;
-    expect(table.classList).toContain('sr-only');
+    expect(table.parentElement?.classList).toContain('sr-only');
     expect(table.querySelector('caption')?.textContent).toContain(
       'Spending by month',
     );

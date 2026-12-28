@@ -39,31 +39,34 @@ export interface ChartDatum {
       [attr.aria-label]="label()"
       [options]="options()"
       (chartClick)="clicked($event)"></div>
-    <table class="sr-only">
-      <caption>
-        {{
-          label()
-        }}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Category</th>
-          @for (item of series(); track item.key) {
-            <th scope="col">{{ item.label }}</th>
-          }
-        </tr>
-      </thead>
-      <tbody>
-        @for (category of categories(); track category.key; let i = $index) {
+    <!-- A table ignores the width of sr-only and would widen the page. -->
+    <div class="sr-only">
+      <table>
+        <caption>
+          {{
+            label()
+          }}
+        </caption>
+        <thead>
           <tr>
-            <th scope="row">{{ category.label }}</th>
+            <th scope="col">Category</th>
             @for (item of series(); track item.key) {
-              <td>{{ format()(item.values[i]) }}</td>
+              <th scope="col">{{ item.label }}</th>
             }
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (category of categories(); track category.key; let i = $index) {
+            <tr>
+              <th scope="row">{{ category.label }}</th>
+              @for (item of series(); track item.key) {
+                <td>{{ format()(item.values[i]) }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   `,
 })
 export class Chart {
@@ -92,7 +95,13 @@ export class Chart {
     return {
       color: colors.series,
       grid: { left: 8, right: 8, top: 40, bottom: 8, containLabel: true },
-      legend: { show: this.series().length > 1, textStyle: text },
+      legend: {
+        show: this.series().length > 1,
+        // Many series page through one row instead of covering the plot.
+        type: 'scroll',
+        top: 0,
+        textStyle: text,
+      },
       tooltip: {
         backgroundColor: colors.surface,
         borderColor: colors.line,
@@ -109,7 +118,10 @@ export class Chart {
         type: 'value',
         // Ticks stay whole minor units.
         minInterval: 1,
-        axisLabel: { ...text, formatter: (value: number) => format(value) },
+        axisLabel: {
+          ...text,
+          formatter: (value: number) => format(value).replace(/\.00$/, ''),
+        },
         splitLine: axisLine,
       },
       series: this.series().map((series) => ({

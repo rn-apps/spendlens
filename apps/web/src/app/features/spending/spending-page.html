@@ -1,0 +1,135 @@
+<app-page-header heading="Spending" />
+<app-filter-bar
+  class="mb-2"
+  [accounts]="reference.accounts()"
+  [people]="reference.people()" />
+<div class="mb-4 flex flex-wrap gap-2">
+  <rnf-segmented-control
+    label="Group by"
+    [options]="dimensions"
+    [value]="dimension()"
+    (valueChange)="showDimension($event)" />
+  <rnf-segmented-control
+    label="Amounts"
+    [options]="measures"
+    [value]="chosenMeasure()"
+    (valueChange)="showMeasure($event)" />
+</div>
+
+@if (parent() !== null) {
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <h2 class="text-lg font-semibold">Subcategories of {{ parentName() }}</h2>
+    <button type="button" class="underline" (click)="show({ within: null })">
+      All categories
+    </button>
+  </div>
+}
+
+<app-load-state
+  [loading]="data.isLoading()"
+  [problem]="problem()"
+  [empty]="empty()"
+  emptyHeading="No spending in this period"
+  emptyText="Import a statement, or choose a longer period."
+  (retry)="data.reload()">
+  @if (view(); as view) {
+    <app-chart
+      type="stacked-bar"
+      label="Spend by month"
+      [categories]="view.months"
+      [series]="view.series"
+      [format]="format()"
+      (datumClick)="open($event)" />
+
+    <details data-testid="months">
+      <summary>Open a month</summary>
+      <div
+        class="overflow-x-auto"
+        tabindex="0"
+        role="group"
+        aria-label="By month">
+        <table class="text-sm">
+          <thead>
+            <tr>
+              <th scope="col" class="pr-3 text-left">Month</th>
+              @for (item of view.series; track item.key) {
+                <th scope="col" class="px-2 text-right">{{ item.label }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (month of view.cells; track month.key) {
+              <tr>
+                <th
+                  scope="row"
+                  class="whitespace-nowrap py-1 pr-3 text-left font-normal">
+                  {{ month.label }}
+                </th>
+                @for (cell of month.values; track cell.key) {
+                  <td class="px-2 text-right tabular-nums">
+                    @if (cell.query) {
+                      <a
+                        class="underline"
+                        routerLink="/transactions"
+                        [queryParams]="cell.query">
+                        {{ cell.amount }}
+                      </a>
+                    } @else {
+                      {{ cell.amount }}
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <table class="mt-6 w-full" data-testid="ranked">
+      <caption class="sr-only">
+        Spend, largest first
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="text-left">Name</th>
+          <th scope="col" class="text-right">Amount</th>
+          <th scope="col" class="pl-3 text-right">Share</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        @for (row of view.rows; track row.id) {
+          <tr>
+            <th scope="row" class="break-words py-2 text-left font-normal">
+              @if (row.opens) {
+                <button
+                  type="button"
+                  class="text-left underline"
+                  title="Show subcategories"
+                  (click)="show({ within: row.key })">
+                  {{ row.label }}
+                </button>
+              } @else {
+                {{ row.label }}
+              }
+            </th>
+            <td class="text-right tabular-nums">
+              @if (row.query) {
+                <a
+                  class="underline"
+                  routerLink="/transactions"
+                  [queryParams]="row.query"
+                  [attr.aria-label]="row.amount + ', ' + row.label">
+                  {{ row.amount }}
+                </a>
+              } @else {
+                {{ row.amount }}
+              }
+            </td>
+            <td class="pl-3 text-right tabular-nums">{{ row.share }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</app-load-state>
