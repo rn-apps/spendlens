@@ -7,12 +7,18 @@ from decimal import Decimal, InvalidOperation
 from importlib.metadata import version as package_version
 from typing import Annotated
 
-from rn_forge.cli import CliApp, CliGroup, Option, UsageError
+from rn_forge.cli import Argument, CliApp, CliGroup, Option, UsageError
 from rn_forge.commons.runtime.console import console
 from rn_forge.sqlalchemy.migrate import run_migrations
 
 from spendlens_api.config import load_settings
 from spendlens_api.db.session import current_household, session_scope
+from spendlens_api.ingest.storage import (
+    FileStore,
+    StorageError,
+    delete_source_file,
+    init_key,
+)
 from spendlens_api.ledger.household import (
     AccountSummary,
     add_account,
@@ -34,6 +40,10 @@ account = CliGroup(help="Manage accounts.")
 app.add_typer(account, name="account")
 taxonomy = CliGroup(help="Manage the category taxonomy.")
 app.add_typer(taxonomy, name="taxonomy")
+key = CliGroup(help="Manage the file encryption key.")
+app.add_typer(key, name="key")
+file = CliGroup(help="Manage stored source files.")
+app.add_typer(file, name="file")
 
 
 @db.command("upgrade")
@@ -150,6 +160,34 @@ def taxonomy_load() -> None:
         async with session_scope(load_settings()) as session:
             household_id = (await current_household(session)).id
             await load_taxonomy(session, household_id)
+
+    asyncio.run(run())
+
+
+@key.command("init")
+def key_init() -> None:
+    """Create the key that encrypts stored files."""
+    try:
+        init_key(load_settings().key_file)
+    except FileExistsError:
+        raise StorageError("key file exists") from None
+
+
+@file.command("delete")
+def file_delete(
+    sha256: Annotated[str, Argument(help="The file's SHA-256.")],
+    yes: Annotated[bool, Option("--yes", help="Confirm the delete.")] = False,
+) -> None:
+    """Delete a stored source file. Its ledger rows stay."""
+    if not yes:
+        raise UsageError("pass --yes to delete the file")
+
+    async def run() -> None:
+        settings = load_settings()
+        store = FileStore(settings.storage_dir, settings.key_file)
+        async with session_scope(settings) as session:
+            household_id = (await current_household(session)).id
+            await delete_source_file(session, store, household_id, sha256)
 
     asyncio.run(run())
 
