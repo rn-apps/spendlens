@@ -116,6 +116,21 @@ def test_creep_window_without_enough_history_is_skipped():
     assert [o.key for o in creep(rows, {1: "G"}, as_of=AS_OF)] == ["category:1:3m"]
 
 
+def test_creep_needs_spending_in_more_than_half_the_months():
+    # A yearly bill first paid in the recent year is not a trend.
+    bill = [*monthly_rows([0] * 12, year=2025), row(50, date(2026, 7, 5), -1500000)]
+    assert creep(bill, {1: "Property tax"}, as_of=AS_OF) == []
+
+    def spent_in(months):
+        return monthly_rows([0] * 12, year=2025) + [
+            row(100 + month, date(2026, month, 10), -20000) for month in months
+        ]
+
+    assert creep(spent_in(range(1, 7)), {1: "G"}, as_of=AS_OF) == []
+    (found,) = creep(spent_in(range(1, 8)), {1: "G"}, as_of=AS_OF)
+    assert found.key == "category:1:12m"
+
+
 def test_creep_effect_is_annualised_monthly_increase():
     rows = monthly_rows([10000] * 3 + [20000] * 3)
     (found,) = creep(rows, {1: "G"}, as_of=AS_OF)

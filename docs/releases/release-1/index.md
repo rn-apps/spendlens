@@ -2,7 +2,7 @@
 
 |  |  |
 | -- | -- |
-| **Status** | planned |
+| **Status** | in progress |
 
 The first milestone, M0: every account's statements ingested from the command
 line into Postgres, reconciled, with transfers paired and a first spending and
@@ -85,19 +85,20 @@ None.
 
 ## Progress
 
-F1.1 is closed: settings, the `spendlens` CLI and the database dependencies.
-F1.6 is closed: the database driver now comes from the `postgres` extra, and
-`CliApp` answers `spendlens --version`. Next are F1.2 to F1.4. The household
-inputs and redacted fixtures (F1.5) need the owner's facts, and the issuer
-adapters wait on them.
+Every feature in scope is closed except F1.5: the command line, the API and the
+web app import Chase card and checking files, reconcile and classify them, and
+show spending, recurring charges and savings. F1.5, the household inputs and
+redacted fixtures, needs the owner's facts.
+
+Not met yet: only Chase has parsers, so exit criterion 2 holds for one issuer.
+The release stays open until the owner has tried the app and accepted the
+decisions made during the build.
 
 ## Commits
 
 ```bash
-git log --oneline -E --grep='[SF][1-4]\.[0-9]'
+git log --oneline -E --grep='[SF][1-8]\.[0-9]'
 ```
-
-No commits name a scope ID yet.
 
 ## Exit criteria
 
