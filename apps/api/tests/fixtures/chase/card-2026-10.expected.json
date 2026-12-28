@@ -1,0 +1,25 @@
+{
+  "csv": {
+    "row_count": 9,
+    "debit_sum_minor": 35035,
+    "credit_sum_minor": 102045
+  },
+  "pdf": {
+    "row_count": 9,
+    "debit_sum_minor": 35035,
+    "credit_sum_minor": 102045
+  },
+  "summary": {
+    "account_last4": "1234",
+    "period_start": "2026-09-17",
+    "period_end": "2026-10-16",
+    "opening_balance": 100000,
+    "payments_credits": 102045,
+    "purchases": 25412,
+    "cash_advances": 0,
+    "balance_transfers": 0,
+    "fees": 9500,
+    "interest": 123,
+    "closing_balance": 32990
+  }
+}

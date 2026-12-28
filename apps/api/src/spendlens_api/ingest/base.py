@@ -51,7 +51,11 @@ class RawRow:
 
 @dataclass(frozen=True)
 class StatementSummary:
-    """A statement's summary box, with money in integer minor units."""
+    """A statement's summary box, with money in integer minor units.
+
+    `fields` uses issuer-neutral names, such as `opening_balance`,
+    `closing_balance` and `balance_transfers`.
+    """
 
     account_last4: str
     period_start: date

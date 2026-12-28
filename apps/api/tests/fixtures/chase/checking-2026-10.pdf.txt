@@ -1,0 +1,55 @@
+CHASE TOTAL CHECKING
+September 24, 2026 through October 23, 2026
+Account Number: 000000001234
+*start*summary
+CHECKING SUMMARY
+AMOUNT
+Beginning Balance $1,000.00
+Deposits and Additions 505.00
+Checks Paid -20.00
+ATM & Debit Card Withdrawals -90.00
+Electronic Withdrawals - 140.00
+Fees -12.00
+Ending Balance $1,243.00
+*end*summary
+*start*deposits and additions
+DEPOSITS AND ADDITIONS
+DATE DESCRIPTION AMOUNT
+09/25 ACME WIDGETS PAYROLL PPD ID: 1234 $500.00
+09/30 Card Purchase Return 09/30 PAPER STORE Card 1234 4.99
+10/23 Interest Payment 0.01
+Total Deposits and Additions $505.00
+*end*deposits and additions
+*start*checks paid section3
+CHECKS PAID
+CHECK NO. DESCRIPTION DATE PAID AMOUNT
+1234 ^ 09/28 $20.00
+Total Checks Paid $20.00
+*end*checks paid section3
+*start*atm debit withdrawal
+ATM & DEBIT CARD WITHDRAWALS
+DATE DESCRIPTION AMOUNT
+09/29 Card Purchase 09/28 CORNER MARKET SPRINGFIELD CA Card 1234 $30.00
+10/02 ATM Withdrawal 10/02 100 MAIN ST Card 1234 60.00
+Total ATM & Debit Card Withdrawals $90.00
+*end*atm debit withdrawal
+*start*electronic withdrawal
+ELECTRONIC WITHDRAWALS
+DATE DESCRIPTION AMOUNT
+10/05 Chase Credit Crd Autopay PPD ID: 4760 $100.00
+*end*electronic withdrawal
+September 24, 2026 through October 23, 2026
+Account Number: 000000001234
+*start*electronic withdrawal
+ELECTRONIC WITHDRAWALS (continued)
+DATE DESCRIPTION AMOUNT
+10/07 Zelle Payment To Person A 40.00
+Jpm99ab12
+Total Electronic Withdrawals $140.00
+*end*electronic withdrawal
+*start*fees section
+FEES
+DATE DESCRIPTION AMOUNT
+10/23 Monthly Service Fee $12.00
+Total Fees $12.00
+*end*fees section

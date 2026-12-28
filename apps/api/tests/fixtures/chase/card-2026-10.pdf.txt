@@ -1,0 +1,39 @@
+CARDMEMBER SERVICES
+Account Number: XXXX XXXX XXXX 1234
+ACCOUNT SUMMARY New Balance
+Previous Balance $1,000.00 Points available 1,200
+Payment, Credits -$1,020.45
+Purchases +$254.12 Minimum Payment Due
+Cash Advances $0.00
+B`alance Transfers $0.00
+Fees Charged +$95.00
+Interest Charged +$1.23
+New Balance $329.90
+Opening/Closing Date 09/17/26 - 10/16/26
+ACCOUNT ACTIVITY
+Date of
+Transaction Merchant Name or Transaction Description $ Amount
+PAYMENTS AND OTHER CREDITS
+10/01 PAPER LANTERN SHOES -20.00
+10/03 CASHBACK REDEMPTION CREDIT -.45
+10/05 Payment Thank You-Mobile -1,000.00
+PURCHASE
+09/18 MAPLE COFFEE HOUSE 12.34
+09/20 GREEN BASKET GROCERS 87.66
+09/25 SKYWAY AIR TICKET 100.00
+101026 1 J SFO JFK
+09/28 HOTEL LUMIERE PARIS 54.12
+09/29 EURO
+48.00 X 1.127500000 (EXCHG RATE)
+FEES CHARGED
+10/10 ANNUAL MEMBERSHIP FEE 95.00
+TOTAL FEES FOR THIS PERIOD $95.00
+INTEREST CHARGED
+10/16 PURCHASE INTEREST CHARGE 1.23
+TOTAL INTEREST FOR THIS PERIOD $1.23
+2026 Totals Year-to-Date
+Total fees charged in 2026 $95.00
+Total interest charged in 2026 $1.23
+INTEREST CHARGES
+Balance Type Annual Percentage Rate (APR)
+Purchases 19.99% $0.00 $1.23
