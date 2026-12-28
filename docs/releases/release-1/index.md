@@ -55,8 +55,8 @@ starting the review workflow.
 | [F7.8 — The web app uses the generated client](../../specs/epics/E7-frontend-foundation/F7.8-generated-client-in-the-app.md) | E7 | Closed |
 | [F8.1 — Overview](../../specs/epics/E8-dashboards/F8.1-overview.md) | E8 | Closed |
 | [F8.2 — Trends and categories](../../specs/epics/E8-dashboards/F8.2-trends-and-categories.md) | E8 | Closed |
-| [F8.3 — Recurring and savings](../../specs/epics/E8-dashboards/F8.3-merchants-and-recurring.md) | E8 | New |
-| [F8.4 — Reconciliation view](../../specs/epics/E8-dashboards/F8.4-reconciliation-view.md) | E8 | New |
+| [F8.3 — Recurring and savings](../../specs/epics/E8-dashboards/F8.3-merchants-and-recurring.md) | E8 | Closed |
+| [F8.4 — Reconciliation view](../../specs/epics/E8-dashboards/F8.4-reconciliation-view.md) | E8 | Closed |
 | [F8.5 — Transaction explorer](../../specs/epics/E8-dashboards/F8.5-transaction-explorer.md) | E8 | Active |
 | [F8.7 — Import screen](../../specs/epics/E8-dashboards/F8.7-import-screen.md) | E8 | New |
 

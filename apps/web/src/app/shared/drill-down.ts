@@ -42,6 +42,18 @@ export function transactionsQuery(
   };
 }
 
+/** The query of the counted rows with `ids`, whatever the global filter. */
+export function idsQuery(filter: FilterState, ids: number[]): Params {
+  return transactionsQuery(filter, {
+    ids,
+    period: 'all',
+    accountId: [],
+    personId: [],
+    categoryId: [],
+    merchantId: [],
+  });
+}
+
 /**
  * The filter for one key of a breakdown, or `null` when the API cannot filter
  * to it, as for rows with no merchant.

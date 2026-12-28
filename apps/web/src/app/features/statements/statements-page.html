@@ -1,0 +1,175 @@
+<app-page-header
+  heading="Statements"
+  description="What has been imported, and whether it adds up." />
+
+<app-load-state
+  [loading]="data.isLoading()"
+  [problem]="problem()"
+  [empty]="empty()"
+  emptyHeading="No statements yet"
+  emptyText="Import a statement to see what it covers."
+  (retry)="data.reload()">
+  @if (grid(); as grid) {
+    <h2 class="mb-1 text-lg font-semibold">Coverage</h2>
+    <p class="mb-2 text-sm text-muted">
+      By the month a statement ends in. ● OK, ◆ Accepted, ▲ Check, ◐ Waiting, ○
+      Gap (no statement), – none expected.
+    </p>
+    <div
+      class="relative overflow-x-auto"
+      tabindex="0"
+      role="group"
+      aria-label="Coverage by month">
+      <table class="text-sm" data-testid="coverage">
+        <thead>
+          <tr>
+            <th scope="col" class="pr-3 text-left">Account</th>
+            <th scope="col" class="pr-3 text-left">Year</th>
+            @for (name of monthNames; track name) {
+              <th scope="col" class="px-1 text-center">{{ name }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of grid.rows; track row.key) {
+            <tr>
+              <th
+                scope="row"
+                class="whitespace-nowrap py-1 pr-3 text-left font-normal">
+                {{ row.account }}
+              </th>
+              <th scope="row" class="pr-3 text-left font-normal">
+                {{ row.year }}
+              </th>
+              @for (cell of row.cells; track cell.month) {
+                <td class="whitespace-nowrap p-1 text-center">
+                  @if (cell.link; as link) {
+                    <a
+                      class="block rounded border border-border px-1 underline"
+                      routerLink="/transactions"
+                      [class.text-danger]="link.danger"
+                      [queryParams]="link.query"
+                      [attr.aria-label]="link.label">
+                      {{ cell.text }}
+                    </a>
+                  } @else if (cell.gap) {
+                    <span
+                      class="block rounded border border-dashed border-border px-1">
+                      {{ cell.text }}
+                    </span>
+                  } @else {
+                    <span class="text-muted">{{ cell.text }}</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (grid.without.length) {
+      <p class="mt-2 text-sm">
+        No statements yet for {{ grid.without.join(', ') }}.
+      </p>
+    }
+  }
+
+  <h2 class="mb-2 mt-6 text-lg font-semibold">All statements</h2>
+  <div class="mb-3 flex flex-wrap gap-3">
+    <label class="flex items-center gap-2">
+      Account
+      <select
+        name="account"
+        class="rounded border border-border bg-surface-1 p-1"
+        (change)="chooseAccount($event)">
+        <option value="">All</option>
+        @for (item of accounts(); track item[0]) {
+          <option [value]="item[0]">{{ item[1] }}</option>
+        }
+      </select>
+    </label>
+    <label class="flex items-center gap-2">
+      State
+      <select
+        name="state"
+        class="rounded border border-border bg-surface-1 p-1"
+        (change)="chooseState($event)">
+        <option value="">All</option>
+        @for (item of states; track item.value) {
+          <option [value]="item.value">{{ item.label }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div
+    class="relative overflow-x-auto"
+    tabindex="0"
+    role="group"
+    aria-label="All statements">
+    <table class="w-full text-sm" data-testid="list">
+      <thead>
+        <tr>
+          <th scope="col" class="pr-3 text-left">Account</th>
+          <th scope="col" class="pr-3 text-left">Period</th>
+          <th scope="col" class="pr-3 text-left">State</th>
+          <th scope="col" class="pr-3 text-right">Opening</th>
+          <th scope="col" class="pr-3 text-right">Closing</th>
+          <th scope="col" class="text-left">Rows</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        @for (row of shown(); track row.id) {
+          <tr class="align-top">
+            <th
+              scope="row"
+              class="whitespace-nowrap py-2 pr-3 text-left font-normal">
+              {{ row.account }}
+            </th>
+            <td class="whitespace-nowrap py-2 pr-3">{{ row.period }}</td>
+            <td class="py-2 pr-3">
+              <rnf-status-badge [tone]="row.tone" [label]="row.label" />
+              @if (row.exceptions.length) {
+                <details class="mt-1">
+                  <summary>Exceptions: {{ row.exceptions.length }}</summary>
+                  <ul>
+                    @for (item of row.exceptions; track item.id) {
+                      <li class="mt-1">
+                        {{ item.term }}: statement {{ item.expected }}, imported
+                        {{ item.actual }} ({{ item.status }})
+                        @if (item.note) {
+                          <span class="block text-muted">{{ item.note }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
+            </td>
+            <td class="py-2 pr-3 text-right tabular-nums">{{ row.opening }}</td>
+            <td class="py-2 pr-3 text-right tabular-nums">{{ row.closing }}</td>
+            <td class="py-2">
+              <a
+                class="underline"
+                routerLink="/transactions"
+                [queryParams]="row.query"
+                [attr.aria-label]="
+                  'Transactions, ' + row.account + ', ' + row.period
+                ">
+                Transactions
+              </a>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (shown().length < rows().length) {
+    <button rnfButton type="button" class="mt-3" (click)="all.set(true)">
+      Show all {{ rows().length }}
+    </button>
+  }
+  @if (!rows().length) {
+    <p class="mt-2">No statement matches. Choose another account or state.</p>
+  }
+</app-load-state>

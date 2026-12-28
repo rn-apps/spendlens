@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptTransactionData, AcceptTransactionErrors, AcceptTransactionResponses, CreateImportData, CreateImportErrors, CreateImportResponses, CreateRuleData, CreateRuleErrors, CreateRuleResponses, DeleteRuleData, DeleteRuleErrors, DeleteRuleResponses, DiscardTransactionData, DiscardTransactionErrors, DiscardTransactionResponses, ExportTransactionsData, ExportTransactionsErrors, ExportTransactionsResponses, GetBreakdownData, GetBreakdownErrors, GetBreakdownResponses, GetFeesData, GetFeesErrors, GetFeesResponses, GetReviewData, GetReviewErrors, GetReviewResponses, GetStatementCoverageData, GetStatementCoverageErrors, GetStatementCoverageResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, GetTrendData, GetTrendErrors, GetTrendResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListImportsData, ListImportsErrors, ListImportsResponses, ListMerchantsData, ListMerchantsErrors, ListMerchantsResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListRecurringData, ListRecurringErrors, ListRecurringResponses, ListRulesData, ListRulesErrors, ListRulesResponses, ListSpikesData, ListSpikesErrors, ListSpikesResponses, ListStatementsData, ListStatementsErrors, ListStatementsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LivezListData, LivezListErrors, LivezListResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, ResolveExceptionData, ResolveExceptionErrors, ResolveExceptionResponses, UpdateRuleData, UpdateRuleErrors, UpdateRuleResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
+import type { AcceptTransactionData, AcceptTransactionErrors, AcceptTransactionResponses, CreateImportData, CreateImportErrors, CreateImportResponses, CreateRuleData, CreateRuleErrors, CreateRuleResponses, DeleteRuleData, DeleteRuleErrors, DeleteRuleResponses, DiscardTransactionData, DiscardTransactionErrors, DiscardTransactionResponses, ExportTransactionsData, ExportTransactionsErrors, ExportTransactionsResponses, GetBreakdownData, GetBreakdownErrors, GetBreakdownResponses, GetFeesData, GetFeesErrors, GetFeesResponses, GetReviewData, GetReviewErrors, GetReviewResponses, GetStatementCoverageData, GetStatementCoverageErrors, GetStatementCoverageResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, GetTrendData, GetTrendErrors, GetTrendResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListImportsData, ListImportsErrors, ListImportsResponses, ListMerchantsData, ListMerchantsErrors, ListMerchantsResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListRecurringData, ListRecurringErrors, ListRecurringResponses, ListRulesData, ListRulesErrors, ListRulesResponses, ListSavingsData, ListSavingsErrors, ListSavingsResponses, ListSpikesData, ListSpikesErrors, ListSpikesResponses, ListStatementsData, ListStatementsErrors, ListStatementsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LivezListData, LivezListErrors, LivezListResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshSavingsData, RefreshSavingsErrors, RefreshSavingsResponses, ResolveExceptionData, ResolveExceptionErrors, ResolveExceptionResponses, UpdateRuleData, UpdateRuleErrors, UpdateRuleResponses, UpdateSavingData, UpdateSavingErrors, UpdateSavingResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -183,6 +183,34 @@ export const deleteRule = <ThrowOnError extends boolean = false>(options: Option
  */
 export const updateRule = <ThrowOnError extends boolean = false>(options: Options<UpdateRuleData, ThrowOnError>): RequestResult<UpdateRuleResponses, UpdateRuleErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRuleResponses, UpdateRuleErrors, ThrowOnError>({
     url: '/v1/rules/{rule_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Savings
+ *
+ * List the stored opportunities.
+ */
+export const listSavings = <ThrowOnError extends boolean = false>(options?: Options<ListSavingsData, ThrowOnError>): RequestResult<ListSavingsResponses, ListSavingsErrors, ThrowOnError> => (options?.client ?? client).get<ListSavingsResponses, ListSavingsErrors, ThrowOnError>({ url: '/v1/savings', ...options });
+
+/**
+ * Refresh Savings
+ *
+ * Detect again over the last twelve months, with no targets.
+ */
+export const refreshSavings = <ThrowOnError extends boolean = false>(options?: Options<RefreshSavingsData, ThrowOnError>): RequestResult<RefreshSavingsResponses, RefreshSavingsErrors, ThrowOnError> => (options?.client ?? client).post<RefreshSavingsResponses, RefreshSavingsErrors, ThrowOnError>({ url: '/v1/savings/refresh', ...options });
+
+/**
+ * Update Saving
+ *
+ * Move an opportunity to another status.
+ */
+export const updateSaving = <ThrowOnError extends boolean = false>(options: Options<UpdateSavingData, ThrowOnError>): RequestResult<UpdateSavingResponses, UpdateSavingErrors, ThrowOnError> => (options.client ?? client).patch<UpdateSavingResponses, UpdateSavingErrors, ThrowOnError>({
+    url: '/v1/savings/{opportunity_id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -1,0 +1,89 @@
+<app-page-header
+  heading="Savings"
+  description="Ways to spend less, largest first.">
+  <button rnfButton type="button" [attr.aria-busy]="busy()" (click)="check()">
+    Check again
+  </button>
+</app-page-header>
+
+@if (failure(); as message) {
+  <p class="mb-4 text-danger" role="alert">{{ message }}</p>
+}
+
+<app-load-state
+  [loading]="data.isLoading()"
+  [problem]="problem()"
+  [empty]="empty()"
+  emptyHeading="No savings found yet"
+  emptyText="Import a statement, then choose Check again."
+  (retry)="data.reload()">
+  @if (view(); as view) {
+    <app-kpi-card
+      class="mb-4"
+      label="Counted total per year"
+      [value]="view.total"
+      hint="An estimate. Each transaction is counted once." />
+
+    <label class="mb-4 flex items-center gap-2">
+      <input
+        type="checkbox"
+        role="switch"
+        [checked]="showRejected()"
+        (change)="showRejected.set(!showRejected())" />
+      Show rejected
+    </label>
+
+    <ul class="grid gap-4 md:grid-cols-2">
+      @for (card of view.cards; track card.id) {
+        <li
+          class="rounded-lg border border-border bg-surface-1 p-4"
+          data-testid="opportunity">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="min-w-0 break-words font-semibold">{{ card.title }}</h2>
+            @if (card.status; as status) {
+              <rnf-status-badge [label]="status" />
+            }
+          </div>
+          <p class="text-xl font-semibold tabular-nums">
+            <a
+              class="underline"
+              routerLink="/transactions"
+              [queryParams]="card.query"
+              [attr.aria-label]="card.effect + ', ' + card.title">
+              {{ card.effect }}
+            </a>
+          </p>
+          <p>{{ card.assumptions }}</p>
+          <p class="text-sm text-muted">{{ card.uncertainty }}</p>
+          @if (card.overlaps) {
+            <p class="text-sm text-muted">
+              Not in the total: it overlaps a larger one.
+            </p>
+          }
+          <p>
+            <a
+              class="underline"
+              routerLink="/transactions"
+              [queryParams]="card.query"
+              [attr.aria-label]="card.evidence + ', ' + card.title">
+              {{ card.evidence }}
+            </a>
+          </p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            @for (option of card.moves; track option.to) {
+              <button
+                rnfButton
+                type="button"
+                (click)="move(card.id, option.to)">
+                {{ option.label }}
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+    @if (!view.cards.length) {
+      <p>Everything here was rejected. Turn on Show rejected to see it.</p>
+    }
+  }
+</app-load-state>

@@ -1,0 +1,79 @@
+<app-page-header
+  heading="Recurring"
+  description="Charges that repeat, from all your statements." />
+
+<app-load-state
+  [loading]="data.isLoading()"
+  [problem]="problem()"
+  [empty]="empty()"
+  emptyHeading="No recurring charges yet"
+  emptyText="Import a statement. A charge shows up here once it has repeated."
+  (retry)="data.reload()">
+  @for (group of groups(); track group.heading) {
+    <section class="mb-6">
+      <h2 class="mb-2 text-lg font-semibold">{{ group.heading }}</h2>
+      <ul class="divide-y divide-border">
+        @for (row of group.rows; track row.id) {
+          <li class="py-3" data-testid="series">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="min-w-0 break-words font-semibold">
+                <a
+                  class="underline"
+                  routerLink="/transactions"
+                  [queryParams]="row.query">
+                  {{ row.name }}
+                </a>
+              </h3>
+              @if (row.rise; as rise) {
+                <a routerLink="/transactions" [queryParams]="rise.query">
+                  <rnf-status-badge tone="warning" [label]="rise.label" />
+                </a>
+              }
+              @if (row.ended) {
+                <rnf-status-badge label="Possibly ended" />
+              }
+            </div>
+            <dl class="mt-1 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+              <div>
+                <dt class="text-muted">How often</dt>
+                <dd>{{ row.cadence }}</dd>
+              </div>
+              <div>
+                <dt class="text-muted">Typical amount</dt>
+                <dd class="tabular-nums">
+                  <a
+                    class="underline"
+                    routerLink="/transactions"
+                    [queryParams]="row.query"
+                    [attr.aria-label]="
+                      'Typical amount ' + row.typical + ', ' + row.name
+                    ">
+                    {{ row.typical }}
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt class="text-muted">Per year</dt>
+                <dd class="tabular-nums">
+                  <a
+                    class="underline"
+                    routerLink="/transactions"
+                    [queryParams]="row.query"
+                    [attr.aria-label]="
+                      'Per year ' + row.annual + ', ' + row.name
+                    ">
+                    {{ row.annual }}
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt class="text-muted">Last billed</dt>
+                <dd>{{ row.lastBilled }}</dd>
+              </div>
+            </dl>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</app-load-state>

@@ -10,6 +10,7 @@ from rn_forge.web import (
     default_registry,
 )
 
+from spendlens_api.analytics.savings import InvalidTransition, OpportunityNotFound
 from spendlens_api.db.session import HouseholdUnavailable
 from spendlens_api.ingest.pipeline import ImportRefused
 from spendlens_api.ledger.corrections import (
@@ -40,4 +41,6 @@ def problem_registry() -> ProblemRegistry:
         .register(NotInReview, CONFLICT)
         .register(ExceptionNotOpen, CONFLICT)
         .register(InvalidCorrection, VALIDATION_ERROR)
+        .register(OpportunityNotFound, NOT_FOUND)
+        .register(InvalidTransition, CONFLICT)
     )

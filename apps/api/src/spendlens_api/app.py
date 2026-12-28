@@ -20,6 +20,7 @@ from spendlens_api.http import (
     imports,
     review,
     rules,
+    savings,
     statements,
     transactions,
 )
@@ -69,6 +70,7 @@ def create_app(
             rules.router,
             review.router,
             statements.router,
+            savings.router,
         ),
         lifespan=lifespan,
         title="spendlens",

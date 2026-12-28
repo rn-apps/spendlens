@@ -4,12 +4,7 @@ export const routes: Routes = [
   {
     path: '',
     title: 'Statements · SpendLens',
-    data: {
-      heading: 'Statements',
-      message:
-        'Your imported statements and whether they reconcile will appear here.',
-    },
     loadComponent: () =>
-      import('../../shared/ui/placeholder-page').then((m) => m.PlaceholderPage),
+      import('./statements-page').then((m) => m.StatementsPage),
   },
 ];

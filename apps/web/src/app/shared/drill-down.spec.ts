@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import {
+  idsQuery,
   keyFilter,
   monthRange,
   monthsOf,
@@ -19,6 +20,15 @@ describe('drill-down', () => {
     await TestBed.inject(Router).navigateByUrl(url);
     return TestBed.inject(FilterState);
   };
+
+  it('lists exactly the given rows, whatever the global filter', async () => {
+    const filter = await open('/overview?period=3m&accountId=1');
+    expect(idsQuery(filter, [4, 5])).toEqual({
+      period: 'all',
+      status: ['unassigned', 'posted'],
+      ids: [4, 5],
+    });
+  });
 
   it('adds the types and the counted statuses to the filter', async () => {
     const filter = await open('/overview?period=3m&accountId=1');

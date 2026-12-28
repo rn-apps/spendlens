@@ -11,8 +11,8 @@
 | -- | -- | -- | -- |
 | [F8.1 — Overview](F8.1-overview.md) | Closed | release-1 | 2 Closed |
 | [F8.2 — Trends and categories](F8.2-trends-and-categories.md) | Closed | release-1 | 1 Closed |
-| [F8.3 — Recurring and savings](F8.3-merchants-and-recurring.md) | New | release-1 | 2 New |
-| [F8.4 — Reconciliation view](F8.4-reconciliation-view.md) | New | release-1 | 1 New |
+| [F8.3 — Recurring and savings](F8.3-merchants-and-recurring.md) | Closed | release-1 | 2 Closed |
+| [F8.4 — Reconciliation view](F8.4-reconciliation-view.md) | Closed | release-1 | 1 Closed |
 | [F8.5 — Transaction explorer](F8.5-transaction-explorer.md) | Active | release-1 | 1 New · 1 Closed |
 | [F8.6 — Budgets and targets](F8.6-budgets-and-targets.md) | New | — | — |
 | [F8.7 — Import screen](F8.7-import-screen.md) | New | release-1 | 1 New |

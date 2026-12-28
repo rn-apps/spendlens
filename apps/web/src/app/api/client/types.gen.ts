@@ -999,6 +999,81 @@ export type SavedRule = {
 };
 
 /**
+ * SavingsItem
+ *
+ * One way to save.
+ *
+ * ``transactionIds`` are its evidence, ``counted`` says whether its effect is
+ * in the total and ``moves`` are the statuses it may take next.
+ */
+export type SavingsItem = {
+    /**
+     * Assumptions
+     */
+    assumptions: string;
+    /**
+     * Counted
+     */
+    counted: boolean;
+    /**
+     * Estannualeffectminor
+     */
+    estAnnualEffectMinor: number;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Moves
+     */
+    moves: Array<'proposed' | 'accepted' | 'rejected' | 'completed'>;
+    /**
+     * Status
+     */
+    status: 'proposed' | 'accepted' | 'rejected' | 'completed';
+    /**
+     * Statusnote
+     */
+    statusNote: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Transactionids
+     */
+    transactionIds: Array<number>;
+    /**
+     * Type
+     */
+    type: 'unused_subscription' | 'duplicated_service' | 'creep' | 'discretionary_overspend' | 'interest_and_fees' | 'price_increase';
+    /**
+     * Uncertainty
+     */
+    uncertainty: 'low' | 'medium' | 'high';
+};
+
+/**
+ * SavingsList
+ *
+ * The opportunities, largest effect first, and the counted total per year.
+ */
+export type SavingsList = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<SavingsItem>;
+    /**
+     * Totalminor
+     */
+    totalMinor: number;
+};
+
+/**
  * Series
  *
  * One merchant's recurring charge.
@@ -1141,6 +1216,22 @@ export type StatementList = {
      * Items
      */
     items: Array<Statement>;
+};
+
+/**
+ * StatusChange
+ *
+ * The status to move to, and why.
+ */
+export type StatusChange = {
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Status
+     */
+    status: 'proposed' | 'accepted' | 'rejected' | 'completed';
 };
 
 /**
@@ -3275,6 +3366,242 @@ export type UpdateRuleResponses = {
 };
 
 export type UpdateRuleResponse = UpdateRuleResponses[keyof UpdateRuleResponses];
+
+export type ListSavingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/savings';
+};
+
+export type ListSavingsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListSavingsError = ListSavingsErrors[keyof ListSavingsErrors];
+
+export type ListSavingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavingsList;
+};
+
+export type ListSavingsResponse = ListSavingsResponses[keyof ListSavingsResponses];
+
+export type RefreshSavingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/savings/refresh';
+};
+
+export type RefreshSavingsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type RefreshSavingsError = RefreshSavingsErrors[keyof RefreshSavingsErrors];
+
+export type RefreshSavingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavingsList;
+};
+
+export type RefreshSavingsResponse = RefreshSavingsResponses[keyof RefreshSavingsResponses];
+
+export type UpdateSavingData = {
+    body: StatusChange;
+    path: {
+        /**
+         * Opportunity Id
+         */
+        opportunity_id: number;
+    };
+    query?: never;
+    url: '/v1/savings/{opportunity_id}';
+};
+
+export type UpdateSavingErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type UpdateSavingError = UpdateSavingErrors[keyof UpdateSavingErrors];
+
+export type UpdateSavingResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavingsList;
+};
+
+export type UpdateSavingResponse = UpdateSavingResponses[keyof UpdateSavingResponses];
 
 export type ListStatementsData = {
     body?: never;

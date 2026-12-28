@@ -25,11 +25,14 @@ OPERATIONS = {
     "listPeople",
     "listRecurring",
     "listRules",
+    "listSavings",
     "listSpikes",
     "listStatements",
     "listTransactions",
+    "refreshSavings",
     "resolveException",
     "updateRule",
+    "updateSaving",
     "updateTransaction",
 }
 

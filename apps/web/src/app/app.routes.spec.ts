@@ -12,7 +12,7 @@ import { provideRnForgeColorMode } from '@rn-forge/ng/core';
 import { appRoutes } from './app.routes';
 
 /** Pages that show data, and so have no fixed empty state. */
-const BUILT = ['overview', 'spending'];
+const BUILT = ['overview', 'spending', 'recurring', 'savings', 'statements'];
 const PAGES = [
   'overview',
   'transactions',
