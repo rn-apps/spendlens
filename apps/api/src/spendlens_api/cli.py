@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from importlib.metadata import version as package_version
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, get_args
 
 from rn_forge.cli import Argument, CliApp, CliGroup, Option, UsageError
 from rn_forge.commons.exceptions import AppException
@@ -14,6 +14,8 @@ from rn_forge.commons.runtime.console import console
 from rn_forge.sqlalchemy.migrate import run_migrations
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from spendlens_api.analytics.filters import DateBasis, MetricFilter
+from spendlens_api.analytics.savings import detect_savings
 from spendlens_api.config import load_settings
 from spendlens_api.db.session import current_household, session_scope
 from spendlens_api.ingest.pipeline import ImportResult, import_file
@@ -49,6 +51,9 @@ from spendlens_api.ledger.transfers import (
     transfer_review_items,
 )
 from spendlens_api.money import format_minor
+from spendlens_api.reports.household import build_household_report
+from spendlens_api.reports.render import to_html, to_markdown
+from spendlens_api.reports.savings import build_savings_report
 
 app = CliApp(
     "spendlens",
@@ -481,6 +486,71 @@ def classify(
             )
 
     asyncio.run(run())
+
+
+@app.command("report")
+def report(
+    since: Annotated[str, Option("--from", help="First date, YYYY-MM-DD.")],
+    until: Annotated[str, Option("--to", help="Last date, YYYY-MM-DD.")],
+    out: Annotated[
+        Path | None,
+        Option("--out", help="Defaults to reports/ under the storage directory."),
+    ] = None,
+    date_basis: Annotated[
+        str, Option("--date-basis", help="posting or transaction.")
+    ] = "posting",
+) -> None:
+    """Write the household and savings reports of a period."""
+    date_from = _parse_date("--from", since)
+    date_to = _parse_date("--to", until)
+    assert date_from is not None
+    assert date_to is not None
+    if date_from > date_to:
+        raise UsageError(f"--from: {since} is after --to {until}")
+    basis: DateBasis
+    for basis in get_args(DateBasis):
+        if basis == date_basis:
+            break
+    else:
+        raise UsageError(f"--date-basis: {date_basis!r} is not posting or transaction")
+    settings = load_settings()
+    target = out or settings.storage_dir / "reports"
+    generated_on = date.today()
+
+    async def run() -> dict[str, str]:
+        async with session_scope(settings) as session:
+            household_id = (await current_household(session)).id
+            period = MetricFilter(
+                household_id=household_id,
+                date_from=date_from,
+                date_to=date_to,
+                date_basis=basis,
+            )
+            # No targets are stored yet, so nothing is over one.
+            await detect_savings(session, period, {})
+            reports = {
+                "household": await build_household_report(
+                    session, period, generated_on
+                ),
+                "savings": await build_savings_report(session, period, generated_on),
+            }
+        return {
+            f"{name}-{date_from}_{date_to}.{suffix}": render(built)
+            for name, built in reports.items()
+            for suffix, render in (("html", to_html), ("md", to_markdown))
+        }
+
+    files = asyncio.run(run())
+    resolved = target.resolve()
+    if any((each / ".git").exists() for each in (resolved, *resolved.parents)):
+        console.warning(
+            "{} is inside a git work tree; reports hold the ledger in plain text",
+            console.escape(str(target)),
+        )
+    target.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (target / name).write_text(text, encoding="utf-8")
+        console.print("wrote {}", console.escape(str(target / name)))
 
 
 def main(argv: Sequence[str] | None = None) -> int:

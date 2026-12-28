@@ -30,7 +30,6 @@ LATER_TABLES = (
     "transaction_tags",
     "attachments",
     "saved_queries",
-    "savings_opportunities",
     "users",
 )
 

@@ -44,8 +44,8 @@ starting the review workflow.
 | [F3.4 — Rules and classification](../../specs/epics/E3-ledger/F3.4-classification.md) | E3 | Closed |
 | [F4.1 — Metric definitions](../../specs/epics/E4-analytics-and-reports/F4.1-metrics.md) | E4 | Closed |
 | [F4.2 — Recurring charges, spikes and fees](../../specs/epics/E4-analytics-and-reports/F4.2-detectors.md) | E4 | Closed |
-| [F4.3 — Savings opportunities](../../specs/epics/E4-analytics-and-reports/F4.3-savings-opportunities.md) | E4 | New |
-| [F4.4 — Household and savings reports](../../specs/epics/E4-analytics-and-reports/F4.4-reports.md) | E4 | New |
+| [F4.3 — Savings opportunities](../../specs/epics/E4-analytics-and-reports/F4.3-savings-opportunities.md) | E4 | Closed |
+| [F4.4 — Household and savings reports](../../specs/epics/E4-analytics-and-reports/F4.4-reports.md) | E4 | Closed |
 | [F6.2 — Import API](../../specs/epics/E6-review-workflow/F6.2-import-api.md) | E6 | Closed |
 | [F6.3 — Review queue](../../specs/epics/E6-review-workflow/F6.3-review-queue.md) | E6 | Active |
 | [F6.4 — Corrections and rules](../../specs/epics/E6-review-workflow/F6.4-corrections-and-rules.md) | E6 | Active |

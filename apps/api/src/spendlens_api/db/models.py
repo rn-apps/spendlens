@@ -28,7 +28,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 __all__ = [
@@ -46,6 +46,7 @@ __all__ = [
     "Person",
     "RawTransaction",
     "ReconciliationException",
+    "SavingsOpportunity",
     "SourceFile",
     "Statement",
     "Transaction",
@@ -397,6 +398,38 @@ class ReconciliationException(HouseholdScoped, Base):
     currency: Mapped[str] = mapped_column(CHAR(3))
     status: Mapped[str] = mapped_column(String)
     resolution_note: Mapped[str | None] = mapped_column(String)
+
+
+class SavingsOpportunity(HouseholdScoped, Base):
+    """A way to save, with the transactions that justify it."""
+
+    __tablename__ = "savings_opportunities"
+    __table_args__ = (
+        _one_of(
+            "type",
+            "unused_subscription",
+            "duplicated_service",
+            "creep",
+            "discretionary_overspend",
+            "interest_and_fees",
+            "price_increase",
+        ),
+        _one_of("uncertainty", "low", "medium", "high"),
+        _one_of("status", "proposed", "accepted", "rejected", "completed"),
+        CheckConstraint("est_annual_effect_minor >= 0", name="est_annual_effect_minor"),
+        UniqueConstraint("household_id", "type", "key"),
+    )
+
+    type: Mapped[str] = mapped_column(String)
+    key: Mapped[str] = mapped_column(String)
+    title: Mapped[str] = mapped_column(String)
+    evidence_transaction_ids: Mapped[list[int]] = mapped_column(ARRAY(BigInteger))
+    est_annual_effect_minor: Mapped[int] = mapped_column(BigInteger)
+    assumptions: Mapped[str] = mapped_column(String)
+    uncertainty: Mapped[str] = mapped_column(String)
+    status: Mapped[str] = mapped_column(String, server_default=text("'proposed'"))
+    counted: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    status_note: Mapped[str | None] = mapped_column(String)
 
 
 class AuditEvent(HouseholdScoped, Base):
