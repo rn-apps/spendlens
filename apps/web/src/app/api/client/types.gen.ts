@@ -5,6 +5,180 @@ export type ClientOptions = {
 };
 
 /**
+ * Account
+ *
+ * One account. ``lastImportedOn`` is the UTC day of its last good import.
+ */
+export type Account = {
+    /**
+     * Accounttype
+     */
+    accountType: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Institution
+     */
+    institution: string;
+    /**
+     * Last4
+     */
+    last4: string;
+    /**
+     * Lastimportedon
+     */
+    lastImportedOn: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Owner
+     */
+    owner: string;
+    /**
+     * Ownerpersonid
+     */
+    ownerPersonId: number;
+    /**
+     * Statementcount
+     */
+    statementCount: number;
+};
+
+/**
+ * AccountList
+ *
+ * Every account.
+ */
+export type AccountList = {
+    /**
+     * Items
+     */
+    items: Array<Account>;
+};
+
+/**
+ * AuditEvent
+ *
+ * Who changed what, and why.
+ */
+export type AuditEvent = {
+    /**
+     * Actor
+     */
+    actor: string;
+    /**
+     * After
+     */
+    after: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Before
+     */
+    before: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Entitytype
+     */
+    entityType: string;
+    /**
+     * Occurredat
+     */
+    occurredAt: string;
+    /**
+     * Reason
+     */
+    reason: string | null;
+};
+
+/**
+ * Body_createImport
+ */
+export type BodyCreateImport = {
+    /**
+     * Accountid
+     */
+    accountId: number;
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
+ * Breakdown
+ *
+ * Spend by one dimension, largest first.
+ */
+export type Breakdown = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<BreakdownRow>;
+};
+
+/**
+ * BreakdownRow
+ *
+ * One key: a row id, the first day of a month, or null for none.
+ */
+export type BreakdownRow = {
+    /**
+     * Amountminor
+     */
+    amountMinor: number;
+    /**
+     * Key
+     */
+    key: number | string | null;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
+ * ChargeTotal
+ *
+ * Fees or interest of one account or one month.
+ */
+export type ChargeTotal = {
+    /**
+     * Amountminor
+     */
+    amountMinor: number;
+    /**
+     * Key
+     */
+    key: number | string | null;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Transactionids
+     */
+    transactionIds: Array<number>;
+    /**
+     * Transactiontype
+     */
+    transactionType: string;
+};
+
+/**
  * CheckResult
  *
  * One dependency's verdict.
@@ -30,6 +204,70 @@ export type CheckResult = {
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'skipped';
 
 /**
+ * Classified
+ *
+ * How the household's classifiable rows got their category.
+ */
+export type Classified = {
+    /**
+     * Changed
+     */
+    changed: number;
+    /**
+     * Manual
+     */
+    manual: number;
+    /**
+     * Merchant
+     */
+    merchant: number;
+    /**
+     * Rule
+     */
+    rule: number;
+    /**
+     * Suggestion
+     */
+    suggestion: number;
+    /**
+     * Unclassified
+     */
+    unclassified: number;
+};
+
+/**
+ * Fees
+ *
+ * Fees and interest, in total, by account and by month.
+ */
+export type Fees = {
+    /**
+     * Byaccount
+     */
+    byAccount: Array<ChargeTotal>;
+    /**
+     * Bymonth
+     */
+    byMonth: Array<ChargeTotal>;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Feeminor
+     */
+    feeMinor: number;
+    /**
+     * Interestminor
+     */
+    interestMinor: number;
+    /**
+     * Transactionids
+     */
+    transactionIds: Array<number>;
+};
+
+/**
  * HealthReport
  *
  * The aggregate of one readiness run.
@@ -44,6 +282,200 @@ export type HealthReport = {
         [key: string]: CheckResult;
     };
     status: CheckStatus;
+};
+
+/**
+ * ImportJob
+ *
+ * One run of a parser over a file.
+ */
+export type ImportJob = {
+    /**
+     * Accountid
+     */
+    accountId: number;
+    /**
+     * Accountname
+     */
+    accountName: string;
+    /**
+     * Filename
+     */
+    fileName: string;
+    /**
+     * Finishedat
+     */
+    finishedAt: string | null;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Rowsduplicate
+     */
+    rowsDuplicate: number;
+    /**
+     * Rowsmatched
+     */
+    rowsMatched: number;
+    /**
+     * Rowsnew
+     */
+    rowsNew: number;
+    /**
+     * Rowsread
+     */
+    rowsRead: number;
+    /**
+     * Rowsskipped
+     */
+    rowsSkipped: number;
+    /**
+     * Sourceformat
+     */
+    sourceFormat: string;
+    /**
+     * Startedat
+     */
+    startedAt: string;
+    /**
+     * Status
+     */
+    status: string;
+};
+
+/**
+ * ImportOutcome
+ *
+ * What one upload did. Only an ``imported`` outcome has a job and counts.
+ */
+export type ImportOutcome = {
+    /**
+     * Importjobid
+     */
+    importJobId: number | null;
+    /**
+     * Outcome
+     */
+    outcome: 'imported' | 'already_imported' | 'restored';
+    processing: Processing;
+    /**
+     * Rowsduplicate
+     */
+    rowsDuplicate: number;
+    /**
+     * Rowsmatched
+     */
+    rowsMatched: number;
+    /**
+     * Rowsnew
+     */
+    rowsNew: number;
+    /**
+     * Rowsread
+     */
+    rowsRead: number;
+    /**
+     * Rowsreview
+     */
+    rowsReview: number;
+    /**
+     * Rowsskipped
+     */
+    rowsSkipped: number;
+};
+
+/**
+ * Metrics
+ *
+ * Every metric of one period.
+ *
+ * ``reviewCount`` is the suspected duplicates left out; ``otherCount`` and
+ * ``otherOutflowMinor`` are the rows of type ``other``, which no metric reads.
+ */
+export type Metrics = {
+    /**
+     * Financingcostminor
+     */
+    financingCostMinor: number;
+    /**
+     * Grossspendminor
+     */
+    grossSpendMinor: number;
+    /**
+     * Incomeminor
+     */
+    incomeMinor: number;
+    /**
+     * Netspendminor
+     */
+    netSpendMinor: number;
+    /**
+     * Nonspendactivityminor
+     */
+    nonSpendActivityMinor: number;
+    /**
+     * Othercount
+     */
+    otherCount: number;
+    /**
+     * Otheroutflowminor
+     */
+    otherOutflowMinor: number;
+    /**
+     * Refundsminor
+     */
+    refundsMinor: number;
+    /**
+     * Reviewcount
+     */
+    reviewCount: number;
+};
+
+/**
+ * Page[ImportJob]
+ */
+export type PageImportJob = {
+    /**
+     * Items
+     */
+    items: Array<ImportJob>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Totalsize
+     */
+    totalSize?: number | null;
+};
+
+/**
+ * Person
+ *
+ * A household member.
+ */
+export type Person = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * PersonList
+ *
+ * Every household member.
+ */
+export type PersonList = {
+    /**
+     * Items
+     */
+    items: Array<Person>;
 };
 
 /**
@@ -78,6 +510,369 @@ export type ProblemDetail = {
      */
     type: string;
     [key: string]: unknown;
+};
+
+/**
+ * Processing
+ *
+ * What processing the household did after the import.
+ */
+export type Processing = {
+    classified: Classified;
+    /**
+     * Linkedtransfers
+     */
+    linkedTransfers: number;
+    /**
+     * Openexceptions
+     */
+    openExceptions: number;
+};
+
+/**
+ * Provenance
+ *
+ * A row as one file printed it, long digit runs masked.
+ */
+export type Provenance = {
+    /**
+     * Columns
+     */
+    columns: {
+        [key: string]: unknown;
+    };
+    /**
+     * Filename
+     */
+    fileName: string;
+    /**
+     * Importjobid
+     */
+    importJobId: number;
+    /**
+     * Rowref
+     */
+    rowRef: string;
+    /**
+     * Sourceformat
+     */
+    sourceFormat: string;
+};
+
+/**
+ * Recurring
+ *
+ * The recurring charges, costliest per year first.
+ */
+export type Recurring = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<Series>;
+};
+
+/**
+ * Series
+ *
+ * One merchant's recurring charge.
+ */
+export type Series = {
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Annualcostminor
+     */
+    annualCostMinor: number;
+    /**
+     * Cadence
+     */
+    cadence: 'monthly' | 'annual';
+    /**
+     * Lastbilled
+     */
+    lastBilled: string;
+    /**
+     * Merchantid
+     */
+    merchantId: number;
+    /**
+     * Merchantname
+     */
+    merchantName: string;
+    stepUp: StepUp | null;
+    /**
+     * Transactionids
+     */
+    transactionIds: Array<number>;
+    /**
+     * Typicalamountminor
+     */
+    typicalAmountMinor: number;
+};
+
+/**
+ * Spike
+ *
+ * A month in which one category's net spend jumped.
+ */
+export type Spike = {
+    /**
+     * Baselineminor
+     */
+    baselineMinor: number;
+    /**
+     * Categoryid
+     */
+    categoryId: number | null;
+    /**
+     * Currentminor
+     */
+    currentMinor: number;
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Transactionids
+     */
+    transactionIds: Array<number>;
+};
+
+/**
+ * Spikes
+ *
+ * The spikes, by month.
+ */
+export type Spikes = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<Spike>;
+};
+
+/**
+ * StepUp
+ *
+ * A price rise that held.
+ */
+export type StepUp = {
+    /**
+     * Firsttransactionidatnewamount
+     */
+    firstTransactionIdAtNewAmount: number;
+    /**
+     * Newamountminor
+     */
+    newAmountMinor: number;
+    /**
+     * Oldamountminor
+     */
+    oldAmountMinor: number;
+};
+
+/**
+ * Summary
+ *
+ * The period and the same-length one before it.
+ *
+ * ``previous`` is null when the filter has no ``from`` or no ``to``.
+ */
+export type Summary = {
+    /**
+     * Currency
+     */
+    currency: string;
+    current: Metrics;
+    previous: Metrics | null;
+};
+
+/**
+ * Transaction
+ *
+ * One ledger row. ``date`` is on the filter's date basis.
+ */
+export type Transaction = {
+    /**
+     * Accountid
+     */
+    accountId: number;
+    /**
+     * Accountname
+     */
+    accountName: string;
+    /**
+     * Amountminor
+     */
+    amountMinor: number;
+    /**
+     * Categoryid
+     */
+    categoryId: number | null;
+    /**
+     * Categoryname
+     */
+    categoryName: string | null;
+    /**
+     * Categorysource
+     */
+    categorySource: string | null;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Merchantid
+     */
+    merchantId: number | null;
+    /**
+     * Merchantname
+     */
+    merchantName: string | null;
+    /**
+     * Note
+     */
+    note: string | null;
+    /**
+     * Postingdate
+     */
+    postingDate: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Transactiontype
+     */
+    transactionType: string;
+    /**
+     * Txndate
+     */
+    txnDate: string | null;
+};
+
+/**
+ * TransactionDetail
+ *
+ * One transaction with where it came from and what changed it.
+ */
+export type TransactionDetail = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * History
+     */
+    history: Array<AuditEvent>;
+    /**
+     * Provenance
+     */
+    provenance: Array<Provenance>;
+    transaction: Transaction;
+    transfer: Transfer | null;
+};
+
+/**
+ * TransactionPage
+ *
+ * One page, with the count and signed sum of the whole filter.
+ */
+export type TransactionPage = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<Transaction>;
+    /**
+     * Nextpagetoken
+     */
+    nextPageToken: string | null;
+    /**
+     * Summinor
+     */
+    sumMinor: number;
+    /**
+     * Totalcount
+     */
+    totalCount: number;
+};
+
+/**
+ * Transfer
+ *
+ * The other side of a transfer.
+ */
+export type Transfer = {
+    /**
+     * Matchmethod
+     */
+    matchMethod: string;
+    transaction: Transaction;
+};
+
+/**
+ * Trend
+ *
+ * Spend by month and one dimension.
+ */
+export type Trend = {
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Items
+     */
+    items: Array<TrendRow>;
+};
+
+/**
+ * TrendRow
+ *
+ * One key in one month.
+ */
+export type TrendRow = {
+    /**
+     * Amountminor
+     */
+    amountMinor: number;
+    /**
+     * Key
+     */
+    key: number | string | null;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Month
+     */
+    month: string;
 };
 
 export type HealthzListData = {
@@ -319,14 +1114,743 @@ export type ReadyzListResponses = {
 
 export type ReadyzListResponse = ReadyzListResponses[keyof ReadyzListResponses];
 
-export type ItemsListData = {
+export type ListAccountsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/accounts';
+};
+
+export type ListAccountsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListAccountsError = ListAccountsErrors[keyof ListAccountsErrors];
+
+export type ListAccountsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AccountList;
+};
+
+export type ListAccountsResponse = ListAccountsResponses[keyof ListAccountsResponses];
+
+export type GetBreakdownData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Dimension
+         */
+        dimension: 'category' | 'top_category' | 'person' | 'account' | 'merchant' | 'month';
+        /**
+         * Measure
+         */
+        measure: 'gross' | 'net';
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/analytics/breakdown';
+};
+
+export type GetBreakdownErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type GetBreakdownError = GetBreakdownErrors[keyof GetBreakdownErrors];
+
+export type GetBreakdownResponses = {
+    /**
+     * Successful Response
+     */
+    200: Breakdown;
+};
+
+export type GetBreakdownResponse = GetBreakdownResponses[keyof GetBreakdownResponses];
+
+export type GetFeesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/analytics/fees';
+};
+
+export type GetFeesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type GetFeesError = GetFeesErrors[keyof GetFeesErrors];
+
+export type GetFeesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Fees;
+};
+
+export type GetFeesResponse = GetFeesResponses[keyof GetFeesResponses];
+
+export type ListRecurringData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/analytics/recurring';
+};
+
+export type ListRecurringErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListRecurringError = ListRecurringErrors[keyof ListRecurringErrors];
+
+export type ListRecurringResponses = {
+    /**
+     * Successful Response
+     */
+    200: Recurring;
+};
+
+export type ListRecurringResponse = ListRecurringResponses[keyof ListRecurringResponses];
+
+export type ListSpikesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/analytics/spikes';
+};
+
+export type ListSpikesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListSpikesError = ListSpikesErrors[keyof ListSpikesErrors];
+
+export type ListSpikesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Spikes;
+};
+
+export type ListSpikesResponse = ListSpikesResponses[keyof ListSpikesResponses];
+
+export type GetSummaryData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/analytics/summary';
+};
+
+export type GetSummaryErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type GetSummaryError = GetSummaryErrors[keyof GetSummaryErrors];
+
+export type GetSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: Summary;
+};
+
+export type GetSummaryResponse = GetSummaryResponses[keyof GetSummaryResponses];
+
+export type GetTrendData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Dimension
+         */
+        dimension: 'category' | 'top_category' | 'person' | 'account' | 'merchant';
+        /**
+         * Measure
+         */
+        measure: 'gross' | 'net';
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/analytics/trend';
+};
+
+export type GetTrendErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type GetTrendError = GetTrendErrors[keyof GetTrendErrors];
+
+export type GetTrendResponses = {
+    /**
+     * Successful Response
+     */
+    200: Trend;
+};
+
+export type GetTrendResponse = GetTrendResponses[keyof GetTrendResponses];
+
+export type ListImportsData = {
     body?: never;
     path?: never;
     query?: {
         /**
          * Pagesize
          *
-         * Requested page size. Above 100 it is clamped to 100.
+         * Requested page size. Above 200 it is clamped to 200.
          */
         pageSize?: number | null;
         /**
@@ -336,10 +1860,10 @@ export type ItemsListData = {
          */
         pageToken?: string | null;
     };
-    url: '/v1/items';
+    url: '/v1/imports';
 };
 
-export type ItemsListErrors = {
+export type ListImportsErrors = {
     /**
      * Bad Request
      */
@@ -398,34 +1922,460 @@ export type ItemsListErrors = {
     503: ProblemDetail;
 };
 
-export type ItemsListError = ItemsListErrors[keyof ItemsListErrors];
+export type ListImportsError = ListImportsErrors[keyof ListImportsErrors];
 
-export type ItemsListResponses = {
+export type ListImportsResponses = {
     /**
-     * Response Itemslist
-     *
      * Successful Response
      */
-    200: {
-        [key: string]: unknown;
-    };
+    200: PageImportJob;
 };
 
-export type ItemsListResponse = ItemsListResponses[keyof ItemsListResponses];
+export type ListImportsResponse = ListImportsResponses[keyof ListImportsResponses];
 
-export type ItemsGetData = {
+export type CreateImportData = {
+    body: BodyCreateImport;
+    path?: never;
+    query?: never;
+    url: '/v1/imports';
+};
+
+export type CreateImportErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type CreateImportError = CreateImportErrors[keyof CreateImportErrors];
+
+export type CreateImportResponses = {
+    /**
+     * Successful Response
+     */
+    200: ImportOutcome;
+};
+
+export type CreateImportResponse = CreateImportResponses[keyof CreateImportResponses];
+
+export type ListPeopleData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/people';
+};
+
+export type ListPeopleErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListPeopleError = ListPeopleErrors[keyof ListPeopleErrors];
+
+export type ListPeopleResponses = {
+    /**
+     * Successful Response
+     */
+    200: PersonList;
+};
+
+export type ListPeopleResponse = ListPeopleResponses[keyof ListPeopleResponses];
+
+export type ListTransactionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Type
+         */
+        type?: Array<string> | null;
+        /**
+         * Status
+         */
+        status?: Array<string> | null;
+        /**
+         * Uncategorized
+         */
+        uncategorized?: boolean;
+        /**
+         * Ids
+         */
+        ids?: Array<number> | null;
+        /**
+         * Sort
+         *
+         * `date`: newest first. `amount`: most spent first.
+         */
+        sort?: 'date' | 'amount';
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+        /**
+         * Pagesize
+         *
+         * Requested page size. Above 200 it is clamped to 200.
+         */
+        pageSize?: number | null;
+        /**
+         * Pagetoken
+         *
+         * The previous page's `nextPageToken`. Absent for the first page.
+         */
+        pageToken?: string | null;
+    };
+    url: '/v1/transactions';
+};
+
+export type ListTransactionsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListTransactionsError = ListTransactionsErrors[keyof ListTransactionsErrors];
+
+export type ListTransactionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: TransactionPage;
+};
+
+export type ListTransactionsResponse = ListTransactionsResponses[keyof ListTransactionsResponses];
+
+export type ExportTransactionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Type
+         */
+        type?: Array<string> | null;
+        /**
+         * Status
+         */
+        status?: Array<string> | null;
+        /**
+         * Uncategorized
+         */
+        uncategorized?: boolean;
+        /**
+         * Ids
+         */
+        ids?: Array<number> | null;
+        /**
+         * Sort
+         *
+         * `date`: newest first. `amount`: most spent first.
+         */
+        sort?: 'date' | 'amount';
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Datebasis
+         */
+        dateBasis?: 'posting' | 'transaction';
+        /**
+         * Accountid
+         */
+        accountId?: Array<number> | null;
+        /**
+         * Personid
+         */
+        personId?: Array<number> | null;
+        /**
+         * Categoryid
+         */
+        categoryId?: Array<number> | null;
+        /**
+         * Merchantid
+         */
+        merchantId?: Array<number> | null;
+    };
+    url: '/v1/transactions/export.csv';
+};
+
+export type ExportTransactionsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ExportTransactionsError = ExportTransactionsErrors[keyof ExportTransactionsErrors];
+
+export type ExportTransactionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: string;
+};
+
+export type ExportTransactionsResponse = ExportTransactionsResponses[keyof ExportTransactionsResponses];
+
+export type GetTransactionData = {
     body?: never;
     path: {
         /**
-         * Item Id
+         * Transaction Id
          */
-        item_id: string;
+        transaction_id: number;
     };
     query?: never;
-    url: '/v1/items/{item_id}';
+    url: '/v1/transactions/{transaction_id}';
 };
 
-export type ItemsGetErrors = {
+export type GetTransactionErrors = {
     /**
      * Bad Request
      */
@@ -484,17 +2434,13 @@ export type ItemsGetErrors = {
     503: ProblemDetail;
 };
 
-export type ItemsGetError = ItemsGetErrors[keyof ItemsGetErrors];
+export type GetTransactionError = GetTransactionErrors[keyof GetTransactionErrors];
 
-export type ItemsGetResponses = {
+export type GetTransactionResponses = {
     /**
-     * Response Itemsget
-     *
      * Successful Response
      */
-    200: {
-        [key: string]: string;
-    };
+    200: TransactionDetail;
 };
 
-export type ItemsGetResponse = ItemsGetResponses[keyof ItemsGetResponses];
+export type GetTransactionResponse = GetTransactionResponses[keyof GetTransactionResponses];

@@ -3,7 +3,9 @@
 import asyncio
 from collections.abc import AsyncIterator
 from functools import partial
+from pathlib import Path
 
+import httpx
 import pytest
 import pytest_asyncio
 from rn_forge.sqlalchemy import create_postgres_engine
@@ -31,6 +33,32 @@ async def session(migrated: PostgresSchema) -> AsyncIterator[AsyncSession]:
     """A session on the migrated schema."""
     async with AsyncSession(migrated.engine, expire_on_commit=False) as open_session:
         yield open_session
+
+
+@pytest_asyncio.fixture
+async def api(
+    migrated: PostgresSchema, tmp_path: Path
+) -> AsyncIterator[httpx.AsyncClient]:
+    """A client of the real application on the test's migrated schema."""
+    # Imported here: importing the application configures logging.
+    from spendlens_api.app import create_app
+    from spendlens_api.config import Settings
+    from spendlens_api.ingest.storage import init_key
+
+    settings = Settings(
+        database_url=migrated.url,
+        storage_dir=tmp_path / "files",
+        key_file=tmp_path / "key",
+    )
+    init_key(settings.key_file)
+    app = create_app(settings, extra_hosts=("testserver",), search_path=migrated.name)
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+        ) as client,
+    ):
+        yield client
 
 
 @pytest.fixture

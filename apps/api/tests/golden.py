@@ -29,10 +29,15 @@ def read_golden(name: str) -> dict[str, Any]:
     return json.loads((GOLDEN / f"{name}.json").read_text("utf-8"))
 
 
-async def load_golden(session: AsyncSession) -> list[GoldenHousehold]:
-    """Return the dataset's households, in the order the file lists them."""
+async def load_golden(
+    session: AsyncSession, *, only: int | None = None
+) -> list[GoldenHousehold]:
+    """Return the dataset's households, in the order the file lists them.
+
+    ``only`` loads that many of them: the API serves a database with one.
+    """
     loaded: list[GoldenHousehold] = []
-    for spec in read_golden("ledger")["households"]:
+    for spec in read_golden("ledger")["households"][:only]:
         household = await make_household(session, name=spec["name"])
         people = {
             name: await make_person(session, household, display_name=name)

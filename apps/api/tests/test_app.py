@@ -1,9 +1,24 @@
 from fastapi.testclient import TestClient
-from rn_forge.web import PROBLEM_MEDIA_TYPE
 
 from spendlens_api.app import app
 
-client = TestClient(app, raise_server_exceptions=False)
+client = TestClient(app, raise_server_exceptions=False, base_url="http://localhost")
+
+OPERATIONS = {
+    "createImport",
+    "exportTransactions",
+    "getBreakdown",
+    "getFees",
+    "getSummary",
+    "getTransaction",
+    "getTrend",
+    "listAccounts",
+    "listImports",
+    "listPeople",
+    "listRecurring",
+    "listSpikes",
+    "listTransactions",
+}
 
 
 def test_liveness_passes():
@@ -11,17 +26,19 @@ def test_liveness_passes():
 
 
 def test_the_application_starts():
-    with TestClient(app) as started:
+    with TestClient(app, base_url="http://localhost") as started:
         assert started.get("/livez").status_code == 200
 
 
-def test_page_size_is_clamped_to_the_cap():
-    response = client.get("/v1/items", params={"pageSize": 1000})
-    assert response.status_code == 200
-    assert response.json() == {"pageSize": 100, "items": []}
+def test_the_api_has_short_operation_ids_and_no_starter_routes():
+    paths = app.openapi()["paths"]
 
+    found = {
+        operation["operationId"]
+        for path, item in paths.items()
+        if path.startswith("/v1/")
+        for operation in item.values()
+    }
 
-def test_an_application_error_is_a_problem_response():
-    response = client.get("/v1/items/42")
-    assert response.status_code == 404
-    assert response.headers["content-type"].startswith(PROBLEM_MEDIA_TYPE)
+    assert found == OPERATIONS
+    assert not any(path.startswith("/v1/items") for path in paths)

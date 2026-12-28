@@ -46,18 +46,18 @@ starting the review workflow.
 | [F4.2 — Recurring charges, spikes and fees](../../specs/epics/E4-analytics-and-reports/F4.2-detectors.md) | E4 | Closed |
 | [F4.3 — Savings opportunities](../../specs/epics/E4-analytics-and-reports/F4.3-savings-opportunities.md) | E4 | New |
 | [F4.4 — Household and savings reports](../../specs/epics/E4-analytics-and-reports/F4.4-reports.md) | E4 | New |
-| [F6.2 — Import API](../../specs/epics/E6-review-workflow/F6.2-import-api.md) | E6 | New |
+| [F6.2 — Import API](../../specs/epics/E6-review-workflow/F6.2-import-api.md) | E6 | Closed |
 | [F6.3 — Review queue](../../specs/epics/E6-review-workflow/F6.3-review-queue.md) | E6 | New |
 | [F6.4 — Corrections and rules](../../specs/epics/E6-review-workflow/F6.4-corrections-and-rules.md) | E6 | New |
 | [F7.1 — App shell](../../specs/epics/E7-frontend-foundation/F7.1-app-shell.md) | E7 | Closed |
 | [F7.4 — Filters](../../specs/epics/E7-frontend-foundation/F7.4-filters.md) | E7 | Closed |
 | [F7.5 — Charts and cards](../../specs/epics/E7-frontend-foundation/F7.5-charts-and-cards.md) | E7 | Closed |
 | [F7.8 — The web app uses the generated client](../../specs/epics/E7-frontend-foundation/F7.8-generated-client-in-the-app.md) | E7 | Closed |
-| [F8.1 — Overview](../../specs/epics/E8-dashboards/F8.1-overview.md) | E8 | New |
+| [F8.1 — Overview](../../specs/epics/E8-dashboards/F8.1-overview.md) | E8 | Active |
 | [F8.2 — Trends and categories](../../specs/epics/E8-dashboards/F8.2-trends-and-categories.md) | E8 | New |
 | [F8.3 — Recurring and savings](../../specs/epics/E8-dashboards/F8.3-merchants-and-recurring.md) | E8 | New |
 | [F8.4 — Reconciliation view](../../specs/epics/E8-dashboards/F8.4-reconciliation-view.md) | E8 | New |
-| [F8.5 — Transaction explorer](../../specs/epics/E8-dashboards/F8.5-transaction-explorer.md) | E8 | New |
+| [F8.5 — Transaction explorer](../../specs/epics/E8-dashboards/F8.5-transaction-explorer.md) | E8 | Active |
 | [F8.7 — Import screen](../../specs/epics/E8-dashboards/F8.7-import-screen.md) | E8 | New |
 
 <!-- END derived scope -->

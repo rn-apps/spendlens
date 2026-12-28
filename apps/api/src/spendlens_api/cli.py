@@ -35,6 +35,7 @@ from spendlens_api.ledger.household import (
     list_accounts,
 )
 from spendlens_api.ledger.merchants import assign_merchants
+from spendlens_api.ledger.pipeline import process_household
 from spendlens_api.ledger.reconcile import (
     open_exceptions,
     reconcile_account,
@@ -247,8 +248,11 @@ def import_files(
     account_id: Annotated[
         int, Option("--account", help="The account's id, from account list.")
     ],
+    no_process: Annotated[
+        bool, Option("--no-process", help="Only import; run process later.")
+    ] = False,
 ) -> None:
-    """Import files into an account, in the order given."""
+    """Import files into an account, in the order given, then process."""
 
     async def run() -> bool:
         settings = load_settings()
@@ -281,10 +285,30 @@ def import_files(
                     )
                 else:
                     _print_result(path.name, result, alone=len(files) == 1)
+            if not no_process:
+                async with factory() as processing, processing.begin():
+                    await process_household(processing, household_id)
         return failed
 
     if asyncio.run(run()):
         raise SystemExit(1)
+
+
+@app.command("process")
+def process() -> None:
+    """Reconcile, match, assign merchants and classify."""
+
+    async def run() -> None:
+        async with session_scope(load_settings()) as session:
+            household_id = (await current_household(session)).id
+            result = await process_household(session, household_id)
+
+        console.print("linked: {}", result.linked_transfers)
+        console.print("open exceptions: {}", result.open_exceptions)
+        for source in ("manual", "rule", "merchant", "suggestion", "unclassified"):
+            console.print("{}: {}", source, getattr(result.classified, source))
+
+    asyncio.run(run())
 
 
 @app.command("reconcile")

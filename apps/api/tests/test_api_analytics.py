@@ -1,0 +1,219 @@
+"""The analytics endpoints against the golden dataset and seeded findings."""
+
+from datetime import date
+
+import pytest
+import pytest_asyncio
+from factories import (
+    make_account,
+    make_category,
+    make_household,
+    make_merchant,
+    make_transaction,
+)
+from golden import load_golden, read_golden
+
+pytestmark = [pytest.mark.postgres, pytest.mark.asyncio]
+
+EXPECTED = read_golden("expected")
+PERIOD = {
+    "from": read_golden("ledger")["period"]["from"],
+    "to": read_golden("ledger")["period"]["to"],
+}
+
+
+@pytest_asyncio.fixture
+async def golden(session):
+    (household,) = await load_golden(session, only=1)
+    await session.commit()
+    return household
+
+
+def _totals(metrics) -> dict[str, int]:
+    return {
+        "gross": metrics["grossSpendMinor"],
+        "refunds": metrics["refundsMinor"],
+        "net": metrics["netSpendMinor"],
+        "income": metrics["incomeMinor"],
+        "non_spend": metrics["nonSpendActivityMinor"],
+        "financing_cost": metrics["financingCostMinor"],
+    }
+
+
+async def _breakdown(api, dimension, measure, **params) -> dict[str, int]:
+    response = await api.get(
+        "/v1/analytics/breakdown",
+        params=PERIOD | params | {"dimension": dimension, "measure": measure},
+    )
+    assert response.status_code == 200
+    return {row["label"]: row["amountMinor"] for row in response.json()["items"]}
+
+
+async def test_summary_has_every_metric_and_the_previous_period(api, golden):
+    body = (await api.get("/v1/analytics/summary", params=PERIOD)).json()
+
+    assert body["currency"] == "USD"
+    assert _totals(body["current"]) == EXPECTED["period_totals"]
+    assert body["current"]["reviewCount"] == 0
+    assert body["current"]["otherCount"] == 1
+    assert body["current"]["otherOutflowMinor"] == 120000
+
+    february = (
+        await api.get(
+            "/v1/analytics/summary",
+            params={"from": "2026-02-01", "to": "2026-02-28"},
+        )
+    ).json()
+    monthly = EXPECTED["monthly_gross_posting"]
+    assert february["current"]["grossSpendMinor"] == monthly["2026-02"]
+    assert february["previous"]["grossSpendMinor"] == monthly["2026-01"]
+
+
+@pytest.mark.parametrize("params", [{}, {"from": "2026-01-01"}, {"to": "2026-02-28"}])
+async def test_summary_of_an_open_range_has_no_previous_period(api, golden, params):
+    body = (await api.get("/v1/analytics/summary", params=params)).json()
+
+    assert body["previous"] is None
+
+
+async def test_breakdowns_match_the_golden_dataset(api, golden):
+    gross = EXPECTED["gross_by_category"]
+    assert await _breakdown(api, "category", "gross") == gross
+    assert await _breakdown(api, "category", "net") == EXPECTED["net_by_category"]
+    assert await _breakdown(api, "person", "gross") == EXPECTED["gross_by_person"]
+    assert await _breakdown(api, "person", "net") == EXPECTED["net_by_person"]
+    assert await _breakdown(api, "month", "gross") == EXPECTED["monthly_gross_posting"]
+    assert (
+        await _breakdown(api, "month", "gross", dateBasis="transaction")
+        == EXPECTED["monthly_gross_transaction"]
+    )
+    accounts = await _breakdown(api, "account", "gross")
+    assert {name: accounts.get(name, 0) for name in golden.accounts} == EXPECTED[
+        "gross_by_account"
+    ]
+
+
+async def test_every_filter_parameter_narrows_the_totals(api, golden):
+    january = {"from": "2026-01-01", "to": "2026-01-31"}
+    card_one = {"accountId": golden.accounts["card 1"]}
+
+    body = (await api.get("/v1/analytics/summary", params=january | card_one)).json()
+
+    wanted = EXPECTED["filtered_card_one_january"]
+    assert body["current"]["grossSpendMinor"] == wanted
+    people = (await api.get("/v1/people")).json()["items"]
+    a = next(person["id"] for person in people if person["name"] == "A")
+    by_person = await _breakdown(api, "person", "gross", personId=a)
+    assert by_person == {"A": EXPECTED["gross_by_person"]["A"]}
+    categories = await api.get(
+        "/v1/analytics/breakdown",
+        params=PERIOD | {"dimension": "category", "measure": "gross"},
+    )
+    ids = {row["label"]: row["key"] for row in categories.json()["items"]}
+    both = await _breakdown(
+        api, "category", "gross", categoryId=[ids["groceries"], ids["dining"]]
+    )
+    assert set(both) == {"groceries", "dining"}
+    merchants = await api.get(
+        "/v1/analytics/breakdown",
+        params=PERIOD | {"dimension": "merchant", "measure": "gross"},
+    )
+    mart = next(
+        row["key"] for row in merchants.json()["items"] if row["label"] == "Mart"
+    )
+    assert list(await _breakdown(api, "merchant", "gross", merchantId=mart)) == ["Mart"]
+
+
+@pytest.mark.parametrize("dimension", ["category", "person", "account"])
+async def test_trend_adds_up_to_the_monthly_totals(api, golden, dimension):
+    response = await api.get(
+        "/v1/analytics/trend",
+        params=PERIOD | {"dimension": dimension, "measure": "gross"},
+    )
+
+    body = response.json()
+    assert body["currency"] == "USD"
+    months: dict[str, int] = {}
+    for row in body["items"]:
+        month = row["month"][:7]
+        months[month] = months.get(month, 0) + row["amountMinor"]
+    assert months == EXPECTED["monthly_gross_posting"]
+
+
+async def test_fees_returns_totals_with_transaction_ids(api, golden):
+    body = (await api.get("/v1/analytics/fees", params=PERIOD)).json()
+
+    assert (body["interestMinor"], body["feeMinor"], body["currency"]) == (
+        800,
+        800,
+        "USD",
+    )
+    assert len(body["transactionIds"]) == 3
+    assert sum(row["amountMinor"] for row in body["byAccount"]) == 1600
+    assert sum(row["amountMinor"] for row in body["byMonth"]) == 1600
+    assert all(row["transactionIds"] for row in body["byMonth"])
+
+
+async def test_recurring_and_spikes_return_findings_with_ids(api, session):
+    household = await make_household(session)
+    account = await make_account(session, household)
+    merchant = await make_merchant(session, household.id, canonical_name="STREAM")
+    category = await make_category(session, household.id)
+    charges = [
+        (
+            await make_transaction(
+                session,
+                account,
+                txn_date=date(2026, month, 5),
+                amount_minor=-1000,
+                merchant_id=merchant.id,
+                category_id=category.id,
+            )
+        ).id
+        for month in range(1, 7)
+    ]
+    big = await make_transaction(
+        session,
+        account,
+        txn_date=date(2026, 7, 9),
+        amount_minor=-20000,
+        category_id=category.id,
+    )
+    await session.commit()
+
+    recurring = (await api.get("/v1/analytics/recurring")).json()
+    spikes = (await api.get("/v1/analytics/spikes")).json()
+
+    (series,) = recurring["items"]
+    assert recurring["currency"] == "USD"
+    assert (series["merchantName"], series["cadence"]) == ("STREAM", "monthly")
+    assert series["transactionIds"] == charges
+    assert (series["typicalAmountMinor"], series["annualCostMinor"]) == (1000, 12000)
+    assert (series["lastBilled"], series["stepUp"]) == ("2026-06-05", None)
+    (spike,) = spikes["items"]
+    assert spikes["currency"] == "USD"
+    assert (spike["categoryId"], spike["month"]) == (category.id, "2026-07-01")
+    assert (spike["currentMinor"], spike["baselineMinor"]) == (20000, 1000)
+    assert spike["transactionIds"] == [big.id]
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["summary", "breakdown", "trend", "recurring", "spikes", "fees"],
+)
+async def test_every_endpoint_takes_the_same_filter(api, golden, path):
+    operation = (await api.get("/openapi.json")).json()["paths"][
+        f"/v1/analytics/{path}"
+    ]["get"]
+
+    names = {parameter["name"] for parameter in operation["parameters"]}
+
+    assert names >= {
+        "from",
+        "to",
+        "dateBasis",
+        "accountId",
+        "personId",
+        "categoryId",
+        "merchantId",
+    }
