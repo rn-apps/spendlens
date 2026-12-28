@@ -23,12 +23,18 @@ from spendlens_api.ingest.storage import (
     delete_source_file,
     init_key,
 )
+from spendlens_api.ledger.classify import (
+    classify_household,
+    merchant_names,
+    unclassified_review_items,
+)
 from spendlens_api.ledger.household import (
     AccountSummary,
     add_account,
     init_household,
     list_accounts,
 )
+from spendlens_api.ledger.merchants import assign_merchants
 from spendlens_api.ledger.reconcile import (
     open_exceptions,
     reconcile_account,
@@ -394,6 +400,60 @@ def match() -> None:
             console.print(
                 "card payments not listed, no checking records for their date: {}",
                 review.uncovered_payments,
+            )
+
+    asyncio.run(run())
+
+
+@app.command("classify")
+def classify(
+    since: Annotated[
+        str | None, Option("--from", help="Posted on or after, YYYY-MM-DD.")
+    ] = None,
+    until: Annotated[
+        str | None, Option("--to", help="Posted on or before, YYYY-MM-DD.")
+    ] = None,
+    dry_run: Annotated[
+        bool, Option("--dry-run", help="Count the result and write nothing.")
+    ] = False,
+    unclassified: Annotated[
+        bool, Option("--unclassified", help="List the rows with no category.")
+    ] = False,
+) -> None:
+    """Assign merchants, categorize transactions and count the result."""
+    date_from = _parse_date("--from", since)
+    date_to = _parse_date("--to", until)
+
+    async def run() -> None:
+        async with session_scope(load_settings()) as session:
+            household_id = (await current_household(session)).id
+            # A dry run still needs merchants, so they are rolled back after.
+            savepoint = await session.begin_nested()
+            await assign_merchants(session, household_id)
+            result = await classify_household(
+                session, household_id, date_from, date_to, dry_run
+            )
+            items = (
+                await unclassified_review_items(session, household_id)
+                if unclassified
+                else []
+            )
+            ids = [i for item in items for i in item.transaction_ids]
+            details = await row_details(session, household_id, ids)
+            names = await merchant_names(session, household_id, ids)
+            if dry_run:
+                await savepoint.rollback()
+
+        for source in ("manual", "rule", "merchant", "suggestion", "unclassified"):
+            console.print("{}: {}", source, getattr(result, source))
+        for i in ids:
+            row = details[i]
+            console.print(
+                "{} {} {} {}",
+                row.ledger_date,
+                format_minor(row.amount_minor, row.currency),
+                console.escape(names[i]),
+                row.last4,
             )
 
     asyncio.run(run())

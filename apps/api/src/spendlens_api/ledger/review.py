@@ -10,7 +10,7 @@ from typing import Literal
 
 __all__ = ["ReviewItem", "ReviewKind", "TransferReview"]
 
-ReviewKind = Literal["ambiguous_transfer", "unmatched_card_payment"]
+ReviewKind = Literal["ambiguous_transfer", "unmatched_card_payment", "unclassified"]
 
 
 @dataclass(frozen=True)
