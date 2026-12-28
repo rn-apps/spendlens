@@ -90,3 +90,6 @@ coverage.xml
 
 # SpendLens local data: encrypted source files, their key, and reports
 .spendlens/
+
+# Local backups and scratch output
+.out/

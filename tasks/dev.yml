@@ -24,3 +24,23 @@ tasks:
     desc: Run the frontend dev server on port 4220, proxied to the API on port 8020.
     cmds:
       - API_PORT={{.API_PORT}} pnpm nx serve web --port {{.WEB_PORT}}
+
+  e2e:
+    desc: Run the end-to-end tests on a freshly seeded spendlens_e2e database.
+    cmds:
+      - task: :node:e2e
+
+  e2e:setup:
+    desc: Install the Chromium the end-to-end tests drive.
+    cmds:
+      - pnpm exec playwright install chromium
+
+  e2e:api:
+    desc: Seed spendlens_e2e and serve the API on port 8021 (Playwright runs this).
+    cmds:
+      - uv run --package spendlens-api python apps/web/e2e/seed.py --port 8021
+
+  e2e:web:
+    desc: Serve the frontend on port 4221 against port 8021 (Playwright runs this).
+    cmds:
+      - API_PORT=8021 pnpm nx serve web --port 4221

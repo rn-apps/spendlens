@@ -6,6 +6,17 @@
   "sourceRoot": "apps/web/src",
   "tags": [],
   "targets": {
+    "e2e": {
+      "cache": false,
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "tsc --noEmit -p apps/web/tsconfig.e2e.json",
+          "playwright test -c apps/web/playwright.config.ts"
+        ],
+        "parallel": false
+      }
+    },
     "build": {
       "configurations": {
         "development": {
