@@ -2,6 +2,7 @@ import csv
 import io
 import json
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ import pytest
 from spendlens_api.ingest.base import ParserKey, get_parser
 from spendlens_api.ingest.normalize import normalize_rows
 from spendlens_api.ingest.parsers import chase  # noqa: F401 - registers the parsers
+from spendlens_api.ingest.parsers.chase.common import classify_checking
 
 FIXTURES = Path(__file__).parent / "fixtures" / "chase"
 ACCOUNTS = {"card": "credit_card", "checking": "checking"}
@@ -99,7 +101,7 @@ def test_chase_csv_parsers_are_registered(account: str):
     found = parser(account)
 
     assert found.name == f"chase-{ACCOUNTS[account]}-csv"
-    assert found.version == "1"
+    assert found.version == ("1" if account == "card" else "2")
 
 
 def test_chase_csv_card_rows_have_dates_types_and_hints():
@@ -165,3 +167,9 @@ def test_chase_csv_checking_description_table(
     row = parser("checking").parse(text.encode()).rows[0]
 
     assert (row.transaction_type, row.merchant_text) == (kind, merchant)
+
+
+def test_chase_checking_autopay_to_chase_is_a_card_payment():
+    kind, merchant = classify_checking("Chase Autopay PPD ID: 4760", Decimal(-100))
+
+    assert (kind, merchant) == ("card_payment", "Chase")

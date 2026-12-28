@@ -185,7 +185,7 @@ def test_chase_pdf_parses_a_built_pdf(account: str):
 @pytest.mark.parametrize("account", ACCOUNTS)
 def test_chase_pdf_parsers_are_registered(account: str):
     assert parser(account).name == f"chase-{ACCOUNTS[account]}-pdf"
-    assert parser(account).version == "1"
+    assert parser(account).version == "2"
 
 
 def test_chase_pdf_card_rows_carry_types_detail_and_original_amount():
@@ -356,3 +356,107 @@ def test_chase_pdf_checking_total_line_without_a_space_ends_the_row():
     ]
 
     assert parse("checking", lines).rows == parse("checking").rows
+
+
+def card_lines(changes: dict[str, list[str]]) -> list[list[str]]:
+    """The card fixture with each line starting with a key swapped for its lines."""
+    return [
+        [
+            new
+            for line in page
+            for new in next(
+                (to for start, to in changes.items() if line.startswith(start)),
+                [line],
+            )
+        ]
+        for page in pages("card")
+    ]
+
+
+@pytest.mark.parametrize(
+    "printed",
+    ["Cash Advances 19.24%(v) $0.00 $0.00", "Cash Advances 19.245 $0.00 $0.00"],
+)
+def test_chase_pdf_card_rate_table_is_not_a_summary_figure(printed: str):
+    lines = card_lines({"Cash Advances": [], "Purchases 19.99%": [printed]})
+
+    summary = parse("card", lines).summary
+
+    assert summary is not None
+    assert "cash_advances" not in summary.fields
+
+
+def test_chase_pdf_card_box_without_fee_or_interest_lines_takes_the_totals():
+    lines = card_lines({"Fees Charged": [], "Interest Charged": []})
+
+    summary = parse("card", lines).summary
+
+    assert summary is not None
+    assert (summary.fields["fees"], summary.fields["interest"]) == (9500, 123)
+
+
+def test_chase_pdf_card_charge_takes_the_type_of_its_section():
+    lines = card_lines({"09/18 ": ["09/18 GYM *AnnualFee 12.34"]})
+
+    types = {row.description: row.transaction_type for row in parse("card", lines).rows}
+
+    assert types["GYM *AnnualFee"] == "purchase"
+
+
+@pytest.mark.parametrize(
+    ("description", "kind"),
+    [
+        ("AGENT FEE 890 SOME TRAVEL", "purchase"),
+        ("GYM *AnnualFee", "purchase"),
+        ("CHOCOLATE FEE SHOP", "purchase"),
+        ("ANNUAL MEMBERSHIP FEE", "fee"),
+        ("LATE FEE", "fee"),
+        ("LATE PAYMENT FEE", "fee"),
+        ("OVERLIMIT FEE", "fee"),
+        ("OVER LIMIT FEE", "fee"),
+        ("FOREIGN TRANSACTION FEE", "fee"),
+        ("CASH ADVANCE FEE", "fee"),
+        ("BALANCE TRANSFER FEE", "fee"),
+        ("RETURNED PAYMENT FEE", "fee"),
+    ],
+)
+def test_chase_pdf_card_charge_with_no_section_is_a_fee_only_if_a_card_fee(
+    description: str, kind: str
+):
+    headings = ["PAYMENTS AND OTHER CREDITS", "PURCHASE", "FEES CHARGED"]
+    lines = card_lines(
+        {heading: [] for heading in headings}
+        | {"09/18 ": [f"09/18 {description} 12.34"]}
+    )
+
+    types = {row.description: row.transaction_type for row in parse("card", lines).rows}
+
+    assert types[description] == kind
+
+
+def test_chase_pdf_card_balance_transfer_rows_are_transfers():
+    lines = card_lines(
+        {
+            "FEES CHARGED": [
+                "BALANCE TRANSFERS",
+                "09/30 SOME OLD CARD 50.00",
+                "FEES CHARGED",
+            ]
+        }
+    )
+
+    types = {row.description: row.transaction_type for row in parse("card", lines).rows}
+
+    assert types["SOME OLD CARD"] == "transfer"
+
+
+def test_chase_pdf_card_purchases_that_include_cash_are_marked():
+    lines = card_lines({"Purchases +": ["Purchases, Cash, Debits +$254.12"]})
+
+    summary = parse("card", lines).summary
+    plain = parse("card").summary
+
+    assert summary is not None and plain is not None
+    assert summary.fields["purchases"] == 25412
+    assert summary.extra == {"purchases_include_cash": 1}
+    assert "purchases_include_cash" not in plain.extra

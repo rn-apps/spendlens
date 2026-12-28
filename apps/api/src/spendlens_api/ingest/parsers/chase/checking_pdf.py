@@ -69,7 +69,7 @@ class ChaseCheckingPdfParser(PdfStatementParser):
     """Reads a checking statement; the section gives each amount its sign."""
 
     key = ParserKey(ISSUER, "checking", "pdf")
-    version = "1"
+    version = "2"
 
     def read_summary(self, text: PdfText) -> StatementSummary | None:
         """The checking summary. Lines it does not print count as zero.

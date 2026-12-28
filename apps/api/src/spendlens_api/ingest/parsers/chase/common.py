@@ -77,7 +77,7 @@ _INTEREST = re.compile(r"interest payment", re.IGNORECASE)
 _ZELLE = re.compile(r"zelle (?:payment|transfer) (?:from|to) (.+)", re.IGNORECASE)
 _CARD_PAYMENT = re.compile(
     r"crd autopay|crcardpmt|card online payment|credit crd|epay"
-    r"|payment to chase card",
+    r"|payment to chase card|chase autopay",
     re.IGNORECASE,
 )
 _TRANSFER = re.compile(

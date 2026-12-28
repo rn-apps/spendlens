@@ -37,6 +37,16 @@ _LABELS = {
     "finance_charges": r"Finance Charges",
     "closing_balance": r"New Balance",
 }
+# Some boxes leave out a line although the amount was charged.
+_TOTALS = {
+    "fees": r"TOTAL FEES FOR THIS PERIOD",
+    "interest": r"TOTAL INTEREST FOR THIS PERIOD",
+}
+# What names a fee on a row that no section heading covers.
+_CARD_FEE = re.compile(
+    r"\b(?:ANNUAL MEMBERSHIP|LATE(?: PAYMENT)?|OVERLIMIT|OVER LIMIT|FOREIGN TRANSACTION"
+    r"|CASH ADVANCE|BALANCE TRANSFER|RETURNED PAYMENT) FEE\b"
+)
 # Older statements print the dates on a line of their own.
 _PERIOD = re.compile(
     r"(?:Opening/Closing Date |^)(\d\d/\d\d/\d\d) ?- ?(\d\d/\d\d/\d\d)"
@@ -46,7 +56,7 @@ _SECTIONS = {
     "PURCHASE": "purchase",
     "PURCHASES": "purchase",
     "CASH ADVANCES": "cash_advance",
-    "BALANCE TRANSFERS": "other",
+    "BALANCE TRANSFERS": "transfer",
     "FEES CHARGED": "fee",
     "INTEREST CHARGED": "interest",
 }
@@ -91,17 +101,23 @@ def _type_of(section: str | None, description: str, printed: Decimal) -> str:
     text = description.upper()
     if printed < 0:
         return _credit_type(description)
-    if "ANNUAL" in text and "FEE" in text:
-        return "fee"
     if section and section != "credits":
         return section
     if "INTEREST CHARGE" in text:
         return "interest"
-    if re.search(r"\bFEE\b", text):
+    if _CARD_FEE.search(text):
         return "fee"
     if "CASH ADVANCE" in text:
         return "cash_advance"
     return "purchase"
+
+
+def _labelled(text: PdfText, label: str) -> re.Match[str] | None:
+    """The first line that has the label directly followed by an amount.
+
+    A number followed by `%` or another digit is a rate, not an amount.
+    """
+    return text.search(rf"(?:{label}) ?({PRINTED_AMOUNT})(?![%\d])")
 
 
 def _original(detail: list[str]) -> tuple[Decimal | None, str | None]:
@@ -119,7 +135,7 @@ class ChaseCardPdfParser(PdfStatementParser):
     """Reads a card statement. Printed charges are positive, so they flip."""
 
     key = ParserKey(ISSUER, "credit_card", "pdf")
-    version = "1"
+    version = "2"
 
     def read_summary(self, text: PdfText) -> StatementSummary | None:
         """The account summary box."""
@@ -133,9 +149,17 @@ class ChaseCardPdfParser(PdfStatementParser):
         period = text.search(_PERIOD.pattern)
         number = account_last4(text)
         fields: dict[str, int] = {}
+        extra: dict[str, int | str] = {}
         for name, label in _LABELS.items():
-            # The first line that has the label directly followed by an amount.
-            if match := text.search(rf"(?:{label}) ?({PRINTED_AMOUNT})"):
+            if match := _labelled(text, label):
+                fields[name] = minor_of(match[1])
+                if match[0].startswith("Purchases, Cash, Debits"):
+                    extra["purchases_include_cash"] = 1
+        for name, label in _TOTALS.items():
+            # A finance charge line stands in for the interest line.
+            if name == "interest" and "finance_charges" in fields:
+                continue
+            if name not in fields and (match := _labelled(text, label)):
                 fields[name] = minor_of(match[1])
         if not (period and number and "closing_balance" in fields):
             return None
@@ -143,7 +167,6 @@ class ChaseCardPdfParser(PdfStatementParser):
             return None
         if "payments_credits" in fields:
             fields["payments_credits"] = abs(fields["payments_credits"])
-        extra: dict[str, int | str] = {}
         if "overdrafts" in fields:
             extra["overdrafts"] = fields.pop("overdrafts")
         if "finance_charges" in fields:
