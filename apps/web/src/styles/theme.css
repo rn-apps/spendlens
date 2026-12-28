@@ -7,3 +7,27 @@
 
   --rnf-font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
+
+/*
+ * The selected option of every segmented control is the solid accent. Outside
+ * any layer, so that it wins over the kit's `rnf` layer; forced colours keep
+ * the kit's system colours.
+ */
+@media not (forced-colors: active) {
+  rnf-segmented-control {
+    color: var(--rnf-text-subtle);
+  }
+
+  rnf-segmented-control .rnf-segment-input:checked + .rnf-segment-face {
+    background-color: var(--rnf-accent);
+    color: var(--rnf-on-accent);
+    font-weight: 600;
+  }
+
+  /* The kit's outline is inside the option, in the accent. */
+  rnf-segmented-control
+    .rnf-segment-input:checked:focus-visible
+    + .rnf-segment-face {
+    outline-color: var(--rnf-on-accent);
+  }
+}

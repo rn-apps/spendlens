@@ -5,7 +5,7 @@ import { booleanAttribute, Component, input } from '@angular/core';
   selector: 'app-kpi-card',
   host: { class: 'block rounded-lg border border-border bg-surface-1 p-4' },
   template: `
-    <p class="text-sm text-muted">{{ label() }}</p>
+    <p class="text-sm text-subtle">{{ label() }}</p>
     <p class="text-2xl font-semibold tabular-nums" data-testid="kpi-value">
       {{ value() }}
     </p>
@@ -13,7 +13,7 @@ import { booleanAttribute, Component, input } from '@angular/core';
       <p
         class="text-sm"
         [class.text-subtle]="!alert()"
-        [class.text-danger]="alert()">
+        [class.text-(--app-accent-2-text)]="alert()">
         {{ text }}
       </p>
     }

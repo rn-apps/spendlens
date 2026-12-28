@@ -8,13 +8,13 @@
   <app-rail [apiState]="apiState()" />
   <header
     data-testid="top-bar"
-    class="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-surface-1 px-3 py-1.5 min-[820px]:hidden">
+    class="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-surface-0 px-3 py-1.5 min-[820px]:hidden">
     <div
       aria-hidden="true"
       class="flex size-9 flex-none items-center justify-center rounded-full bg-accent text-on-accent">
       <app-icon name="search" class="size-5" />
     </div>
-    <p class="text-lg font-semibold text-accent">SpendLens</p>
+    <p class="text-lg font-semibold">SpendLens</p>
     <div class="ms-auto flex items-center gap-2">
       @if (reviewCount(); as count) {
         <a
@@ -22,7 +22,7 @@
           class="flex min-h-11 items-center gap-1.5 rounded px-2 text-sm hover:bg-surface-2">
           Review
           <span
-            class="rounded-full bg-(--app-accent-2) px-2 text-xs leading-5 text-(--app-on-accent-2) tabular-nums">
+            class="rounded-full bg-(--app-accent-2-muted) px-2 text-xs leading-5 font-semibold text-(--app-accent-2-text) tabular-nums">
             &ngsp;{{ count }}
           </span>
         </a>
@@ -34,7 +34,7 @@
         aria-label="Open menu"
         aria-haspopup="dialog"
         [attr.aria-expanded]="menuOpen()"
-        class="flex size-11 flex-none cursor-pointer items-center justify-center rounded text-muted hover:bg-surface-2"
+        class="flex size-11 flex-none cursor-pointer items-center justify-center rounded hover:bg-surface-2"
         (click)="openMenu(menuButton)">
         <app-icon name="menu" class="size-5" />
       </button>

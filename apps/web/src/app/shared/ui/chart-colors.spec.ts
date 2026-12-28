@@ -11,6 +11,7 @@ describe('chart colours', () => {
     const before = document.body.childElementCount;
     const colours = TestBed.inject(CHART_COLORS)();
     expect(colours.series).toHaveLength(8);
+    expect(colours).toHaveProperty('muted', expect.any(String));
     expect(document.body.childElementCount).toBe(before);
   });
 });

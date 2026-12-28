@@ -56,9 +56,8 @@ const ROLES: Record<string, string> = {
   '--rnf-focus': 'accent',
   '--rnf-accent-muted': 'accent-muted',
   '--rnf-on-accent': 'on-accent',
-  '--app-accent-2': 'accent-2',
   '--app-accent-2-text': 'accent-2-text',
-  '--app-on-accent-2': 'on-accent-2',
+  '--app-accent-2-muted': 'accent-2-muted',
   '--app-chart-1': 'accent',
   ...Object.fromEntries(CHARTS.map((role) => [`--app-${role}`, role])),
   '--app-chart-other': 'chart-other',
@@ -121,12 +120,34 @@ describe('palettes', () => {
       ['surface-0', 'surface-1'],
     );
     reaches(4.5, ['on-accent'], ['accent']);
-    reaches(4.5, ['on-accent-2'], ['accent-2']);
+    reaches(4.5, ['accent-2-text'], ['accent-2-muted']);
+    reaches(4.5, ['accent'], ['accent-muted']);
+    reaches(4.5, ['text-subtle', 'text-muted', 'accent'], ['surface-3']);
+    reaches(4.5, ['text-subtle', 'text-muted'], ['surface-2']);
     reaches(
       3,
       ['accent', 'border-strong', ...CHARTS, 'chart-other'],
       ['surface-1'],
     );
+  });
+
+  it('each tint is its base over the card', () => {
+    const channels = (hex: string) =>
+      [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+    for (const [name, palette] of palettes) {
+      const card = channels(palette.get('surface-1') ?? '');
+      for (const [tint, base, share] of [
+        ['accent-muted', 'accent', 0.16],
+        ['accent-2-muted', 'accent-2', 0.18],
+      ] as const) {
+        const expected = channels(palette.get(base) ?? '').map((c, i) =>
+          Math.round(c * share + card[i] * (1 - share)),
+        );
+        expect(channels(palette.get(tint) ?? ''), `${name} ${tint}`).toEqual(
+          expected,
+        );
+      }
+    }
   });
 
   it('maps every token to one light and one dark palette', () => {

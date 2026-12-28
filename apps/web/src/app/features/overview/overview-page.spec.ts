@@ -170,7 +170,12 @@ describe('OverviewPage', () => {
     expect(cards[1]).toContain('12% less than the previous period');
     expect(cards[3]).not.toContain('previous period');
     expect(cards[4]).toContain('$11.00');
-    expect(region('figures').querySelectorAll('.text-danger')).toHaveLength(1);
+    expect(
+      region('figures').querySelectorAll(
+        '[class~="text-(--app-accent-2-text)"]',
+      ),
+    ).toHaveLength(1);
+    expect(region('figures').querySelectorAll('.text-danger')).toHaveLength(0);
   });
 
   it('links each figure to exactly its transactions', async () => {

@@ -13,7 +13,8 @@ export interface ChartCategory {
 
 /**
  * One value per category, in minor units. The series with the key `other` is
- * drawn in the neutral colour.
+ * drawn in the neutral colour, and the one with the key `income` in the muted
+ * accent with an accent outline.
  */
 export interface ChartSeries {
   key: string;
@@ -129,10 +130,20 @@ export class Chart {
         type: type === 'line' ? 'line' : 'bar',
         stack: type === 'stacked-bar' ? 'total' : undefined,
         data: series.values,
-        itemStyle: {
-          color:
-            colors.series[series.key === 'other' ? neutral : next++ % neutral],
-        },
+        itemStyle:
+          series.key === 'income'
+            ? // The muted fill alone is too faint on the card to be seen.
+              {
+                color: colors.muted,
+                borderColor: colors.series[0],
+                borderWidth: 1,
+              }
+            : {
+                color:
+                  colors.series[
+                    series.key === 'other' ? neutral : next++ % neutral
+                  ],
+              },
       })),
     };
   });

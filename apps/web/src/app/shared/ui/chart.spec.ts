@@ -14,7 +14,7 @@ interface Option {
     type: string;
     stack?: string;
     data: number[];
-    itemStyle: { color: string };
+    itemStyle: { color: string; borderColor?: string; borderWidth?: number };
   }[];
 }
 
@@ -57,6 +57,7 @@ describe('Chart', () => {
               text: scheme,
               line: scheme,
               surface: scheme,
+              muted: `${scheme}-muted`,
             };
           },
         },
@@ -102,6 +103,29 @@ describe('Chart', () => {
     expect(option().series.map((s) => s.itemStyle.color)).toEqual([
       `${scheme}-0`,
       `${scheme}-9`,
+    ]);
+  });
+
+  it('draws income as an outlined tint', async () => {
+    await render();
+    fixture.componentRef.setInput(
+      'series',
+      ['net', 'income', 'food'].map((key) => ({
+        key,
+        label: key,
+        values: [1, 2],
+      })),
+    );
+    await fixture.whenStable();
+    const scheme = document.documentElement.style.colorScheme;
+    expect(option().series.map((s) => s.itemStyle)).toEqual([
+      { color: `${scheme}-0` },
+      {
+        color: `${scheme}-muted`,
+        borderColor: `${scheme}-0`,
+        borderWidth: 1,
+      },
+      { color: `${scheme}-1` },
     ]);
   });
 

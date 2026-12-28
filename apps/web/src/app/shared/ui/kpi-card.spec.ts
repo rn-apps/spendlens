@@ -15,4 +15,23 @@ describe('KpiCard', () => {
     expect(value?.textContent?.trim()).toBe('$12.00');
     expect(value?.classList).toContain('tabular-nums');
   });
+
+  it('marks a rise in the second accent, not as danger', async () => {
+    const fixture = TestBed.createComponent(KpiCard);
+    fixture.componentRef.setInput('label', 'Spent');
+    fixture.componentRef.setInput('value', '$12.00');
+    fixture.componentRef.setInput('hint', 'Up 5%');
+    fixture.componentRef.setInput('alert', true);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const hint = () => el.querySelector('p:last-of-type') as HTMLElement;
+    expect(hint().classList).toContain('text-(--app-accent-2-text)');
+    expect(hint().classList).not.toContain('text-danger');
+    expect(hint().classList).not.toContain('text-subtle');
+
+    fixture.componentRef.setInput('alert', false);
+    await fixture.whenStable();
+    expect(hint().classList).toContain('text-subtle');
+    expect(hint().classList).not.toContain('text-(--app-accent-2-text)');
+  });
 });
