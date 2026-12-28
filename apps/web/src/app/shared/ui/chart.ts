@@ -1,0 +1,138 @@
+import { Component, computed, inject, input, output } from '@angular/core';
+import { ColorModeService } from '@rn-forge/ng/core';
+import type { ECElementEvent, EChartsCoreOption } from 'echarts/core';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { CHART_COLORS } from './chart-colors';
+
+export type ChartType = 'bar' | 'stacked-bar' | 'line';
+
+export interface ChartCategory {
+  key: string;
+  label: string;
+}
+
+/**
+ * One value per category, in minor units. The series with the key `other` is
+ * drawn in the neutral colour.
+ */
+export interface ChartSeries {
+  key: string;
+  label: string;
+  values: number[];
+}
+
+export interface ChartDatum {
+  categoryKey: string;
+  seriesKey: string;
+}
+
+/** A bar or line chart, with a table of the same numbers for screen readers. */
+@Component({
+  selector: 'app-chart',
+  imports: [NgxEchartsDirective],
+  host: { class: 'block' },
+  template: `
+    <div
+      echarts
+      class="h-72 w-full"
+      role="img"
+      [attr.aria-label]="label()"
+      [options]="options()"
+      (chartClick)="clicked($event)"></div>
+    <table class="sr-only">
+      <caption>
+        {{
+          label()
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Category</th>
+          @for (item of series(); track item.key) {
+            <th scope="col">{{ item.label }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (category of categories(); track category.key; let i = $index) {
+          <tr>
+            <th scope="row">{{ category.label }}</th>
+            @for (item of series(); track item.key) {
+              <td>{{ format()(item.values[i]) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  `,
+})
+export class Chart {
+  readonly type = input.required<ChartType>();
+  readonly categories = input.required<ChartCategory[]>();
+  readonly series = input.required<ChartSeries[]>();
+  /** Turns an amount in minor units into the text shown. */
+  readonly format = input.required<(value: number) => string>();
+  /** The chart's name for assistive technology. */
+  readonly label = input.required<string>();
+  readonly datumClick = output<ChartDatum>();
+
+  private readonly colorMode = inject(ColorModeService);
+  private readonly readColors = inject(CHART_COLORS);
+
+  protected readonly options = computed<EChartsCoreOption>(() => {
+    // The page's colours follow the scheme, so read them again when it changes.
+    this.colorMode.resolved();
+    const colors = this.readColors();
+    const neutral = colors.series.length - 1;
+    const type = this.type();
+    const format = this.format();
+    const text = { color: colors.text };
+    const axisLine = { lineStyle: { color: colors.line } };
+    let next = 0;
+    return {
+      color: colors.series,
+      grid: { left: 8, right: 8, top: 40, bottom: 8, containLabel: true },
+      legend: { show: this.series().length > 1, textStyle: text },
+      tooltip: {
+        backgroundColor: colors.surface,
+        borderColor: colors.line,
+        textStyle: text,
+        valueFormatter: (value: number) => format(value),
+      },
+      xAxis: {
+        type: 'category',
+        data: this.categories().map((category) => category.label),
+        axisLabel: text,
+        axisLine,
+      },
+      yAxis: {
+        type: 'value',
+        // Ticks stay whole minor units.
+        minInterval: 1,
+        axisLabel: { ...text, formatter: (value: number) => format(value) },
+        splitLine: axisLine,
+      },
+      series: this.series().map((series) => ({
+        name: series.label,
+        type: type === 'line' ? 'line' : 'bar',
+        stack: type === 'stacked-bar' ? 'total' : undefined,
+        data: series.values,
+        itemStyle: {
+          color:
+            colors.series[series.key === 'other' ? neutral : next++ % neutral],
+        },
+      })),
+    };
+  });
+
+  protected clicked({ seriesIndex, dataIndex }: ECElementEvent): void {
+    const series = this.series()[seriesIndex ?? -1];
+    const category = this.categories()[dataIndex];
+    if (series && category) {
+      this.datumClick.emit({
+        categoryKey: category.key,
+        seriesKey: series.key,
+      });
+    }
+  }
+}

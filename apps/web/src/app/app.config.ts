@@ -8,6 +8,7 @@ import {
   provideRnForgeColorMode,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
+import { provideEchartsCore } from 'ngx-echarts';
 import { appRoutes } from './app.routes';
 import { provideApiClient } from './core/api-client';
 
@@ -19,5 +20,6 @@ export const appConfig: ApplicationConfig = {
     ...provideApiClient(),
     provideRnForgeCoreConfig({ appName: 'spendlens' }),
     provideRnForgeColorMode({ storageKey: 'spendlens.theme' }),
+    provideEchartsCore({ echarts: () => import('./shared/ui/echarts') }),
   ],
 };
