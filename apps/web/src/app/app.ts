@@ -2,6 +2,7 @@ import { HttpStatusCode } from '@angular/common/http';
 import { Component, OnInit, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { problemMessage } from '@rn-forge/ng/core';
+import { RnfToastStack } from '@rn-forge/ng-tailwind';
 import { livezList } from './api/client';
 import { ApiState } from './shell/api-state';
 import { Shell } from './shell/shell';
@@ -13,7 +14,7 @@ const failure = (status: number) =>
     : `The API answered with status ${status}.`;
 
 @Component({
-  imports: [RouterOutlet, Shell],
+  imports: [RnfToastStack, RouterOutlet, Shell],
   selector: 'app-root',
   templateUrl: './app.html',
 })

@@ -43,6 +43,10 @@ const items = (count: number, name: string) =>
 
 const answer: Answer = (path, query) => {
   switch (path) {
+    case '/v1/categories':
+      return {
+        items: [{ id: 4, name: 'Food', children: [{ id: 5, name: 'Dining' }] }],
+      };
     case '/v1/accounts':
       return {
         items: [
@@ -253,5 +257,10 @@ describe('OverviewPage', () => {
     await answerAll(http, answer);
     await fixture.whenStable();
     expect(region('figures')).not.toBeNull();
+  });
+
+  it('names the chosen category from the category tree', async () => {
+    await render('/overview?categoryId=5');
+    expect(textOf(el)).toContain('Category: Dining');
   });
 });

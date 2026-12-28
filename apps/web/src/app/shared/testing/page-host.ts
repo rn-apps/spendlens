@@ -9,6 +9,7 @@ import {
   withComponentInputBinding,
 } from '@angular/router';
 import { provideRnForgeColorMode } from '@rn-forge/ng/core';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { provideEchartsCore } from 'ngx-echarts';
 import { provideApiClient } from '../../core/api-client';
 import { TODAY } from '../filter-state';
@@ -40,6 +41,7 @@ export function setUpPage(path: string, page: Type<unknown>): void {
       provideHttpClient(withFetch()),
       provideHttpClientTesting(),
       ...provideApiClient(),
+      provideRnfToasts({ closeLabel: 'Dismiss' }),
       provideRnForgeColorMode({ storageKey: 'spendlens.theme' }),
       provideEchartsCore({ echarts: { init: () => chart } }),
       {

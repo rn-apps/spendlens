@@ -1,0 +1,148 @@
+<app-page-header heading="Transactions">
+  <a rnfButton [href]="exportUrl()" download="transactions.csv">Export CSV</a>
+</app-page-header>
+<app-filter-bar
+  class="mb-2"
+  [accounts]="reference.accounts()"
+  [people]="reference.people()"
+  [categories]="reference.categories()"
+  [merchants]="merchants()" />
+
+<div class="mb-2 flex flex-wrap items-center gap-3">
+  <label class="min-w-0 flex-1 basis-48">
+    <span class="sr-only">Search</span>
+    <input
+      type="search"
+      class="w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+      placeholder="Search"
+      [value]="search()"
+      (input)="searchFor($event)" />
+  </label>
+  <label class="flex items-center gap-2">
+    Type
+    <select
+      class="rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+      (change)="showType($event)">
+      <option value="" [selected]="type() === ''">All</option>
+      @if (type() === 'several') {
+        <option value="several" selected disabled>Several</option>
+      }
+      @for (option of types; track option.value) {
+        <option [value]="option.value" [selected]="type() === option.value">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+  </label>
+  <label class="flex items-center gap-2">
+    <input
+      type="checkbox"
+      data-testid="uncategorized"
+      [checked]="uncategorized()"
+      (change)="showUncategorized($event)" />
+    Uncategorized
+  </label>
+  <rnf-segmented-control
+    label="Sort by"
+    [options]="sorts"
+    [value]="sort()"
+    (valueChange)="showSort($event)" />
+</div>
+
+@if (chips().length) {
+  <div class="mb-2 flex flex-wrap gap-2">
+    @for (chip of chips(); track chip.label) {
+      <rnf-selection-chip
+        [count]="1"
+        [label]="chip.label"
+        [clearLabel]="'Remove ' + chip.label"
+        (cleared)="show(chip.remove)" />
+    }
+  </div>
+}
+
+<app-load-state
+  [loading]="data.isLoading()"
+  [problem]="problem()"
+  [empty]="empty()"
+  emptyHeading="No transactions here"
+  emptyText="Import a statement, or remove a filter."
+  (retry)="data.reload()">
+  @if (view(); as view) {
+    <p class="my-3" role="status">
+      {{ view.summary }} · Total
+      <span class="tabular-nums">{{ view.total }}</span>
+    </p>
+    <!-- Roles are stated because the narrow layout changes the display. -->
+    <table class="block w-full sm:table" role="table" data-testid="rows">
+      <thead class="hidden sm:table-header-group" role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader" class="text-left">Date</th>
+          <th scope="col" role="columnheader" class="text-left">Merchant</th>
+          <th scope="col" role="columnheader" class="text-left">Category</th>
+          <th scope="col" role="columnheader" class="text-left">Account</th>
+          <th scope="col" role="columnheader" class="text-right">Amount</th>
+        </tr>
+      </thead>
+      <tbody
+        class="block divide-y divide-border sm:table-row-group"
+        role="rowgroup">
+        @for (row of view.rows; track row.id) {
+          <tr
+            class="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] gap-x-2 py-2 hover:bg-surface-2 sm:table-row"
+            role="row"
+            (click)="open(row.id)">
+            <td
+              role="cell"
+              class="col-start-1 row-start-2 text-sm text-muted sm:py-2 sm:pr-3 sm:text-base sm:whitespace-nowrap">
+              {{ formatDate(row.date) }}
+            </td>
+            <td
+              role="cell"
+              class="col-span-3 col-start-1 row-start-1 min-w-0 break-words sm:pr-3">
+              <a
+                class="underline"
+                [routerLink]="[]"
+                [queryParams]="{ tx: row.id }"
+                queryParamsHandling="merge"
+                (click)="$event.stopPropagation()">
+                {{ row.name }}
+              </a>
+              @if (row.status === 'review') {
+                <span class="text-sm text-muted">(in review)</span>
+              }
+            </td>
+            <td
+              role="cell"
+              class="col-start-2 row-start-2 min-w-0 truncate text-sm text-muted sm:pr-3 sm:text-base sm:whitespace-normal">
+              {{ row.categoryName ?? 'Uncategorized' }}
+            </td>
+            <td
+              role="cell"
+              class="col-span-2 col-start-3 row-start-2 min-w-0 truncate text-right text-sm text-muted sm:pr-3 sm:text-left sm:text-base sm:whitespace-normal">
+              {{ row.accountName }}
+            </td>
+            <td
+              role="cell"
+              class="col-start-4 row-start-1 text-right tabular-nums">
+              {{ row.amount }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (moreProblem(); as message) {
+      <p class="mt-2 text-danger" role="alert">{{ message }}</p>
+    }
+    @if (view.more) {
+      <button
+        rnfButton
+        type="button"
+        class="mt-3"
+        [disabled]="loadingMore()"
+        (click)="loadMore()">
+        Load more
+      </button>
+    }
+  }
+</app-load-state>

@@ -26,6 +26,10 @@ const within = [
 const answer: Answer = (path, query) => {
   const drilled = query.get('dimension') === 'category';
   switch (path) {
+    case '/v1/categories':
+      return {
+        items: [{ id: 4, name: 'Food', children: [{ id: 5, name: 'Dining' }] }],
+      };
     case '/v1/analytics/summary':
       return {
         currency: 'USD',
@@ -185,5 +189,10 @@ describe('SpendingPage', () => {
     button('Retry')?.click();
     await settle();
     expect(rows()).toHaveLength(11);
+  });
+
+  it('names the chosen category from the category tree', async () => {
+    await render('/spending?categoryId=5');
+    expect(textOf(el)).toContain('Category: Dining');
   });
 });

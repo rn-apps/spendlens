@@ -1,0 +1,100 @@
+<app-page-header
+  heading="Import"
+  description="Add statement and export files to an account." />
+
+<app-load-state
+  [loading]="reference.loading()"
+  [problem]="reference.problem()"
+  [empty]="reference.accounts().length === 0"
+  emptyHeading="No accounts yet"
+  emptyText="Add one with spendlens account add, then reload this page."
+  (retry)="reference.reload()">
+  <label class="mb-3 flex flex-wrap items-center gap-2">
+    Account
+    <select
+      class="max-w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+      (change)="choose($event)">
+      <option value="" [selected]="accountId() === null">
+        Choose an account
+      </option>
+      @for (account of reference.accounts(); track account.id) {
+        <option [value]="account.id" [selected]="accountId() === account.id">
+          {{ account.label }} ({{ account.group }})
+        </option>
+      }
+    </select>
+  </label>
+  <div
+    class="rounded-lg border-2 border-dashed border-border-strong p-4"
+    data-testid="drop"
+    [class.bg-surface-2]="dragging()"
+    (dragover)="dragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="drop($event)">
+    <p class="mb-2">
+      @if (accountId() === null) {
+        Choose an account first.
+      } @else {
+        Drop files here, or choose them.
+      }
+    </p>
+    <input
+      #picker
+      type="file"
+      multiple
+      class="max-w-full file:mr-3 file:rounded-control file:border file:border-border-strong file:bg-surface-1 file:px-3 file:py-1 enabled:file:cursor-pointer disabled:text-muted"
+      aria-label="Statement files"
+      [disabled]="accountId() === null"
+      (change)="pick(picker)" />
+  </div>
+</app-load-state>
+
+@if (uploads().length) {
+  <ul
+    class="mt-4 divide-y divide-border"
+    data-testid="files"
+    aria-live="polite">
+    @for (item of uploads(); track item.key) {
+      <li class="py-2 break-words">
+        <span class="font-semibold">{{ item.file.name }}</span>
+        <span class="block" [class.text-danger]="item.state === 'failed'">
+          {{ item.text }}
+        </span>
+      </li>
+    }
+  </ul>
+}
+
+<h2 class="mt-6 mb-2 text-lg font-semibold">Import history</h2>
+<app-load-state
+  [loading]="history.isLoading() && !jobs().length"
+  [problem]="historyProblem()"
+  [empty]="jobs().length === 0"
+  emptyHeading="Nothing imported yet"
+  emptyText="Choose an account and add a statement."
+  (retry)="history.reload()">
+  <ul class="divide-y divide-border">
+    @for (job of jobs(); track job.id) {
+      <li class="py-2 break-words">
+        <span class="font-semibold">{{ job.fileName }}</span>
+        <span class="block text-sm text-muted">
+          {{ formatDate(job.startedAt.slice(0, 10)) }} · {{ job.accountName }} ·
+          {{ job.status }}
+        </span>
+        <span class="block text-sm">
+          {{ job.rowsRead }} read, {{ job.rowsNew }} new,
+          {{ job.rowsMatched }} matched, {{ job.rowsDuplicate }} duplicate,
+          {{ job.rowsSkipped }} skipped
+        </span>
+      </li>
+    }
+  </ul>
+  @if (moreProblem(); as message) {
+    <p class="mt-2 text-danger" role="alert">{{ message }}</p>
+  }
+  @if (more()) {
+    <button rnfButton type="button" class="mt-3" (click)="loadMore()">
+      Load more
+    </button>
+  }
+</app-load-state>

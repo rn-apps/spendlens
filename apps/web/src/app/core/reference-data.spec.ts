@@ -9,7 +9,7 @@ import { provideApiClient } from './api-client';
 import { ReferenceData } from './reference-data';
 
 describe('ReferenceData', () => {
-  it('loads the accounts and people once, as filter options', async () => {
+  it('loads the accounts, people and categories once, as filter options', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withFetch()),
@@ -39,10 +39,28 @@ describe('ReferenceData', () => {
                 },
               ],
             }
-          : { items: [{ id: 3, name: 'Sam' }] },
+          : path === '/v1/categories'
+            ? {
+                items: [
+                  {
+                    id: 4,
+                    name: 'Food',
+                    children: [{ id: 5, name: 'Dining' }],
+                  },
+                ],
+              }
+            : { items: [{ id: 3, name: 'Sam' }] },
     );
 
-    expect(seen.sort()).toEqual(['/v1/accounts', '/v1/people']);
+    expect(seen.sort()).toEqual([
+      '/v1/accounts',
+      '/v1/categories',
+      '/v1/people',
+    ]);
+    expect(data.categories()).toEqual([
+      { id: 4, label: 'Food', group: 'Food' },
+      { id: 5, label: 'Dining', group: 'Food' },
+    ]);
     expect(data.accounts()).toEqual([
       { id: 1, label: 'Everyday', group: 'Bank A' },
       { id: 2, label: 'Card', group: 'Bank B' },

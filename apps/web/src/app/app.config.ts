@@ -8,6 +8,7 @@ import {
   provideRnForgeColorMode,
   provideRnForgeCoreConfig,
 } from '@rn-forge/ng/core';
+import { provideRnfToasts } from '@rn-forge/ng-tailwind';
 import { provideEchartsCore } from 'ngx-echarts';
 import { appRoutes } from './app.routes';
 import { provideApiClient } from './core/api-client';
@@ -20,6 +21,7 @@ export const appConfig: ApplicationConfig = {
     ...provideApiClient(),
     provideRnForgeCoreConfig({ appName: 'spendlens' }),
     provideRnForgeColorMode({ storageKey: 'spendlens.theme' }),
+    provideRnfToasts({ closeLabel: 'Dismiss' }),
     provideEchartsCore({ echarts: () => import('./shared/ui/echarts') }),
   ],
 };
