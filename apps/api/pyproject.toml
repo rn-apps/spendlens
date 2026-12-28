@@ -32,9 +32,22 @@ venvPath = "../.."
 
 [tool.pytest.ini_options]
 addopts = "-ra --import-mode=importlib -n auto"
+pythonpath = ["tests"]
+rn_forge_postgres_dsn_env = "SPENDLENS_TEST_POSTGRES_DSN"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["ANN", "D", "PLR2004", "S101"]
+
+[tool.workspace-ci.integration.postgres]
+image = "postgres:17"
+ports = ["5432:5432"]
+health-cmd = "pg_isready -U ci"
+[tool.workspace-ci.integration.postgres.env]
+POSTGRES_USER = "ci"
+POSTGRES_PASSWORD = "ci"
+POSTGRES_DB = "ci"
+[tool.workspace-ci.integration.postgres.expose]
+SPENDLENS_TEST_POSTGRES_DSN = "postgresql://ci:ci@localhost:5432/ci"
 
 [tool.uv.build-backend]
 module-name = "spendlens_api"
