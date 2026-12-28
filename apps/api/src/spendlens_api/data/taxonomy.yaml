@@ -1,0 +1,128 @@
+# The seeded spending categories. A category is matched on its slug, so a slug
+# never changes once released. A subcategory has its parent's kind unless it
+# states its own.
+categories:
+  - slug: food
+    name: Food
+    kind: essential
+    children:
+      - {slug: food/groceries, name: Groceries}
+      - {slug: food/restaurants, name: Restaurants, kind: discretionary}
+      - {slug: food/fast-food, name: Fast food, kind: discretionary}
+      - {slug: food/coffee, name: Coffee, kind: discretionary}
+      - {slug: food/alcohol, name: Alcohol and bars, kind: discretionary}
+  - slug: travel
+    name: Travel
+    kind: discretionary
+    children:
+      - {slug: travel/flights, name: Flights}
+      - {slug: travel/hotels, name: Hotels}
+      - {slug: travel/car-rental, name: Car rental}
+      - {slug: travel/other-travel, name: Other travel}
+  - slug: transport
+    name: Transport
+    kind: essential
+    children:
+      - {slug: transport/fuel, name: Fuel}
+      - {slug: transport/parking-tolls, name: Parking and tolls}
+      - {slug: transport/public-transit, name: Public transit}
+      - {slug: transport/rideshare, name: Rideshare, kind: discretionary}
+      - {slug: transport/car-maintenance, name: Car maintenance}
+  - slug: utilities
+    name: Utilities
+    kind: essential
+    children:
+      - {slug: utilities/electricity, name: Electricity}
+      - {slug: utilities/gas, name: Gas}
+      - {slug: utilities/water, name: Water}
+      - {slug: utilities/internet, name: Internet}
+      - {slug: utilities/phone, name: Phone}
+      - {slug: utilities/other-utilities, name: Other utilities}
+  - slug: shopping
+    name: Shopping
+    kind: discretionary
+    children:
+      - {slug: shopping/general, name: General merchandise}
+      - {slug: shopping/clothing, name: Clothing}
+      - {slug: shopping/electronics, name: Electronics}
+      - {slug: shopping/books, name: Books}
+  - slug: health
+    name: Health
+    kind: essential
+    children:
+      - {slug: health/medical, name: Medical}
+      - {slug: health/pharmacy, name: Pharmacy}
+      - {slug: health/dental, name: Dental}
+      - {slug: health/vision, name: Vision}
+  - slug: home
+    name: Home
+    kind: essential
+    children:
+      - {slug: home/furnishings, name: Furnishings, kind: discretionary}
+      - {slug: home/maintenance, name: Maintenance and repairs}
+      - {slug: home/appliances, name: Appliances}
+      - {slug: home/garden, name: Garden, kind: discretionary}
+  - slug: housing
+    name: Housing
+    kind: essential
+    children:
+      - {slug: housing/rent, name: Rent}
+      - {slug: housing/mortgage, name: Mortgage}
+      - {slug: housing/hoa, name: HOA dues}
+      - {slug: housing/property-tax, name: Property tax}
+  - slug: insurance
+    name: Insurance
+    kind: essential
+    children:
+      - {slug: insurance/car-insurance, name: Car insurance}
+      - {slug: insurance/home-insurance, name: Home insurance}
+      - {slug: insurance/health-insurance, name: Health insurance}
+      - {slug: insurance/life-insurance, name: Life insurance}
+  - slug: fees
+    name: Fees and interest
+    kind: essential
+    children:
+      - {slug: fees/bank-fees, name: Bank fees}
+      - {slug: fees/interest, name: Interest charges}
+      - {slug: fees/annual-fees, name: Annual fees}
+  - slug: entertainment
+    name: Entertainment
+    kind: discretionary
+    children:
+      - {slug: entertainment/events, name: Events}
+      - {slug: entertainment/streaming, name: Streaming}
+      - {slug: entertainment/games, name: Games}
+      - {slug: entertainment/hobbies, name: Hobbies}
+  - slug: gifts
+    name: Gifts and donations
+    kind: discretionary
+    children:
+      - {slug: gifts/donations, name: Donations}
+      - {slug: gifts/gifts-given, name: Gifts given}
+  - slug: services
+    name: Services
+    kind: discretionary
+    children:
+      - {slug: services/professional, name: Professional services}
+      - {slug: services/household-services, name: Household services}
+      - {slug: services/shipping, name: Shipping and postage}
+  - slug: personal
+    name: Personal
+    kind: discretionary
+    children:
+      - {slug: personal/personal-care, name: Personal care}
+      - {slug: personal/fitness, name: Fitness}
+      - {slug: personal/subscriptions, name: Subscriptions}
+  - slug: education
+    name: Education
+    kind: discretionary
+    children:
+      - {slug: education/courses, name: Courses}
+      - {slug: education/tuition, name: Tuition, kind: essential}
+  - slug: income
+    name: Income
+    kind: essential
+    children:
+      - {slug: income/salary, name: Salary}
+      - {slug: income/interest-income, name: Interest income}
+      - {slug: income/other-income, name: Other income}

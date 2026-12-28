@@ -30,10 +30,10 @@ starting the review workflow.
 | [F1.1 — Dependencies, settings and the CLI entry point](../../specs/epics/E1-foundation/F1.1-dependencies-and-settings.md) | E1 | Closed |
 | [F1.2 — Postgres for development and tests](../../specs/epics/E1-foundation/F1.2-postgres-and-harness.md) | E1 | Closed |
 | [F1.3 — Schema v1 and migrations](../../specs/epics/E1-foundation/F1.3-schema-v1.md) | E1 | Closed |
-| [F1.4 — Seeded taxonomy and money semantics](../../specs/epics/E1-foundation/F1.4-taxonomy-and-semantics.md) | E1 | Active |
+| [F1.4 — Seeded taxonomy and money semantics](../../specs/epics/E1-foundation/F1.4-taxonomy-and-semantics.md) | E1 | Closed |
 | [F1.5 — Household inputs and redacted fixtures](../../specs/epics/E1-foundation/F1.5-inputs-and-fixtures.md) | E1 | New |
 | [F1.6 — Adopt pykit Release 12](../../specs/epics/E1-foundation/F1.6-pykit-release-12.md) | E1 | Closed |
-| [F1.9 — Household and accounts setup](../../specs/epics/E1-foundation/F1.9-household-and-accounts.md) | E1 | New |
+| [F1.9 — Household and accounts setup](../../specs/epics/E1-foundation/F1.9-household-and-accounts.md) | E1 | Closed |
 | [F2.1 — Parser protocol, shared extraction and normalization](../../specs/epics/E2-ingestion/F2.1-adapter-protocol.md) | E2 | Closed |
 | [F2.2 — Encrypted source-file store](../../specs/epics/E2-ingestion/F2.2-source-file-store.md) | E2 | New |
 | [F2.3 — File and row deduplication](../../specs/epics/E2-ingestion/F2.3-deduplication.md) | E2 | New |

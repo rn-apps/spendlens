@@ -1,12 +1,25 @@
 """The ``spendlens`` command-line entry point."""
 
+import asyncio
 from collections.abc import Sequence
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from importlib.metadata import version as package_version
+from typing import Annotated
 
-from rn_forge.cli import CliApp, CliGroup
+from rn_forge.cli import CliApp, CliGroup, Option, UsageError
+from rn_forge.commons.runtime.console import console
 from rn_forge.sqlalchemy.migrate import run_migrations
 
 from spendlens_api.config import load_settings
+from spendlens_api.db.session import current_household, session_scope
+from spendlens_api.ledger.household import (
+    AccountSummary,
+    add_account,
+    init_household,
+    list_accounts,
+)
+from spendlens_api.ledger.taxonomy import load_taxonomy
 
 app = CliApp(
     "spendlens",
@@ -15,12 +28,130 @@ app = CliApp(
 )
 db = CliGroup(help="Manage the ledger database.")
 app.add_typer(db, name="db")
+household = CliGroup(help="Set up the household.")
+app.add_typer(household, name="household")
+account = CliGroup(help="Manage accounts.")
+app.add_typer(account, name="account")
+taxonomy = CliGroup(help="Manage the category taxonomy.")
+app.add_typer(taxonomy, name="taxonomy")
 
 
 @db.command("upgrade")
 def db_upgrade() -> None:
     """Upgrade the database to the latest schema."""
     run_migrations("spendlens_api:migrations", load_settings().database_url)
+
+
+def _parse_date(option: str, text: str | None) -> date | None:
+    if text is None:
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise UsageError(f"{option}: {text!r} is not a YYYY-MM-DD date") from None
+
+
+def _parse_amount(option: str, text: str | None) -> Decimal | None:
+    if text is None:
+        return None
+    try:
+        return Decimal(text)
+    except InvalidOperation:
+        raise UsageError(f"{option}: {text!r} is not a number") from None
+
+
+@household.command("init")
+def household_init(
+    name: Annotated[str, Option("--name", help="The household's name.")],
+    member: Annotated[list[str], Option("--member", help="A member; repeatable.")],
+    currency: Annotated[str, Option("--currency", help="Home currency.")] = "USD",
+) -> None:
+    """Create the household and its members, then load the taxonomy."""
+
+    async def run() -> None:
+        async with session_scope(load_settings()) as session:
+            await init_household(session, name=name, members=member, currency=currency)
+
+    asyncio.run(run())
+
+
+@account.command("add")
+def account_add(
+    institution: Annotated[str, Option("--institution", help="Issuer, e.g. chase.")],
+    account_type: Annotated[
+        str,
+        Option("--type", help="credit_card, checking, savings or brokerage."),
+    ],
+    last4: Annotated[str, Option("--last4", help="Last four digits.")],
+    name: Annotated[str, Option("--name", help="A unique name for the account.")],
+    owner: Annotated[str, Option("--owner", help="The owning person's name.")],
+    opened: Annotated[
+        str | None, Option("--opened", help="Date opened, YYYY-MM-DD.")
+    ] = None,
+    closed: Annotated[
+        str | None, Option("--closed", help="Date closed, YYYY-MM-DD.")
+    ] = None,
+    annual_fee: Annotated[
+        str | None, Option("--annual-fee", help="Annual fee, e.g. 95.00.")
+    ] = None,
+    currency: Annotated[
+        str | None, Option("--currency", help="Defaults to the home currency.")
+    ] = None,
+) -> None:
+    """Add an account."""
+    opened_on = _parse_date("--opened", opened)
+    closed_on = _parse_date("--closed", closed)
+    fee = _parse_amount("--annual-fee", annual_fee)
+
+    async def run() -> None:
+        async with session_scope(load_settings()) as session:
+            await add_account(
+                session,
+                institution=institution,
+                account_type=account_type,
+                last4=last4,
+                name=name,
+                owner=owner,
+                currency=currency,
+                opened=opened_on,
+                closed=closed_on,
+                annual_fee=fee,
+            )
+
+    asyncio.run(run())
+
+
+@account.command("list")
+def account_list() -> None:
+    """List the accounts."""
+
+    async def run() -> Sequence[AccountSummary]:
+        async with session_scope(load_settings()) as session:
+            return await list_accounts(session)
+
+    console.table(
+        "id",
+        "name",
+        "type",
+        "last4",
+        "owner",
+        rows=[
+            (row.id, row.name, row.account_type, row.last4, row.owner)
+            for row in asyncio.run(run())
+        ],
+    )
+
+
+@taxonomy.command("load")
+def taxonomy_load() -> None:
+    """Add the seeded categories the household lacks."""
+
+    async def run() -> None:
+        async with session_scope(load_settings()) as session:
+            household_id = (await current_household(session)).id
+            await load_taxonomy(session, household_id)
+
+    asyncio.run(run())
 
 
 def main(argv: Sequence[str] | None = None) -> int:
