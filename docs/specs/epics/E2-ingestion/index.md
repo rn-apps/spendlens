@@ -2,13 +2,14 @@
 
 |  |  |
 | -- | -- |
-| **State** | New |
+| **State** | Active |
+| **Start Date** | 2026-12-28 |
 
 <!-- BEGIN derived features -->
 
 | Feature | State | Iteration | Stories |
 | -- | -- | -- | -- |
-| [F2.1 — Parser protocol, shared extraction and normalization](F2.1-adapter-protocol.md) | New | release-1 | 3 New |
+| [F2.1 — Parser protocol, shared extraction and normalization](F2.1-adapter-protocol.md) | Closed | release-1 | 3 Closed |
 | [F2.2 — Encrypted source-file store](F2.2-source-file-store.md) | New | release-1 | 2 New |
 | [F2.3 — File and row deduplication](F2.3-deduplication.md) | New | release-1 | 4 New |
 | [F2.4 — First issuer end to end](F2.4-first-issuer.md) | New | release-1 | 3 New |
