@@ -215,9 +215,10 @@ def creep(
     """Flag categories whose net spend rose over the window before.
 
     Windows end with the last full month at *as_of*, and each needs twice its
-    length of data and spending in more than half its months: a yearly bill or
-    one trip is no trend. Only a category's longest flagged window is returned.
-    *names* are the categories' names by id.
+    length of data. A category without spending in more than half the months of
+    a window is no trend, nor over a shorter one: a yearly bill, or two trips.
+    Only a category's longest flagged window is returned. *names* are the
+    categories' names by id.
     """
     if not rows:
         return []
@@ -229,12 +230,13 @@ def creep(
             if last - start + 1 < 2 * window:
                 continue
             recent_rows = _within(spent, last - window + 1, last)
+            months = {_month(row.on) for row in recent_rows if row.amount_minor < 0}
+            if 2 * len(months) <= window:
+                break
             recent = _net(recent_rows)
             baseline = _net(_within(spent, last - 2 * window + 1, last - window))
-            months = {_month(row.on) for row in recent_rows if row.amount_minor < 0}
             if (
-                2 * len(months) <= window
-                or recent * 100 <= baseline * (100 + CREEP_PERCENT)
+                recent * 100 <= baseline * (100 + CREEP_PERCENT)
                 or recent - baseline < CREEP_FLOOR_MINOR
             ):
                 continue

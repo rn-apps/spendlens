@@ -127,6 +127,8 @@ def test_creep_needs_spending_in_more_than_half_the_months():
         ]
 
     assert creep(spent_in(range(1, 7)), {1: "G"}, as_of=AS_OF) == []
+    # Two late trips are no trend over a shorter window either.
+    assert creep(spent_in((11, 12)), {1: "Flights"}, as_of=AS_OF) == []
     (found,) = creep(spent_in(range(1, 8)), {1: "G"}, as_of=AS_OF)
     assert found.key == "category:1:12m"
 
