@@ -13,7 +13,7 @@
 | [F6.2 — Import API](F6.2-import-api.md) | Closed | release-1 | 1 Closed |
 | [F6.3 — Review queue](F6.3-review-queue.md) | Closed | release-1 | 2 Closed |
 | [F6.4 — Corrections and rules](F6.4-corrections-and-rules.md) | Closed | release-1 | 2 Closed |
-| [F6.5 — Split a transaction](F6.5-splits-notes-tags.md) | Active | release-1 | 4 New · 1 Closed |
+| [F6.5 — Split a transaction](F6.5-splits-notes-tags.md) | Active | release-1 | 1 Active · 3 New · 1 Closed |
 | [F6.6 — Audit log](F6.6-audit-log.md) | New | — | — |
 | [F6.7 — Re-processing](F6.7-reprocessing.md) | New | — | — |
 | [F6.8 — Seed files and rebuild](F6.8-seed-files-and-rebuild.md) | New | release-1 | 5 New |
