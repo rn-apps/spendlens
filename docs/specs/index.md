@@ -16,7 +16,7 @@ findings and data quality before starting E6.
 
 | Release | Status | Features |
 | -- | -- | -- |
-| [Release 1 — Verified multi-account ingestion](../releases/release-1/index.md) | in progress | 5 New · 35 Closed |
+| [Release 1 — Verified multi-account ingestion](../releases/release-1/index.md) | in progress | 6 New · 35 Closed |
 
 ## Backlog
 
@@ -30,7 +30,7 @@ Features with no Iteration, by State and epic.
 | [E2 — Ingestion](epics/E2-ingestion/index.md) | [F2.5](epics/E2-ingestion/F2.5-remaining-issuers.md), [F2.6](epics/E2-ingestion/F2.6-ofx-adapter.md) |
 | [E3 — Ledger: reconciliation, transfers, classification](epics/E3-ledger/index.md) | [F3.5](epics/E3-ledger/F3.5-llm-suggestions.md) |
 | [E5 — Deployment and operations](epics/E5-deployment-and-operations/index.md) | [F5.1](epics/E5-deployment-and-operations/F5.1-compose-stack.md), [F5.2](epics/E5-deployment-and-operations/F5.2-backup-and-restore.md), [F5.3](epics/E5-deployment-and-operations/F5.3-export-and-delete.md) |
-| [E6 — Review workflow](epics/E6-review-workflow/index.md) | [F6.1](epics/E6-review-workflow/F6.1-auth-and-users.md), [F6.5](epics/E6-review-workflow/F6.5-splits-notes-tags.md), [F6.6](epics/E6-review-workflow/F6.6-audit-log.md), [F6.7](epics/E6-review-workflow/F6.7-reprocessing.md) |
+| [E6 — Review workflow](epics/E6-review-workflow/index.md) | [F6.1](epics/E6-review-workflow/F6.1-auth-and-users.md), [F6.6](epics/E6-review-workflow/F6.6-audit-log.md), [F6.7](epics/E6-review-workflow/F6.7-reprocessing.md), [F6.11](epics/E6-review-workflow/F6.11-money-for-others.md) |
 | [E7 — Frontend foundation and shared UI](epics/E7-frontend-foundation/index.md) | [F7.2](epics/E7-frontend-foundation/F7.2-data-table.md), [F7.3](epics/E7-frontend-foundation/F7.3-dialog-and-forms.md), [F7.6](epics/E7-frontend-foundation/F7.6-feedback-primitives.md), [F7.7](epics/E7-frontend-foundation/F7.7-upstream-to-ngkit.md) |
 | [E8 — Dashboards](epics/E8-dashboards/index.md) | [F8.6](epics/E8-dashboards/F8.6-budgets-and-targets.md) |
 
