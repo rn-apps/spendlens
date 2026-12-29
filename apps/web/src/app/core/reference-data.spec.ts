@@ -4,12 +4,12 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { answerAll } from '../shared/testing/api-stub';
+import { Answer, answerAll, Failure } from '../shared/testing/api-stub';
 import { provideApiClient } from './api-client';
 import { ReferenceData } from './reference-data';
 
 describe('ReferenceData', () => {
-  it('loads the accounts, people and categories once, as filter options', async () => {
+  const start = () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withFetch()),
@@ -19,44 +19,55 @@ describe('ReferenceData', () => {
     });
     const data = TestBed.inject(ReferenceData);
     TestBed.tick();
-    const seen = await answerAll(
-      TestBed.inject(HttpTestingController),
-      (path) =>
-        path === '/v1/accounts'
+    return { data, http: TestBed.inject(HttpTestingController) };
+  };
+  const tagged: Answer = (path) =>
+    path === '/v1/tags'
+      ? { items: [{ id: 9, name: 'Alps', slug: 'alps', transactionCount: 1 }] }
+      : path === '/v1/people'
+        ? { items: [{ id: 3, name: 'Sam' }] }
+        : { items: [] };
+
+  it('loads the accounts, people and categories once, as filter options', async () => {
+    const { data, http } = start();
+    const seen = await answerAll(http, (path) =>
+      path === '/v1/accounts'
+        ? {
+            items: [
+              {
+                id: 1,
+                name: 'Everyday',
+                institution: 'Bank A',
+                accountType: 'checking',
+              },
+              {
+                id: 2,
+                name: 'Card',
+                institution: 'Bank B',
+                accountType: 'credit_card',
+              },
+            ],
+          }
+        : path === '/v1/categories'
           ? {
               items: [
                 {
-                  id: 1,
-                  name: 'Everyday',
-                  institution: 'Bank A',
-                  accountType: 'checking',
-                },
-                {
-                  id: 2,
-                  name: 'Card',
-                  institution: 'Bank B',
-                  accountType: 'credit_card',
+                  id: 4,
+                  name: 'Food',
+                  children: [{ id: 5, name: 'Dining' }],
                 },
               ],
             }
-          : path === '/v1/categories'
-            ? {
-                items: [
-                  {
-                    id: 4,
-                    name: 'Food',
-                    children: [{ id: 5, name: 'Dining' }],
-                  },
-                ],
-              }
-            : { items: [{ id: 3, name: 'Sam' }] },
+          : tagged(path, new URLSearchParams()),
     );
 
     expect(seen.sort()).toEqual([
       '/v1/accounts',
       '/v1/categories',
       '/v1/people',
+      '/v1/tags',
     ]);
+    expect(data.tags()).toEqual([{ id: 9, label: 'Alps' }]);
     expect(data.categories()).toEqual([
       { id: 4, label: 'Food', group: 'Food' },
       { id: 5, label: 'Dining', group: 'Food' },
@@ -67,5 +78,28 @@ describe('ReferenceData', () => {
     ]);
     expect(data.people()).toEqual([{ id: 3, label: 'Sam' }]);
     expect([...data.creditCardIds()]).toEqual([2]);
+  });
+
+  it('keeps the other lists when the tags fail', async () => {
+    const { data, http } = start();
+    await answerAll(http, (path, query) =>
+      path === '/v1/tags'
+        ? new Failure('database is away')
+        : tagged(path, query),
+    );
+
+    expect(data.tags()).toEqual([]);
+    expect(data.people()).toEqual([{ id: 3, label: 'Sam' }]);
+    expect(data.problem()).toBeNull();
+    expect(data.loading()).toBe(false);
+  });
+
+  it('reloads only the tags', async () => {
+    const { data, http } = start();
+    await answerAll(http, tagged);
+    data.reloadTags();
+    TestBed.tick();
+
+    expect(await answerAll(http, tagged)).toEqual(['/v1/tags']);
   });
 });

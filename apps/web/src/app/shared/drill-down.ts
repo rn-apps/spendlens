@@ -51,6 +51,7 @@ export function idsQuery(filter: FilterState, ids: number[]): Params {
     personId: [],
     categoryId: [],
     merchantId: [],
+    tagId: [],
   });
 }
 

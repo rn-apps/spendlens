@@ -83,8 +83,8 @@ describe('StatementsPage', () => {
     await answerAll(http, reply);
     await fixture.whenStable();
   };
-  const render = async (reply = answer) => {
-    fixture = await openPage('/statements');
+  const render = async (reply = answer, url = '/statements') => {
+    fixture = await openPage(url);
     el = fixture.nativeElement as HTMLElement;
     await settle(reply);
   };
@@ -131,6 +131,17 @@ describe('StatementsPage', () => {
     expect(hrefOf(rows()[0], 'Transactions')).toContain(
       'from=2026-02-05&to=2026-03-04&accountId=1',
     );
+  });
+
+  it('links to a statement without the tag filter', async () => {
+    await render(answer, '/statements?tagId=1');
+    for (const link of [
+      hrefOf(cells()[0], 'OK'),
+      hrefOf(rows()[0], 'Transactions'),
+    ]) {
+      expect(link).toContain('accountId=');
+      expect(link).not.toContain('tagId');
+    }
   });
 
   it('shows the first statements until asked for all', async () => {

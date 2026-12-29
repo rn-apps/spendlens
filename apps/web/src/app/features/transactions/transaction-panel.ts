@@ -21,6 +21,7 @@ import {
   getTransaction,
   Transaction,
   TransactionPatch,
+  TransactionTag,
   updateTransaction,
 } from '../../api/client';
 import { ReferenceData } from '../../core/reference-data';
@@ -30,6 +31,7 @@ import { FilterState } from '../../shared/filter-state';
 import { formatMinor } from '../../shared/money';
 import { CategoryPicker } from '../../shared/ui/category-picker';
 import { LoadState } from '../../shared/ui/load-state';
+import { TagEditor } from './tag-editor';
 import { TransactionType, TYPES, wordsOf } from './transaction-query';
 
 export interface TransactionPanelData {
@@ -38,7 +40,7 @@ export interface TransactionPanelData {
   saved: (row: Transaction, reclassified: number) => void;
 }
 
-/** One transaction: change its category, type or note, and see its source. */
+/** One transaction: change its category, type, tags or note; see its source. */
 @Component({
   selector: 'app-transaction-panel',
   imports: [
@@ -49,6 +51,7 @@ export interface TransactionPanelData {
     RnfModalActions,
     RnfModalTitle,
     RouterLink,
+    TagEditor,
   ],
   templateUrl: './transaction-panel.html',
 })
@@ -91,6 +94,9 @@ export class TransactionPanel {
     () => this.row()?.transactionType ?? '',
   );
   protected readonly note = linkedSignal(() => this.row()?.note ?? '');
+  protected readonly tags = linkedSignal<TransactionTag[]>(
+    () => this.row()?.tags ?? [],
+  );
   protected readonly forMerchant = linkedSignal(() => {
     this.row();
     return false;
@@ -114,6 +120,13 @@ export class TransactionPanel {
     }
     if (this.note().trim() !== (row.note ?? '')) {
       patch.note = this.note().trim() || null;
+    }
+    const tagIds = this.tags().map((tag) => tag.id);
+    if (
+      tagIds.length !== row.tags.length ||
+      row.tags.some((tag) => !tagIds.includes(tag.id))
+    ) {
+      patch.tagIds = tagIds;
     }
     return patch;
   });
@@ -199,6 +212,7 @@ export class TransactionPanel {
       personId: [],
       categoryId: [],
       merchantId: [],
+      tagId: [],
       status: [row.status],
       ids: [row.id],
     });
@@ -219,6 +233,7 @@ export class TransactionPanel {
             .find((option) => option.id === value);
           return found?.label ?? `#${value}`;
         }
+        if (Array.isArray(value)) return value.join(', ') || 'none';
         return typeof value === 'object'
           ? JSON.stringify(value)
           : String(value);

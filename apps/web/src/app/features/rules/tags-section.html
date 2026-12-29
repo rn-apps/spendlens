@@ -1,0 +1,73 @@
+<section aria-labelledby="tags-heading">
+  <h2 id="tags-heading" class="mb-2 text-lg font-semibold">Tags</h2>
+  <p role="status" class="mb-2">{{ outcome() }}</p>
+  @if (saveProblem(); as message) {
+    <p class="mb-2 text-danger" role="alert">{{ message }}</p>
+  }
+
+  <app-load-state
+    [loading]="!data.hasValue() && data.isLoading()"
+    [problem]="problem()"
+    [empty]="empty()"
+    emptyHeading="No tags yet"
+    emptyText="Add one from a transaction."
+    (retry)="data.reload()">
+    <ul class="flex flex-col gap-2">
+      @for (tag of rows(); track tag.id) {
+        <li
+          data-tag-row
+          class="rounded-lg border border-border bg-surface-1 p-3">
+          @if (editing()?.id === tag.id) {
+            <form class="flex flex-wrap gap-2" (submit)="save($event)">
+              <input
+                #nameField
+                class="min-w-0 flex-1 basis-48 rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+                [attr.aria-label]="'New name for ' + tag.name"
+                [value]="editing()?.name"
+                (input)="typeName($event)" />
+              <button rnfButton type="submit" [disabled]="saving()">
+                Save
+              </button>
+              <button
+                rnfButton
+                type="button"
+                variant="ghost"
+                (click)="cancel()">
+                Cancel
+              </button>
+            </form>
+          } @else {
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                {{ tag.name }}
+              </span>
+              <a
+                class="underline"
+                routerLink="/transactions"
+                [queryParams]="{ tagId: tag.id, period: 'all' }">
+                {{ tag.count }}
+              </a>
+              <button
+                rnfButton
+                type="button"
+                variant="secondary"
+                [attr.aria-label]="'Rename ' + tag.name"
+                (click)="rename(tag)">
+                Rename
+              </button>
+              <button
+                rnfButton
+                type="button"
+                variant="ghost"
+                [disabled]="saving()"
+                [attr.aria-label]="'Delete ' + tag.name"
+                (click)="remove(tag)">
+                Delete
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </app-load-state>
+</section>

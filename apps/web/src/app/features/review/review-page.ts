@@ -394,6 +394,7 @@ export class ReviewPage {
           personId: [],
           categoryId: [],
           merchantId: [],
+          tagId: [],
         }),
       },
     };
@@ -407,6 +408,7 @@ export class ReviewPage {
       personId: [],
       categoryId: [],
       merchantId: [],
+      tagId: [],
       status: [],
       ...drill,
     });

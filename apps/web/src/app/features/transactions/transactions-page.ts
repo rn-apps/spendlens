@@ -264,8 +264,11 @@ export class TransactionsPage {
   }
 
   private saved(row: Transaction, reclassified: number): void {
-    // Other rows changed category too, and only the API knows which.
-    if (reclassified) {
+    const wanted = this.query().tagId;
+    const left = wanted && !row.tags.some((tag) => wanted.includes(tag.id));
+    // Other rows changed category too, or this one no longer belongs in the
+    // list; only the API knows what the list and its total now are.
+    if (reclassified || left) {
       this.data.reload();
       return;
     }

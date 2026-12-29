@@ -17,6 +17,7 @@ import { decimalOfMinor, formatMinor, parseMinor } from '../../shared/money';
 import { CategoryPicker } from '../../shared/ui/category-picker';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
+import { TagsSection } from './tags-section';
 
 /** The most merchants the API returns at once. */
 const MOST = 200;
@@ -47,7 +48,14 @@ const BLANK: Form = {
 /** The classification rules, in the order they apply. */
 @Component({
   selector: 'app-rules-page',
-  imports: [CategoryPicker, LoadState, PageHeader, RnfButton, RnfStatusBadge],
+  imports: [
+    CategoryPicker,
+    LoadState,
+    PageHeader,
+    RnfButton,
+    RnfStatusBadge,
+    TagsSection,
+  ],
   templateUrl: './rules-page.html',
 })
 export class RulesPage {

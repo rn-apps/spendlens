@@ -159,6 +159,7 @@ export class StatementsPage {
       personId: [],
       categoryId: [],
       merchantId: [],
+      tagId: [],
     });
   }
 

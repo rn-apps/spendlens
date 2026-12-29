@@ -29,6 +29,23 @@ describe('drill-down', () => {
     });
   });
 
+  it('ids links drop a tag filter', async () => {
+    const filter = await open('/overview?period=3m&tagId=1');
+    expect(idsQuery(filter, [4])).not.toHaveProperty('tagId');
+  });
+
+  it('keeps the tag filter in a drill-down from a figure', async () => {
+    const filter = await open('/overview?period=3m&tagId=1');
+    expect(
+      transactionsQuery(filter, keyFilter('merchant', 3, {}) ?? {}),
+    ).toEqual({
+      period: '3m',
+      tagId: [1],
+      merchantId: [3],
+      status: ['unassigned', 'posted'],
+    });
+  });
+
   it('adds the types and the counted statuses to the filter', async () => {
     const filter = await open('/overview?period=3m&accountId=1');
     expect(transactionsQuery(filter, { type: ['income'] })).toEqual({

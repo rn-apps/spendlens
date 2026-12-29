@@ -23,7 +23,7 @@ describe('FilterBar', () => {
     await fixture.whenStable();
   };
 
-  const render = async (url: string) => {
+  const render = async (url: string, tags?: object[]) => {
     await router.navigateByUrl(url);
     fixture = TestBed.createComponent(FilterBar);
     fixture.componentRef.setInput('accounts', [
@@ -32,6 +32,7 @@ describe('FilterBar', () => {
     ]);
     fixture.componentRef.setInput('people', [{ id: 3, label: 'Sam' }]);
     fixture.componentRef.setInput('categories', [{ id: 4, label: 'Food' }]);
+    if (tags) fixture.componentRef.setInput('tags', tags);
     el = fixture.nativeElement as HTMLElement;
     document.body.appendChild(el);
     await settle();
@@ -125,6 +126,23 @@ describe('FilterBar', () => {
     expect(router.url).toBe('/overview?period=3m');
     expect(chips()).toEqual([]);
     expect(button(el, 'Clear')).toBeUndefined();
+  });
+
+  it('filters by tag', async () => {
+    await render('/overview', [{ id: 6, label: 'Alps' }]);
+    button(el, 'Tags')?.click();
+    await settle();
+    document
+      .querySelector<HTMLInputElement>('rnf-popover input[type=checkbox]')
+      ?.click();
+    await settle();
+    expect(router.url).toBe('/overview?tagId=6');
+    expect(chips()).toEqual(['Tag: Alps']);
+    el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Remove Tag: Alps"]',
+    )?.click();
+    await settle();
+    expect(router.url).toBe('/overview');
   });
 
   it('wraps on a narrow screen', async () => {

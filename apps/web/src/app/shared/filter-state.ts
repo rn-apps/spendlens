@@ -33,6 +33,7 @@ export const DIMENSIONS = [
   'personId',
   'categoryId',
   'merchantId',
+  'tagId',
 ] as const;
 export type Dimension = (typeof DIMENSIONS)[number];
 
@@ -44,6 +45,7 @@ export interface FilterParams {
   personId?: number[];
   categoryId?: number[];
   merchantId?: number[];
+  tagId?: number[];
 }
 
 /**
@@ -148,6 +150,7 @@ export class FilterState {
       personId: [],
       categoryId: [],
       merchantId: [],
+      tagId: [],
     });
   }
 

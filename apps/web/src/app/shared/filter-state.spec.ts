@@ -177,4 +177,16 @@ describe('FilterState', () => {
     ).toEqual({ from: '2026-01-01', to: '2026-01-31', categoryId: [9] });
     expect(filter.linkTo({ merchantId: [4] })['merchantId']).toEqual([4]);
   });
+
+  it('reads, sets and clears a tag filter', async () => {
+    await open('/spending?tagId=1&tagId=2');
+    expect(filter.params()).toMatchObject({ tagId: [1, 2] });
+    expect(filter.linkTo({})).toEqual({ tagId: [1, 2] });
+    filter.setIds('tagId', [3]);
+    await settle();
+    expect(router.url).toBe('/spending?tagId=3');
+    filter.clear();
+    await settle();
+    expect(router.url).toBe('/spending');
+  });
 });

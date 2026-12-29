@@ -21,6 +21,7 @@ const row = (id: number, changes: object = {}) => ({
   status: 'posted',
   description: `SHOP ${id}`,
   note: null,
+  tags: [] as { id: number; name: string }[],
   accountId: 1,
   accountName: 'Everyday',
   merchantId: 7,
@@ -55,6 +56,43 @@ const detail = {
     },
   ],
 };
+
+const alps = { id: 1, name: 'Alps' };
+const beach = { id: 2, name: 'beach' };
+
+/** `answer` with the tags of the household, and `changes` to the first row. */
+const tagged =
+  (changes: { tags?: object[]; history?: object[] } = {}): Answer =>
+  (path, query) => {
+    if (path === '/v1/tags') {
+      return {
+        items: [alps, beach].map((tag) => ({
+          ...tag,
+          slug: tag.name.toLowerCase(),
+          transactionCount: 1,
+        })),
+      };
+    }
+    const tags = changes.tags ?? [];
+    if (path === '/v1/transactions/1') {
+      return {
+        ...detail,
+        transaction: row(1, { tags }),
+        history: changes.history ?? detail.history,
+        reclassified: 0,
+      };
+    }
+    if (path === '/v1/transactions') {
+      return {
+        currency: 'USD',
+        items: [row(1, { tags }), row(2)],
+        nextPageToken: null,
+        totalCount: 2,
+        sumMinor: -2500,
+      };
+    }
+    return answer(path, query);
+  };
 
 let reclassified = 0;
 
@@ -348,5 +386,140 @@ describe('TransactionsPage', () => {
     await settle();
     expect(textOf(rows()[0])).toContain('Renamed');
     expect(listRequests()).toHaveLength(0);
+  });
+
+  const addInput = () =>
+    panel().querySelector('input[aria-label="Add a tag"]') as HTMLInputElement;
+  const editor = () => panel().querySelector('app-tag-editor') as HTMLElement;
+  const tick = () => new Promise((resolve) => setTimeout(resolve));
+  const tagsOf = (root: Element) =>
+    [...root.querySelectorAll('[data-tag]')].map((tag) => textOf(tag).trim());
+  /** Saves the panel and answers the PATCH with `tags`; returns its body. */
+  const savePanel = async (tags: object[]) => {
+    button('Save', panel())?.click();
+    await tick();
+    const patch = http.expectOne((r) => r.method === 'PATCH');
+    patch.flush({ transaction: row(1, { tags }), reclassified: 0 });
+    return patch.request.body;
+  };
+
+  it("shows each row's tags", async () => {
+    await render('/transactions', tagged({ tags: [alps, beach] }));
+    expect(tagsOf(rows()[0])).toEqual(['Alps', 'beach']);
+    expect(tagsOf(rows()[1])).toEqual([]);
+  });
+
+  it('adds an existing tag by part of its name and removes one', async () => {
+    await render('/transactions?tx=1', tagged({ tags: [beach] }));
+    expect(button('Alps', editor())).toBeUndefined();
+    type(addInput(), 'alp');
+    await settle(tagged({ tags: [beach] }));
+    button('Alps', editor())?.click();
+    await settle(tagged({ tags: [beach] }));
+    expect(addInput().value).toBe('');
+    panel()
+      .querySelector<HTMLButtonElement>('button[aria-label="Remove beach"]')
+      ?.click();
+    await settle(tagged({ tags: [beach] }));
+    const body = await savePanel([alps]);
+    await settle(tagged({ tags: [alps] }));
+    expect(body).toEqual({ tagIds: [1] });
+    expect(tagsOf(rows()[0])).toEqual(['Alps']);
+    expect(listRequests()).toHaveLength(0);
+  });
+
+  it('creates a tag and saves it on the row', async () => {
+    await render('/transactions?tx=1', tagged());
+    type(addInput(), '  Road trip ');
+    await settle(tagged());
+    button('Create “Road trip”', editor())?.click();
+    await tick();
+    const post = http.expectOne((r) => r.method === 'POST');
+    expect(post.request.body).toEqual({ name: 'Road trip' });
+    post.flush({
+      id: 3,
+      name: 'Road trip',
+      slug: 'road-trip',
+      transactionCount: 0,
+    });
+    await settle(tagged());
+    expect(seen).toContain('/v1/tags');
+    expect(addInput().value).toBe('');
+    const body = await savePanel([{ id: 3, name: 'Road trip' }]);
+    await settle(tagged());
+    expect(body).toEqual({ tagIds: [3] });
+  });
+
+  it('keeps a refused tag name and says why', async () => {
+    await render('/transactions?tx=1', tagged());
+    type(addInput(), '!!');
+    await settle(tagged());
+    button('Create “!!”', editor())?.click();
+    await tick();
+    http
+      .expectOne((r) => r.method === 'POST')
+      .flush(
+        {
+          title: 'Unprocessable',
+          status: 422,
+          detail: 'The name needs a letter or a digit.',
+        },
+        {
+          status: 422,
+          statusText: 'Unprocessable',
+          headers: { 'Content-Type': 'application/problem+json' },
+        },
+      );
+    await settle(tagged());
+    expect(
+      textOf(editor().querySelector('[role="alert"]') as Element),
+    ).toContain('The name needs a letter or a digit.');
+    expect(addInput().value).toBe('!!');
+    expect(editor().querySelector('[aria-label^="Remove "]')).toBeNull();
+    expect(button('Save', panel())?.disabled).toBe(true);
+    type(addInput(), '!');
+    await settle(tagged());
+    expect(editor().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('offers no new tag for a name that exists', async () => {
+    await render('/transactions?tx=1', tagged());
+    type(addInput(), 'ALPS');
+    await settle(tagged());
+    expect(button('Alps', editor())).toBeDefined();
+    expect(textOf(editor())).not.toContain('Create');
+  });
+
+  it('asks for the list again when a row leaves the tag filter', async () => {
+    await render('/transactions?tagId=1&tx=1', tagged({ tags: [alps] }));
+    panel()
+      .querySelector<HTMLButtonElement>('button[aria-label="Remove Alps"]')
+      ?.click();
+    await settle(tagged({ tags: [alps] }));
+    const body = await savePanel([]);
+    await settle(tagged());
+    expect(body).toEqual({ tagIds: [] });
+    expect(listRequests()).toHaveLength(1);
+  });
+
+  it('sends the tag filter to the list and the CSV link', async () => {
+    await render('/transactions?tagId=1&tagId=2', tagged());
+    expect(listRequests()[0]).toContain('tagId=1&tagId=2');
+    expect(hrefOf(el, 'Export CSV')).toContain('tagId=1&tagId=2');
+    expect(
+      el.querySelector('button[aria-label="Remove Tag: Alps"]'),
+    ).not.toBeNull();
+  });
+
+  it('writes the tags of the history as words', async () => {
+    const history = [
+      {
+        ...detail.history[0],
+        before: { tags: [] },
+        after: { tags: ['Alps', 'beach'] },
+      },
+    ];
+    await render('/transactions?tx=1', tagged({ history }));
+    expect(textOf(panel())).toContain('Tags: none → Alps, beach');
   });
 });

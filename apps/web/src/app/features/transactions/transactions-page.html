@@ -6,6 +6,7 @@
   [accounts]="reference.accounts()"
   [people]="reference.people()"
   [categories]="reference.categories()"
+  [tags]="reference.tags()"
   [merchants]="merchants()" />
 
 <div class="mb-2 flex flex-wrap items-center gap-3">
@@ -110,6 +111,15 @@
               </a>
               @if (row.status === 'review') {
                 <span class="text-sm text-muted">(in review)</span>
+              }
+              @if (row.tags.length) {
+                <span class="flex flex-wrap gap-x-2 text-sm text-muted">
+                  @for (tag of row.tags; track tag.id) {
+                    <span data-tag class="min-w-0 [overflow-wrap:anywhere]">
+                      {{ tag.name }}
+                    </span>
+                  }
+                </span>
               }
             </td>
             <td

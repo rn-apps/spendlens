@@ -1,11 +1,17 @@
 import { computed, Injectable, resource } from '@angular/core';
 import { problemMessage } from '@rn-forge/ng/core';
-import { listAccounts, listCategories, listPeople } from '../api/client';
+import {
+  listAccounts,
+  listCategories,
+  listPeople,
+  listTags,
+} from '../api/client';
 import { FilterOption } from '../shared/ui/filter-bar';
 
 /**
- * The accounts, people and categories to filter by, loaded once for every
- * screen.
+ * The accounts, people, categories and tags to filter by, loaded once for every
+ * screen. `loading` and `problem` leave the tags out, which not every screen
+ * needs.
  */
 @Injectable({ providedIn: 'root' })
 export class ReferenceData {
@@ -22,6 +28,11 @@ export class ReferenceData {
         categories: categories.data.items,
       };
     },
+  });
+
+  /** Apart from the rest, so that it can be reloaded and can fail alone. */
+  private readonly tagData = resource({
+    loader: async () => (await listTags({ throwOnError: true })).data.items,
   });
 
   private readonly loaded = computed(() =>
@@ -56,6 +67,13 @@ export class ReferenceData {
     ),
   );
 
+  readonly tags = computed<FilterOption[]>(() =>
+    (this.tagData.hasValue() ? this.tagData.value() : []).map((tag) => ({
+      id: tag.id,
+      label: tag.name,
+    })),
+  );
+
   readonly loading = computed(() => this.data.isLoading());
 
   readonly problem = computed(() => {
@@ -65,6 +83,11 @@ export class ReferenceData {
 
   reload(): void {
     this.data.reload();
+    this.reloadTags();
+  }
+
+  reloadTags(): void {
+    this.tagData.reload();
   }
 
   /** The ids of the credit card accounts. */

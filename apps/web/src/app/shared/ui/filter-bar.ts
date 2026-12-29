@@ -83,7 +83,8 @@ const PERIOD_LABELS: readonly RnfSegment<PeriodChoice>[] = [
                 <legend class="sr-only">{{ menu.title }}</legend>
               }
               @for (option of group.options; track option.id) {
-                <label class="flex items-center gap-2 py-1">
+                <label
+                  class="flex items-center gap-2 py-1 [overflow-wrap:anywhere]">
                   <input
                     type="checkbox"
                     [checked]="isSet(menu.dimension, option.id)"
@@ -100,6 +101,7 @@ const PERIOD_LABELS: readonly RnfSegment<PeriodChoice>[] = [
     }
     @for (chip of chips(); track chip.key) {
       <rnf-selection-chip
+        class="max-w-full [overflow-wrap:anywhere]"
         [count]="1"
         [label]="chip.text"
         [clearLabel]="'Remove ' + chip.text"
@@ -116,6 +118,7 @@ export class FilterBar {
   readonly accounts = input<FilterOption[]>([]);
   readonly people = input<FilterOption[]>([]);
   readonly categories = input<FilterOption[]>([]);
+  readonly tags = input<FilterOption[]>([]);
   /** Names the chips of a merchant filter, which a link sets. */
   readonly merchants = input<FilterOption[]>([]);
 
@@ -139,6 +142,11 @@ export class FilterBar {
         title: 'Categories',
         options: this.categories(),
       },
+      {
+        dimension: 'tagId' as const,
+        title: 'Tags',
+        options: this.tags(),
+      },
     ].map(({ options, ...menu }) => ({ ...menu, groups: grouped(options) })),
   );
 
@@ -148,6 +156,7 @@ export class FilterBar {
       ['accountId', 'Account', this.accounts()],
       ['personId', 'Person', this.people()],
       ['categoryId', 'Category', this.categories()],
+      ['tagId', 'Tag', this.tags()],
       ['merchantId', 'Merchant', this.merchants()],
     ] as const;
     return kinds.flatMap(([dimension, kind, options]) =>

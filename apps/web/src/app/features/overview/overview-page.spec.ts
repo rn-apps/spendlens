@@ -240,6 +240,16 @@ describe('OverviewPage', () => {
     );
   });
 
+  it('filters every figure by the tag in the URL', async () => {
+    await render('/overview?period=3m&tagId=1');
+    const asked = seen.filter((url) => url.startsWith('/v1/analytics/'));
+    expect(asked.length).toBeGreaterThan(0);
+    for (const url of asked) expect(url).toContain('tagId=1');
+    expect(
+      [...el.querySelectorAll('button')].map((b) => b.textContent?.trim()),
+    ).toContain('Tags');
+  });
+
   it('states the spend and names what drove it', async () => {
     await render();
     expect(textOf(region('headline')).trim()).toBe(

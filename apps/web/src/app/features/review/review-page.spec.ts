@@ -207,6 +207,19 @@ describe('ReviewPage', () => {
     expect(hrefOf(items()[0], '-$10.01')).toContain('ids=1');
   });
 
+  it('links to rows without the tag filter', async () => {
+    await render(answer, '/review?tagId=1');
+    const links = [hrefOf(items()[0], '12 rows')];
+    await open('Possible duplicates');
+    links.push(hrefOf(items()[0], 'Compare'));
+    await open('Statement differences');
+    links.push(hrefOf(items()[0], 'Transactions'));
+    for (const link of links) {
+      expect(link).toContain('/transactions?');
+      expect(link).not.toContain('tagId');
+    }
+  });
+
   const pick = async (index: number, onlyOne = false) => {
     button('Pick category', items()[index]).click();
     await fixture.whenStable();

@@ -105,6 +105,14 @@ describe('SpendingPage', () => {
     expect(seen.some((u) => u.includes('dimension=top_category'))).toBe(true);
   });
 
+  it('filters every figure by the tag in the URL', async () => {
+    await render('/spending?period=3m&tagId=1');
+    const asked = seen.filter((u) => u.startsWith('/v1/analytics/'));
+    expect(asked.length).toBeGreaterThan(0);
+    for (const request of asked) expect(request).toContain('tagId=1');
+    expect(button('Tags')).toBeDefined();
+  });
+
   it('stacks the top seven and Other by month', async () => {
     await render();
     const series = chart().series();

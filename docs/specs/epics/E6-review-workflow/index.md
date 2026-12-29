@@ -18,7 +18,7 @@
 | [F6.7 — Re-processing](F6.7-reprocessing.md) | New | — | — |
 | [F6.8 — Seed files and rebuild](F6.8-seed-files-and-rebuild.md) | New | release-1 | 5 New |
 | [F6.9 — Correct a merchant match](F6.9-merchant-aliases.md) | New | release-1 | 2 New |
-| [F6.10 — Transaction tags](F6.10-transaction-tags.md) | Active | release-1 | 1 Active · 1 Closed |
+| [F6.10 — Transaction tags](F6.10-transaction-tags.md) | Closed | release-1 | 2 Closed |
 
 <!-- END derived features -->
 
