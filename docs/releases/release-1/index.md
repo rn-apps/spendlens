@@ -53,7 +53,7 @@ starting the review workflow.
 | [F6.4 — Corrections and rules](../../specs/epics/E6-review-workflow/F6.4-corrections-and-rules.md) | E6 | Closed |
 | [F6.8 — Seed files and rebuild](../../specs/epics/E6-review-workflow/F6.8-seed-files-and-rebuild.md) | E6 | New |
 | [F6.9 — Correct a merchant match](../../specs/epics/E6-review-workflow/F6.9-merchant-aliases.md) | E6 | New |
-| [F6.10 — Transaction tags](../../specs/epics/E6-review-workflow/F6.10-transaction-tags.md) | E6 | New |
+| [F6.10 — Transaction tags](../../specs/epics/E6-review-workflow/F6.10-transaction-tags.md) | E6 | Active |
 | [F7.1 — App shell](../../specs/epics/E7-frontend-foundation/F7.1-app-shell.md) | E7 | Closed |
 | [F7.4 — Filters](../../specs/epics/E7-frontend-foundation/F7.4-filters.md) | E7 | Closed |
 | [F7.5 — Charts and cards](../../specs/epics/E7-frontend-foundation/F7.5-charts-and-cards.md) | E7 | Closed |
