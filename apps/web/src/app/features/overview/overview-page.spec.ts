@@ -115,6 +115,16 @@ const answer: Answer = (path, query) => {
       };
     case '/v1/people':
       return { items: [] };
+    case '/v1/review':
+      return {
+        currency: 'USD',
+        items: [],
+        counts: {
+          unclassified: 7,
+          import_collision: 2,
+          ambiguous_transfer: 0,
+        },
+      };
     case '/v1/analytics/summary':
       return {
         currency: 'USD',
@@ -284,14 +294,40 @@ describe('OverviewPage', () => {
     expect(textOf(el)).not.toContain('Import a statement');
   });
 
-  it('says what is waiting', async () => {
+  it('says what is waiting, in place of the notice', async () => {
     await render();
-    expect(hrefOf(region('notice'), '2 suspected duplicates')).toBe(
+    expect(region('notice')).toBeNull();
+    const tile = region('attention');
+    expect(hrefOf(tile, 'suspected duplicates')).toBe(
       '/transactions?period=3m&status=review',
     );
-    expect(
-      hrefOf(region('notice'), 'Not counted: 3 with no known type'),
-    ).toContain('type=other');
+    expect(hrefOf(tile, 'no known type')).toContain('period=3m');
+    expect(hrefOf(tile, 'no known type')).toContain('type=other');
+    expect(hrefOf(tile, 'Unclassified')).toBe('/review?kind=unclassified');
+    expect(hrefOf(tile, 'Possible duplicates')).toBe(
+      '/review?kind=import_collision',
+    );
+    expect(hrefOf(tile, 'Unclear transfers')).toBeUndefined();
+  });
+
+  const bare: Answer = (path, query) =>
+    path === '/v1/analytics/summary'
+      ? {
+          currency: 'USD',
+          current: metrics({ reviewCount: 2 }),
+          previous: metrics(),
+          previousPeriod,
+        }
+      : answer(path, query);
+
+  it('is empty without figures, whatever the counts, and keeps the tile', async () => {
+    await render('/overview', bare);
+    expect(textOf(el)).toContain('Import a statement');
+    expect(region('figures')).toBeNull();
+    const tiles = el.querySelectorAll('[data-testid="attention"]');
+    expect(tiles).toHaveLength(1);
+    expect(textOf(tiles[0])).toContain('suspected duplicates');
+    expect(textOf(tiles[0])).toContain('Unclassified');
   });
 
   const NET =
@@ -494,6 +530,16 @@ describe('OverviewPage', () => {
     await answerAll(http, answer);
     await fixture.whenStable();
     expect(region('figures')).not.toBeNull();
+    expect(region('attention')).not.toBeNull();
+  });
+
+  it('shows no tile after a failure', async () => {
+    await render('/overview', (path, query) =>
+      path === '/v1/analytics/summary'
+        ? new Failure('database is away')
+        : answer(path, query),
+    );
+    expect(region('attention')).toBeNull();
   });
 
   it('names the chosen category from the category tree', async () => {

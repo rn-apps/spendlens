@@ -26,9 +26,12 @@ export interface RankedRow {
               <span class="tabular-nums">{{ row.amount }}</span>
             </span>
             <span
-              class="mt-1 block h-2 rounded-pill bg-accent"
-              aria-hidden="true"
-              [style.width.%]="row.width"></span>
+              class="mt-1 block h-2 rounded-pill bg-surface-2"
+              aria-hidden="true">
+              <span
+                class="block h-full rounded-pill bg-accent"
+                [style.width.%]="row.width"></span>
+            </span>
           </ng-template>
           @if (row.query) {
             <a

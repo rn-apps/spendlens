@@ -23,6 +23,11 @@ export default defineConfig({
       testMatch: 'layout.spec.ts',
       use: { viewport: { width: 390, height: 844 } },
     },
+    {
+      name: 'wide',
+      testMatch: 'layout.spec.ts',
+      use: { viewport: { width: 1920, height: 1080 } },
+    },
   ],
   webServer: [
     {

@@ -5,23 +5,6 @@
   [people]="reference.people()"
   [categories]="reference.categories()" />
 
-@if (waiting().length) {
-  <ul
-    class="mb-4 rounded-lg border border-warning bg-surface-1 p-4"
-    data-testid="notice">
-    @for (item of waiting(); track item.text) {
-      <li>
-        <a
-          class="underline"
-          routerLink="/transactions"
-          [queryParams]="item.query">
-          {{ item.text }}
-        </a>
-      </li>
-    }
-  </ul>
-}
-
 <app-load-state
   [loading]="data.isLoading()"
   [problem]="problem()"
@@ -30,45 +13,55 @@
   emptyText="Import a statement, or choose a longer period."
   (retry)="data.reload()">
   @if (view(); as view) {
-    <p class="mb-4 text-xl" data-testid="headline">{{ view.headline }}</p>
-
-    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-testid="figures">
-      @for (card of view.cards; track card.label) {
-        <li>
-          <ng-template #content>
-            <app-kpi-card
-              class="h-full"
-              [label]="card.label"
-              [value]="card.value"
-              [change]="card.change" />
-          </ng-template>
-          @if (card.query) {
-            <a
-              class="block h-full"
-              routerLink="/transactions"
-              [queryParams]="card.query">
-              <ng-container *ngTemplateOutlet="content" />
-            </a>
-          } @else {
-            <ng-container *ngTemplateOutlet="content" />
+    <div
+      class="grid grid-cols-1 gap-3 min-[820px]:grid-cols-2 min-[1280px]:grid-cols-3">
+      <div
+        class="flex min-w-0 flex-col gap-2 max-[820px]:-order-2 min-[820px]:col-start-1 min-[820px]:row-start-1"
+        data-testid="summary">
+        <p
+          class="rounded-lg border border-border bg-surface-1 p-3 text-xl"
+          data-testid="headline">
+          {{ view.headline }}
+        </p>
+        <ul class="grid flex-1 grid-cols-2 gap-2" data-testid="figures">
+          @for (card of view.cards; track card.label) {
+            <li class="min-w-0 last:col-span-2">
+              <ng-template #content>
+                <app-kpi-card
+                  class="h-full"
+                  compact
+                  [label]="card.label"
+                  [value]="card.value"
+                  [change]="card.change" />
+              </ng-template>
+              @if (card.query) {
+                <a
+                  class="block h-full"
+                  routerLink="/transactions"
+                  [queryParams]="card.query">
+                  <ng-container *ngTemplateOutlet="content" />
+                </a>
+              } @else {
+                <ng-container *ngTemplateOutlet="content" />
+              }
+            </li>
           }
-        </li>
-      }
-    </ul>
+        </ul>
+      </div>
 
-    <app-what-changed
-      class="mt-6"
-      data-testid="changed"
-      [rows]="view.changed" />
+      <app-what-changed
+        class="min-w-0 min-[820px]:col-start-1 min-[820px]:row-start-2"
+        data-testid="changed"
+        [rows]="view.changed" />
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-2">
       <app-where-it-went
-        class="min-w-0"
+        class="min-w-0 min-[820px]:col-start-2 min-[820px]:row-start-1 min-[1280px]:row-span-2"
         data-testid="categories"
         [went]="view.went"
         [spending]="view.spending" />
+
       <section
-        class="min-w-0 rounded-lg border border-border bg-surface-1 p-4"
+        class="min-w-0 rounded-lg border border-border bg-surface-1 p-4 min-[820px]:col-start-2 min-[820px]:row-start-2 min-[1280px]:col-start-3 min-[1280px]:row-start-1"
         data-testid="pace">
         <h2 class="mb-2 text-lg font-semibold">Spend pace</h2>
         @if (view.pace; as pace) {
@@ -84,88 +77,108 @@
           <p class="text-subtle">No spending to draw.</p>
         }
       </section>
-    </div>
 
-    <section
-      class="mt-6 rounded-lg border border-border bg-surface-1 p-4"
-      data-testid="months">
-      <h2 class="text-lg font-semibold">Income against spend</h2>
-      <p class="text-sm text-subtle">{{ view.monthsLine }}</p>
-      <app-chart
-        type="bar"
-        label="Net spend and income by month"
-        [categories]="view.months"
-        [series]="view.series"
-        [format]="format()"
-        (datumClick)="openMonth($event)" />
-      <details>
-        <summary>Open a month</summary>
-        <table class="w-full text-sm">
-          <thead>
-            <tr>
-              <th scope="col" class="text-left">Month</th>
-              <th scope="col" class="text-right">Net spend</th>
-              <th scope="col" class="text-right">Income</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (month of view.months; track month.key) {
+      <section
+        class="min-w-0 rounded-lg border border-border bg-surface-1 p-4 min-[820px]:col-start-2 min-[820px]:row-start-3 min-[1280px]:col-start-3 min-[1280px]:row-start-2"
+        data-testid="months">
+        <h2 class="text-lg font-semibold">Income against spend</h2>
+        <p class="text-sm text-subtle">{{ view.monthsLine }}</p>
+        <app-chart
+          type="bar"
+          label="Net spend and income by month"
+          [categories]="view.months"
+          [series]="view.series"
+          [format]="format()"
+          (datumClick)="openMonth($event)" />
+        <details>
+          <summary>Open a month</summary>
+          <table class="w-full text-sm">
+            <thead>
               <tr>
-                <th scope="row" class="py-1 text-left font-normal">
-                  {{ month.label }}
-                </th>
-                <td class="text-right tabular-nums">
-                  <a
-                    class="underline"
-                    routerLink="/transactions"
-                    [queryParams]="month.netQuery"
-                    [attr.aria-label]="
-                      'Net spend ' + month.net + ', ' + month.label
-                    ">
-                    {{ month.net }}
-                  </a>
-                </td>
-                <td class="text-right tabular-nums">
-                  <a
-                    class="underline"
-                    routerLink="/transactions"
-                    [queryParams]="month.incomeQuery"
-                    [attr.aria-label]="
-                      'Income ' + month.income + ', ' + month.label
-                    ">
-                    {{ month.income }}
-                  </a>
-                </td>
+                <th scope="col" class="text-left">Month</th>
+                <th scope="col" class="text-right">Net spend</th>
+                <th scope="col" class="text-right">Income</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </details>
-    </section>
+            </thead>
+            <tbody>
+              @for (month of view.months; track month.key) {
+                <tr>
+                  <th scope="row" class="py-1 text-left font-normal">
+                    {{ month.label }}
+                  </th>
+                  <td class="text-right tabular-nums">
+                    <a
+                      class="underline"
+                      routerLink="/transactions"
+                      [queryParams]="month.netQuery"
+                      [attr.aria-label]="
+                        'Net spend ' + month.net + ', ' + month.label
+                      ">
+                      {{ month.net }}
+                    </a>
+                  </td>
+                  <td class="text-right tabular-nums">
+                    <a
+                      class="underline"
+                      routerLink="/transactions"
+                      [queryParams]="month.incomeQuery"
+                      [attr.aria-label]="
+                        'Income ' + month.income + ', ' + month.label
+                      ">
+                      {{ month.income }}
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </details>
+      </section>
 
-    <section class="mt-6" data-testid="merchants">
-      <h2 class="mb-2 text-lg font-semibold">Top merchants</h2>
-      <app-ranked-bars [rows]="view.merchants" />
-    </section>
+      <app-needs-attention
+        class="min-w-0 max-[820px]:-order-1 min-[820px]:col-start-1 min-[820px]:row-start-3"
+        data-testid="attention"
+        [period]="leftOut()"
+        [review]="queued()" />
 
-    <section class="mt-6" data-testid="largest">
-      <h2 class="mb-2 text-lg font-semibold">Largest transactions</h2>
-      <ul class="divide-y divide-border">
-        @for (row of view.largest; track row.id) {
-          <li>
-            <a
-              class="flex justify-between gap-3 py-2"
-              routerLink="/transactions"
-              [queryParams]="row.query">
-              <span class="min-w-0 break-words">
-                {{ row.label }}
-                <span class="block text-sm text-muted">{{ row.detail }}</span>
-              </span>
-              <span class="tabular-nums">{{ row.amount }}</span>
-            </a>
-          </li>
-        }
-      </ul>
-    </section>
+      <section
+        class="min-w-0 rounded-lg border border-border bg-surface-1 p-4 min-[820px]:col-start-2 min-[820px]:row-start-4 min-[1280px]:row-start-3"
+        data-testid="merchants">
+        <h2 class="mb-2 text-lg font-semibold">Top merchants</h2>
+        <app-ranked-bars [rows]="view.merchants" />
+      </section>
+
+      <section
+        class="min-w-0 rounded-lg border border-border bg-surface-1 p-4 min-[820px]:col-start-1 min-[820px]:row-start-4 min-[1280px]:col-start-3 min-[1280px]:row-start-3"
+        data-testid="largest">
+        <h2 class="mb-2 text-lg font-semibold">Largest transactions</h2>
+        <ul class="divide-y divide-border">
+          @for (row of view.largest; track row.id) {
+            <li>
+              <a
+                class="flex justify-between gap-3 py-2"
+                routerLink="/transactions"
+                [queryParams]="row.query">
+                <span class="min-w-0 break-words">
+                  {{ row.label }}
+                  <span class="block text-sm text-subtle">{{
+                    row.detail
+                  }}</span>
+                </span>
+                <span class="tabular-nums">{{ row.amount }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
   }
 </app-load-state>
+
+@if (empty() && !data.isLoading()) {
+  <app-needs-attention
+    class="mt-4"
+    data-testid="attention"
+    [period]="leftOut()"
+    [review]="queued()" />
+}

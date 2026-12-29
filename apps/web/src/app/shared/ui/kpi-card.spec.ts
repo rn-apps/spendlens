@@ -49,4 +49,23 @@ describe('KpiCard', () => {
     expect(line().classList).toContain('text-subtle');
     expect(line().classList).not.toContain('text-(--app-accent-2-text)');
   });
+
+  it('is compact only when asked to be', async () => {
+    const fixture = TestBed.createComponent(KpiCard);
+    fixture.componentRef.setInput('label', 'Spent');
+    fixture.componentRef.setInput('value', '$12.00');
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const value = () =>
+      el.querySelector('[data-testid="kpi-value"]') as HTMLElement;
+    expect(el.classList).toContain('p-4');
+    expect(value().classList).toContain('text-2xl');
+
+    fixture.componentRef.setInput('compact', true);
+    await fixture.whenStable();
+    expect(el.classList).not.toContain('p-4');
+    expect(el.classList).toContain('@container');
+    expect(value().classList).not.toContain('text-2xl');
+    expect(value().classList).toContain('whitespace-nowrap');
+  });
 });

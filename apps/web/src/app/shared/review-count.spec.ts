@@ -47,6 +47,18 @@ describe('ReviewCount', () => {
     expect(count.total()).toBeNull();
   });
 
+  it('keeps the counts by kind, and their sum', async () => {
+    const count = TestBed.inject(ReviewCount);
+    expect(count.counts()).toBeNull();
+    await answerAll(http, () => review);
+    expect(count.counts()).toEqual({ unclassified: 7, import_collision: 2 });
+    expect(count.total()).toBe(9);
+    void count.refresh();
+    await answerAll(http, () => new Failure('away'));
+    expect(count.counts()).toBeNull();
+    expect(count.total()).toBeNull();
+  });
+
   it('loads again after an import', async () => {
     TestBed.inject(ReviewCount);
     await answerAll(http, () => review);

@@ -73,35 +73,40 @@ export function wentRows(facts: WentFacts): Went {
               class="block"
               routerLink="/transactions"
               [queryParams]="row.query">
-              <span class="flex items-baseline gap-3">
-                <span class="min-w-0 flex-1 break-words">{{ row.label }}</span>
+              <!-- The figures take their own line before a word of the name breaks. -->
+              <span class="flex flex-wrap items-baseline gap-x-3">
+                <span class="max-w-full grow basis-[min-content] break-words">
+                  {{ row.label }}
+                </span>
                 &ngsp;
-                <span class="tabular-nums">{{ row.amount }}</span>
-                &ngsp;
-                @if (row.share; as share) {
-                  <span
-                    class="min-w-10 text-right text-sm text-subtle tabular-nums"
-                    data-testid="share">
-                    {{ share.text }}
-                    <span class="sr-only">of net spend</span>
-                  </span>
-                }
-                &ngsp;
-                @if (row.change; as change) {
-                  <span
-                    class="min-w-20 text-right text-sm tabular-nums"
-                    data-testid="change"
-                    [class.text-subtle]="!change.rose"
-                    [class.text-(--app-accent-2-text)]="change.rose">
-                    @if (change.arrow) {
-                      <span aria-hidden="true">{{ change.arrow + ' ' }}</span>
-                    }
-                    {{ change.text }}
-                    @if (change.spoken) {
-                      <span class="sr-only">{{ ' ' + change.spoken }}</span>
-                    }
-                  </span>
-                }
+                <span class="ms-auto flex items-baseline gap-3">
+                  <span class="tabular-nums">{{ row.amount }}</span>
+                  &ngsp;
+                  @if (row.share; as share) {
+                    <span
+                      class="min-w-10 text-right text-sm text-subtle tabular-nums"
+                      data-testid="share">
+                      {{ share.text }}
+                      <span class="sr-only">of net spend</span>
+                    </span>
+                  }
+                  &ngsp;
+                  @if (row.change; as change) {
+                    <span
+                      class="min-w-20 text-right text-sm tabular-nums"
+                      data-testid="change"
+                      [class.text-subtle]="!change.rose"
+                      [class.text-(--app-accent-2-text)]="change.rose">
+                      @if (change.arrow) {
+                        <span aria-hidden="true">{{ change.arrow + ' ' }}</span>
+                      }
+                      {{ change.text }}
+                      @if (change.spoken) {
+                        <span class="sr-only">{{ ' ' + change.spoken }}</span>
+                      }
+                    </span>
+                  }
+                </span>
               </span>
               @if (row.share; as share) {
                 <span

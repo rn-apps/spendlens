@@ -4,13 +4,14 @@ import {
   computed,
   ElementRef,
   inject,
+  input,
   linkedSignal,
   resource,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { Params, RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { problemMessage } from '@rn-forge/ng/core';
 import {
   RnfButton,
@@ -37,20 +38,13 @@ import { formatDate } from '../../shared/date';
 import { DrillDown, transactionsQuery } from '../../shared/drill-down';
 import { FilterState } from '../../shared/filter-state';
 import { formatMinor } from '../../shared/money';
-import { ReviewCount } from '../../shared/review-count';
+import { REVIEW_KINDS, ReviewCount } from '../../shared/review-count';
 import { CategoryPicker } from '../../shared/ui/category-picker';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 
 type Kind = ReviewItem['kind'];
 
-const KINDS: readonly { value: Kind; label: string }[] = [
-  { value: 'unclassified', label: 'Unclassified' },
-  { value: 'ambiguous_transfer', label: 'Unclear transfers' },
-  { value: 'unmatched_card_payment', label: 'Card payments' },
-  { value: 'import_collision', label: 'Possible duplicates' },
-  { value: 'reconciliation_exception', label: 'Statement differences' },
-];
 /** The transaction types the API counts as having no category. */
 const CLASSIFIABLE = [
   'purchase',
@@ -95,16 +89,26 @@ export class ReviewPage {
   private readonly count = inject(ReviewCount);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly content = viewChild<ElementRef<HTMLElement>>('content');
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly reference = inject(ReferenceData);
 
-  /** The chosen tab; `null` until one is chosen. */
-  private readonly kind = signal<Kind | null>(null);
-  private readonly limit = signal(FIRST);
-  /** The kind of the first load, which a reload keeps. */
+  /** From the query: the tab to show. */
+  readonly kind = input<string>();
+  /** The chosen tab; `null` when the URL names none. */
+  private readonly chosen = computed<Kind | null>(
+    () =>
+      REVIEW_KINDS.find(({ value }) => value === this.kind())?.value ?? null,
+  );
+  private readonly limit = linkedSignal({
+    source: this.chosen,
+    computation: () => FIRST,
+  });
+  /** The kind shown when none was chosen, which a reload keeps. */
   private first: Kind | null = null;
 
   protected readonly data = resource({
-    params: () => ({ kind: this.kind(), limit: this.limit() }),
+    params: () => ({ kind: this.chosen(), limit: this.limit() }),
     loader: async ({ params }): Promise<Loaded> => {
       const ask = async (kind: Kind) =>
         (
@@ -116,13 +120,14 @@ export class ReviewPage {
       let kind = params.kind ?? this.first ?? 'unclassified';
       let review = await ask(kind);
       if (!params.kind && !this.first && !review.counts[kind]) {
-        const other = KINDS.find(({ value }) => review.counts[value]);
+        const other = REVIEW_KINDS.find(({ value }) => review.counts[value]);
         if (other) {
           kind = other.value;
           review = await ask(kind);
         }
       }
-      this.first = kind;
+      // A chosen kind is forgotten, so the plain link starts anew.
+      this.first = params.kind ? null : kind;
       return { kind, review };
     },
   });
@@ -137,7 +142,7 @@ export class ReviewPage {
   });
 
   protected readonly shownKind = computed(
-    () => this.kind() ?? this.loaded()?.kind ?? 'unclassified',
+    () => this.chosen() ?? this.loaded()?.kind ?? 'unclassified',
   );
   protected readonly loading = computed(
     () => !this.loaded() && this.data.isLoading(),
@@ -154,7 +159,7 @@ export class ReviewPage {
   });
 
   protected readonly tabs = computed(() =>
-    KINDS.map((kind) => ({
+    REVIEW_KINDS.map((kind) => ({
       ...kind,
       count: this.loaded()?.review.counts[kind.value] ?? 0,
     })),
@@ -174,15 +179,19 @@ export class ReviewPage {
   });
 
   /** The key of the item whose category picker is open. */
-  protected readonly picking = signal<string | null>(null);
+  protected readonly picking = linkedSignal<Kind | null, string | null>({
+    source: this.chosen,
+    computation: () => null,
+  });
   protected readonly categoryId = signal<number | null>(null);
   protected readonly onlyOne = signal(false);
   protected readonly notes = signal<Record<string, string>>({});
   /** The key of the item an action is running on. */
   protected readonly busy = signal<string | null>(null);
-  protected readonly failed = signal<{ key: string; message: string } | null>(
-    null,
-  );
+  protected readonly failed = linkedSignal<
+    Kind | null,
+    { key: string; message: string } | null
+  >({ source: this.chosen, computation: () => null });
   /** Where to put the focus once the list has been loaded again. */
   private readonly focusAt = signal<number | null>(null);
 
@@ -201,12 +210,14 @@ export class ReviewPage {
   }
 
   protected choose(value: string): void {
-    const kind = KINDS.find((entry) => entry.value === value)?.value;
+    const kind = REVIEW_KINDS.find((entry) => entry.value === value)?.value;
     if (!kind || kind === this.shownKind()) return;
-    this.picking.set(null);
-    this.failed.set(null);
-    this.limit.set(FIRST);
-    this.kind.set(kind);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { kind },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   protected showMore(): void {

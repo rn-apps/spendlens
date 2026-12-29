@@ -1,5 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Answer, answerAll, Failure } from '../../shared/testing/api-stub';
 import {
   hrefOf,
@@ -131,12 +132,18 @@ describe('ReviewPage', () => {
     await answerAll(http, reply);
     await fixture.whenStable();
   };
-  const render = async (reply = answer) => {
-    fixture = await openPage('/review');
+  const render = async (reply = answer, url = '/review') => {
+    fixture = await openPage(url);
     el = fixture.nativeElement as HTMLElement;
     document.body.appendChild(el);
     await settle(reply);
   };
+  const go = async (url: string) => {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+  };
+  const selected = () =>
+    textOf(el.querySelector('[role="tab"][aria-selected="true"]') as Node);
   const items = () => [...el.querySelectorAll<HTMLElement>('[data-item]')];
   const tab = (text: string) =>
     [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) =>
@@ -376,5 +383,49 @@ describe('ReviewPage', () => {
     button('Retry').click();
     await settle();
     expect(items()).toHaveLength(2);
+  });
+
+  it('opens the kind in the URL', async () => {
+    await render(answer, '/review?kind=import_collision');
+    expect(selected()).toContain('Possible duplicates');
+    expect(asked.filter((query) => query !== 'limit=1')).toEqual([
+      'kind=import_collision&limit=50',
+    ]);
+  });
+
+  it('writes the chosen kind to the URL', async () => {
+    await render(answer, '/review?period=3m');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    await open('Possible duplicates');
+    expect(TestBed.inject(Router).url).toBe(
+      '/review?period=3m&kind=import_collision',
+    );
+    expect(navigate.mock.calls[0][1]?.replaceUrl).toBe(true);
+  });
+
+  it('an unknown kind opens the first with items', async () => {
+    queue['unclassified'] = [];
+    await render(answer, '/review?kind=nothing');
+    expect(selected()).toContain('Card payments');
+  });
+
+  it('the plain link opens the first with items again', async () => {
+    await render(answer, '/review?kind=import_collision');
+    expect(selected()).toContain('Possible duplicates');
+    await go('/review');
+    expect(selected()).toContain('Unclassified');
+    expect(items()).toHaveLength(2);
+    expect(TestBed.inject(Router).url).toBe('/review');
+  });
+
+  it('a link to another kind closes the picker', async () => {
+    await render();
+    button('Pick category', items()[0]).click();
+    await fixture.whenStable();
+    expect(el.querySelector('app-category-picker')).not.toBeNull();
+    await go('/review?kind=import_collision');
+    expect(selected()).toContain('Possible duplicates');
+    await go('/review?kind=unclassified');
+    expect(el.querySelector('app-category-picker')).toBeNull();
   });
 });

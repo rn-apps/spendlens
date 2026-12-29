@@ -27,3 +27,13 @@ test('categorizing a merchant removes its item and moves on', async ({
   await expect(items).toHaveCount(before - 1);
   await expect(items.first()).toBeFocused();
 });
+
+test('a chosen kind survives a reload', async ({ page }) => {
+  await page.goto('/review');
+  const tab = page.getByRole('tab', { name: /^Statement differences/ });
+  await tab.click();
+  await expect(page).toHaveURL(/kind=reconciliation_exception/);
+  await page.reload();
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/kind=reconciliation_exception/);
+});

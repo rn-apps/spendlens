@@ -17,6 +17,7 @@ import {
 } from '../../shared/drill-down';
 import { FilterState } from '../../shared/filter-state';
 import { formatMinor } from '../../shared/money';
+import { ReviewCount } from '../../shared/review-count';
 import { Chart, ChartDatum } from '../../shared/ui/chart';
 import { FilterBar } from '../../shared/ui/filter-bar';
 import { KpiCard } from '../../shared/ui/kpi-card';
@@ -24,6 +25,7 @@ import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { changeText } from './change';
 import { headline } from './headline';
+import { NeedsAttention, periodLines, reviewLines } from './needs-attention';
 import { loadOverview } from './overview-data';
 import { paceChart } from './pace';
 import { RankedBars, RankedRow } from './ranked-bars';
@@ -37,6 +39,7 @@ import { wentRows, WhereItWent } from './where-it-went';
     FilterBar,
     KpiCard,
     LoadState,
+    NeedsAttention,
     NgTemplateOutlet,
     PageHeader,
     RankedBars,
@@ -50,6 +53,7 @@ export class OverviewPage {
   private readonly filter = inject(FilterState);
   private readonly router = inject(Router);
   protected readonly reference = inject(ReferenceData);
+  private readonly queue = inject(ReviewCount);
   /** A narrow screen has room for half the months. */
   private readonly wide = toSignal(
     inject(BreakpointObserver)
@@ -83,12 +87,7 @@ export class OverviewPage {
         metrics.refundsMinor,
         metrics.incomeMinor,
       ].every((value) => value === 0);
-    return (
-      none(current) &&
-      current.reviewCount === 0 &&
-      current.otherCount === 0 &&
-      (!previous || none(previous))
-    );
+    return none(current) && (!previous || none(previous));
   });
 
   protected readonly format = computed(() => {
@@ -251,27 +250,16 @@ export class OverviewPage {
   });
 
   /** What the summary says is left out of the figures. */
-  protected readonly waiting = computed(() => {
+  protected readonly leftOut = computed(() => {
     const data = this.loaded();
-    if (!data) return [];
-    const { reviewCount, otherCount, otherOutflowMinor } = data.current;
-    const items: { text: string; query: Params }[] = [];
-    if (reviewCount) {
-      items.push({
-        text: `${reviewCount} suspected ${reviewCount === 1 ? 'duplicate is' : 'duplicates are'} left out until reviewed.`,
-        query: this.query({ status: ['review'] }),
-      });
-    }
-    if (otherCount) {
-      const out = otherOutflowMinor
-        ? ` (${this.format()(otherOutflowMinor)} paid out)`
-        : '';
-      items.push({
-        text: `Not counted: ${otherCount} with no known type, such as deposits, tax refunds and checks${out}. Set a type to count them.`,
-        query: this.query({ type: ['other'] }),
-      });
-    }
-    return items;
+    return data
+      ? periodLines(data.current, this.format(), (drill) => this.query(drill))
+      : [];
+  });
+
+  protected readonly queued = computed(() => {
+    const counts = this.queue.counts();
+    return counts && reviewLines(counts);
   });
 
   protected openDay(datum: ChartDatum): void {
