@@ -8,7 +8,13 @@ from typing import Literal
 
 from sqlalchemy import ColumnElement, Select, false, func, or_, select
 
-from spendlens_api.db.models import Account, Category, Merchant, Transaction
+from spendlens_api.db.models import (
+    Account,
+    Category,
+    Merchant,
+    Transaction,
+    TransactionTag,
+)
 
 __all__ = ["DateBasis", "MetricFilter", "apply", "date_column"]
 
@@ -22,7 +28,8 @@ class MetricFilter:
     Dates are inclusive. An empty set does not filter. A person matches the
     owner of the account. A top-level category or a parent merchant includes its
     children. ``uncategorized`` selects the rows with no category, in addition
-    to any ``category_ids``.
+    to any ``category_ids``. A row matches ``tag_ids`` if it has any of them,
+    and counts once however many it has.
     """
 
     household_id: int
@@ -35,6 +42,7 @@ class MetricFilter:
     merchant_ids: frozenset[int] = frozenset()
     transaction_types: frozenset[str] = frozenset()
     uncategorized: bool = False
+    tag_ids: frozenset[int] = frozenset()
 
 
 def date_column(basis: DateBasis) -> ColumnElement[date]:
@@ -93,4 +101,10 @@ def apply[*Ts](statement: Select[*Ts], filter: MetricFilter) -> Select[*Ts]:
         conditions.append(Transaction.merchant_id.in_(merchants))
     if filter.transaction_types:
         conditions.append(Transaction.transaction_type.in_(filter.transaction_types))
+    if filter.tag_ids:
+        tagged = select(TransactionTag.transaction_id).where(
+            TransactionTag.household_id == household_id,
+            TransactionTag.tag_id.in_(filter.tag_ids),
+        )
+        conditions.append(Transaction.id.in_(tagged))
     return statement.where(*conditions)

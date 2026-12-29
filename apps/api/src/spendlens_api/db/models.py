@@ -49,7 +49,9 @@ __all__ = [
     "SavingsOpportunity",
     "SourceFile",
     "Statement",
+    "Tag",
     "Transaction",
+    "TransactionTag",
     "TransferLink",
 ]
 
@@ -280,6 +282,30 @@ class Transaction(HouseholdScoped, Base):
     )
     refund_of_transaction_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("transactions.id")
+    )
+
+
+class Tag(HouseholdScoped, Base):
+    """A label the household puts on transactions."""
+
+    __tablename__ = "tags"
+    __table_args__ = (UniqueConstraint("household_id", "slug"),)
+
+    name: Mapped[str] = mapped_column(String)
+    slug: Mapped[str] = mapped_column(String)
+
+
+class TransactionTag(HouseholdScoped, Base):
+    """One tag on one transaction. It goes when either of them does."""
+
+    __tablename__ = "transaction_tags"
+    __table_args__ = (UniqueConstraint("transaction_id", "tag_id"),)
+
+    transaction_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("transactions.id", ondelete="CASCADE")
+    )
+    tag_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("tags.id", ondelete="CASCADE"), index=True
     )
 
 

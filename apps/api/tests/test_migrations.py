@@ -3,6 +3,7 @@
 import asyncio
 
 import pytest
+from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
@@ -76,6 +77,37 @@ async def test_migrations_match_models(migrated: PostgresSchema) -> None:
     async with migrated.engine.connect() as connection:
         connection.dialect.default_schema_name = migrated.name
         assert await connection.run_sync(differences) == []
+
+
+async def _tag_tables(schema: PostgresSchema) -> set[str]:
+    async with schema.engine.connect() as connection:
+        found = await connection.scalars(
+            text(
+                "SELECT table_name FROM information_schema.tables "
+                "WHERE table_schema = :schema "
+                "AND table_name IN ('tags', 'transaction_tags')"
+            ),
+            {"schema": schema.name},
+        )
+        return set(found)
+
+
+@pytest.mark.postgres
+@pytest.mark.asyncio
+async def test_the_tags_migration_can_be_reversed(migrated: PostgresSchema) -> None:
+    config = Config()
+    config.set_main_option("script_location", _SCRIPTS)
+    config.set_main_option("sqlalchemy.url", migrated.url.replace("%", "%%"))
+    # Without the schema Alembic would act on `public`.
+    config.attributes = {"schema": migrated.name, "configure_logger": False}
+    both = {"tags", "transaction_tags"}
+    assert await _tag_tables(migrated) == both
+
+    await asyncio.to_thread(command.downgrade, config, "0003")
+
+    assert await _tag_tables(migrated) == set()
+    await asyncio.to_thread(_upgrade, migrated)
+    assert await _tag_tables(migrated) == both
 
 
 def test_upgrade_has_single_head() -> None:

@@ -1426,6 +1426,54 @@ export type Summary = {
 };
 
 /**
+ * Tag
+ *
+ * One tag. The count covers transactions of every status.
+ */
+export type Tag = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Transactioncount
+     */
+    transactionCount: number;
+};
+
+/**
+ * TagList
+ *
+ * Every tag, by name.
+ */
+export type TagList = {
+    /**
+     * Items
+     */
+    items: Array<Tag>;
+};
+
+/**
+ * TagName
+ *
+ * The name of a tag.
+ */
+export type TagName = {
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
  * TopCategory
  *
  * A top-level category with its children.
@@ -1520,6 +1568,10 @@ export type Transaction = {
      */
     status: string;
     /**
+     * Tags
+     */
+    tags: Array<TransactionTag>;
+    /**
      * Transactiontype
      */
     transactionType: string;
@@ -1585,7 +1637,8 @@ export type TransactionPage = {
  * What to change. A field that is left out stays as it is.
  *
  * A null or blank ``note`` clears it. ``applyTo: merchant`` also makes
- * ``categoryId`` the default of the row's merchant.
+ * ``categoryId`` the default of the row's merchant. ``tagIds`` replaces the
+ * row's tags.
  */
 export type TransactionPatch = {
     /**
@@ -1601,9 +1654,29 @@ export type TransactionPatch = {
      */
     note?: string | null;
     /**
+     * Tagids
+     */
+    tagIds?: Array<number> | null;
+    /**
      * Transactiontype
      */
     transactionType?: 'purchase' | 'refund' | 'fee' | 'interest' | 'cash_advance' | 'card_payment' | 'transfer' | 'income' | 'adjustment' | 'other' | null;
+};
+
+/**
+ * TransactionTag
+ *
+ * One tag of a transaction.
+ */
+export type TransactionTag = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -2015,6 +2088,10 @@ export type GetBreakdownData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/analytics/breakdown';
 };
@@ -2133,6 +2210,10 @@ export type GetChangesData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/analytics/changes';
 };
@@ -2239,6 +2320,10 @@ export type GetFeesData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/analytics/fees';
 };
@@ -2345,6 +2430,10 @@ export type GetMonthlyData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/analytics/monthly';
 };
@@ -2451,6 +2540,10 @@ export type GetPaceData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/analytics/pace';
 };
@@ -2557,6 +2650,10 @@ export type ListRecurringData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/analytics/recurring';
 };
@@ -2663,6 +2760,10 @@ export type ListSpikesData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/analytics/spikes';
 };
@@ -2769,6 +2870,10 @@ export type GetSummaryData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/analytics/summary';
 };
@@ -2883,6 +2988,10 @@ export type GetTrendData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/analytics/trend';
 };
@@ -4242,6 +4351,324 @@ export type GetStatementCoverageResponses = {
 
 export type GetStatementCoverageResponse = GetStatementCoverageResponses[keyof GetStatementCoverageResponses];
 
+export type ListTagsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/tags';
+};
+
+export type ListTagsErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type ListTagsError = ListTagsErrors[keyof ListTagsErrors];
+
+export type ListTagsResponses = {
+    /**
+     * Successful Response
+     */
+    200: TagList;
+};
+
+export type ListTagsResponse = ListTagsResponses[keyof ListTagsResponses];
+
+export type CreateTagData = {
+    body: TagName;
+    path?: never;
+    query?: never;
+    url: '/v1/tags';
+};
+
+export type CreateTagErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type CreateTagError = CreateTagErrors[keyof CreateTagErrors];
+
+export type CreateTagResponses = {
+    /**
+     * Successful Response
+     */
+    200: Tag;
+};
+
+export type CreateTagResponse = CreateTagResponses[keyof CreateTagResponses];
+
+export type DeleteTagData = {
+    body?: never;
+    path: {
+        /**
+         * Tag Id
+         */
+        tag_id: number;
+    };
+    query?: never;
+    url: '/v1/tags/{tag_id}';
+};
+
+export type DeleteTagErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type DeleteTagError = DeleteTagErrors[keyof DeleteTagErrors];
+
+export type DeleteTagResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteTagResponse = DeleteTagResponses[keyof DeleteTagResponses];
+
+export type UpdateTagData = {
+    body: TagName;
+    path: {
+        /**
+         * Tag Id
+         */
+        tag_id: number;
+    };
+    query?: never;
+    url: '/v1/tags/{tag_id}';
+};
+
+export type UpdateTagErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type UpdateTagError = UpdateTagErrors[keyof UpdateTagErrors];
+
+export type UpdateTagResponses = {
+    /**
+     * Successful Response
+     */
+    200: Tag;
+};
+
+export type UpdateTagResponse = UpdateTagResponses[keyof UpdateTagResponses];
+
 export type ListTransactionsData = {
     body?: never;
     path?: never;
@@ -4300,6 +4727,10 @@ export type ListTransactionsData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
         /**
          * Pagesize
          *
@@ -4444,6 +4875,10 @@ export type ExportTransactionsData = {
          * Merchantid
          */
         merchantId?: Array<number> | null;
+        /**
+         * Tagid
+         */
+        tagId?: Array<number> | null;
     };
     url: '/v1/transactions/export.csv';
 };

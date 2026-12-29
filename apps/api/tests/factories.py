@@ -18,7 +18,9 @@ from spendlens_api.db.models import (
     RawTransaction,
     SourceFile,
     Statement,
+    Tag,
     Transaction,
+    TransactionTag,
     TransferLink,
 )
 
@@ -183,3 +185,23 @@ async def make_transfer_link(
         "confidence": Decimal("1.000"),
     }
     return await _save(session, TransferLink(**(values | overrides)))
+
+
+async def make_tag(session: AsyncSession, household_id: int, **overrides: Any) -> Tag:
+    number = next(_sequence)
+    values: dict[str, Any] = {
+        "household_id": household_id,
+        "name": f"Tag {number}",
+        "slug": f"tag-{number}",
+    }
+    return await _save(session, Tag(**(values | overrides)))
+
+
+async def tag_transaction(session: AsyncSession, row: Transaction, *tags: Tag) -> None:
+    for tag in tags:
+        await _save(
+            session,
+            TransactionTag(
+                household_id=row.household_id, transaction_id=row.id, tag_id=tag.id
+            ),
+        )

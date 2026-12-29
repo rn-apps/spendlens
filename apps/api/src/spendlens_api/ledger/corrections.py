@@ -7,13 +7,14 @@ replaces either. The caller's transaction commits every function here.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import re
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, TypedDict
 
 from rn_forge.commons.exceptions import AppException
-from sqlalchemy import delete, func, inspect, select, update
+from sqlalchemy import ColumnElement, delete, func, inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlens_api.db.models import (
@@ -23,7 +24,9 @@ from spendlens_api.db.models import (
     ClassificationSuggestion,
     Merchant,
     RawTransaction,
+    Tag,
     Transaction,
+    TransactionTag,
 )
 from spendlens_api.db.repository import HouseholdRepository
 from spendlens_api.ledger.audit import record_event
@@ -36,12 +39,16 @@ __all__ = [
     "NotInReview",
     "RuleChange",
     "UnknownRule",
+    "UnknownTag",
     "UnknownTransaction",
     "accept_transaction",
     "correct_transaction",
     "create_rule",
+    "create_tag",
     "delete_rule",
+    "delete_tag",
     "discard_transaction",
+    "rename_tag",
     "update_rule",
 ]
 
@@ -54,6 +61,10 @@ class UnknownTransaction(AppException):
 
 class UnknownRule(AppException):
     """The household has no rule with the id."""
+
+
+class UnknownTag(AppException):
+    """The household has no tag with the id."""
 
 
 class NotInReview(AppException):
@@ -70,6 +81,7 @@ class Correction:
 
     The note alone can be cleared, so it changes only when ``set_note`` is true.
     ``apply_to_merchant`` also makes the category the merchant's default.
+    ``tag_ids`` replaces the row's tags; an empty set removes them all.
     """
 
     category_id: int | None = None
@@ -77,6 +89,7 @@ class Correction:
     note: str | None = None
     set_note: bool = False
     apply_to_merchant: bool = False
+    tag_ids: frozenset[int] | None = None
 
 
 class RuleChange(TypedDict, total=False):
@@ -127,21 +140,81 @@ async def _check_category(
         raise InvalidCorrection("no category has id {}", category_id)
 
 
+async def _tags(
+    session: AsyncSession, household_id: int, *conditions: ColumnElement[bool]
+) -> list[Tag]:
+    """The household's tags that meet *conditions*, by name."""
+    found = await session.scalars(
+        select(Tag)
+        .where(Tag.household_id == household_id, *conditions)
+        .order_by(func.lower(Tag.name), Tag.id)
+    )
+    return list(found)
+
+
+async def _tags_of(
+    session: AsyncSession, household_id: int, transaction_id: int
+) -> list[Tag]:
+    linked = select(TransactionTag.tag_id).where(
+        TransactionTag.household_id == household_id,
+        TransactionTag.transaction_id == transaction_id,
+    )
+    return await _tags(session, household_id, Tag.id.in_(linked))
+
+
+async def _wanted_tags(
+    session: AsyncSession, household_id: int, tag_ids: Collection[int]
+) -> list[Tag]:
+    found = await _tags(session, household_id, Tag.id.in_(tag_ids))
+    unknown = set(tag_ids) - {tag.id for tag in found}
+    if unknown:
+        raise InvalidCorrection("no tag has id {}", min(unknown))
+    return found
+
+
+async def _replace_tags(
+    session: AsyncSession,
+    household_id: int,
+    transaction_id: int,
+    old: list[Tag],
+    new: list[Tag],
+) -> None:
+    old_ids, new_ids = {tag.id for tag in old}, {tag.id for tag in new}
+    await session.execute(
+        delete(TransactionTag).where(
+            TransactionTag.household_id == household_id,
+            TransactionTag.transaction_id == transaction_id,
+            TransactionTag.tag_id.in_(old_ids - new_ids),
+        )
+    )
+    repository = HouseholdRepository(session, household_id)
+    for tag_id in sorted(new_ids - old_ids):
+        repository.add(
+            TransactionTag(
+                household_id=household_id,
+                transaction_id=transaction_id,
+                tag_id=tag_id,
+            )
+        )
+
+
 async def correct_transaction(
     session: AsyncSession,
     household_id: int,
     transaction_id: int,
     correction: Correction,
 ) -> int:
-    """Set the category, type or note of one transaction.
+    """Set the category, type, note or tags of one transaction.
+
+    New tags alone neither reclassify nor reconcile.
 
     Returns:
         How many other rows changed category as a result.
 
     Raises:
         UnknownTransaction: the household has no such transaction.
-        InvalidCorrection: the category is unknown, or it is to apply to the
-            merchant and the row has none.
+        InvalidCorrection: the category or a tag is unknown, or it is to apply
+            to the merchant and the row has none.
     """
     row = await _transaction(session, household_id, transaction_id)
     repository = HouseholdRepository(session, household_id)
@@ -154,6 +227,12 @@ async def correct_transaction(
             after[name] = value
             setattr(row, attribute, value)
 
+    # Looked up before any change, so that an unknown tag changes nothing.
+    wanted = (
+        None
+        if correction.tag_ids is None
+        else await _wanted_tags(session, household_id, correction.tag_ids)
+    )
     merchant: Merchant | None = None
     if correction.apply_to_merchant:
         if row.merchant_id is not None:
@@ -171,6 +250,12 @@ async def correct_transaction(
             after["type_source"] = "manual"
     if correction.set_note:
         change("note", "note", correction.note)
+    if wanted is not None:
+        held = await _tags_of(session, household_id, row.id)
+        if {tag.id for tag in held} != {tag.id for tag in wanted}:
+            before["tags"] = [tag.name for tag in held]
+            after["tags"] = [tag.name for tag in wanted]
+            await _replace_tags(session, household_id, row.id, held, wanted)
     if before or after:
         _audit(session, household_id, "transaction", row.id, before, after)
     if merchant is not None and merchant.default_category_id != row.category_id:
@@ -250,7 +335,9 @@ async def discard_transaction(
         NotInReview: the row is not held for review.
     """
     row = await _held(session, household_id, transaction_id)
-    _audit(session, household_id, "transaction", row.id, _snapshot(row), None)
+    tags = await _tags_of(session, household_id, row.id)
+    snapshot = _snapshot(row) | {"tags": [tag.name for tag in tags]}
+    _audit(session, household_id, "transaction", row.id, snapshot, None)
     await session.execute(
         update(RawTransaction)
         .where(
@@ -411,3 +498,83 @@ async def delete_rule(session: AsyncSession, household_id: int, rule_id: int) ->
     )
     await session.delete(rule)
     return await _reclassify(session, household_id)
+
+
+async def _tag(session: AsyncSession, household_id: int, tag_id: int) -> Tag:
+    tag = await HouseholdRepository(session, household_id).get(Tag, tag_id)
+    if tag is None:
+        raise UnknownTag("no tag has id {}", tag_id)
+    return tag
+
+
+async def _name_and_slug(
+    session: AsyncSession, household_id: int, name: str, tag_id: int | None
+) -> tuple[str, str]:
+    """Return *name* as it is stored and its slug, refusing what cannot be used."""
+    name = name.strip()
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    if not slug:
+        raise InvalidCorrection("a tag name needs a letter or a digit")
+    for other in await _tags(session, household_id, Tag.slug == slug):
+        if other.id != tag_id:
+            raise InvalidCorrection("the tag {} already has that name", other.name)
+    return name, slug
+
+
+def _tag_snapshot(tag: Tag) -> dict[str, Any]:
+    return {"name": tag.name, "slug": tag.slug}
+
+
+async def create_tag(session: AsyncSession, household_id: int, name: str) -> Tag:
+    """Add a tag.
+
+    Raises:
+        InvalidCorrection: the name has no slug, or another tag has it.
+    """
+    name, slug = await _name_and_slug(session, household_id, name, None)
+    tag = Tag(household_id=household_id, name=name, slug=slug)
+    HouseholdRepository(session, household_id).add(tag)
+    await session.flush()
+    _audit(session, household_id, "tag", tag.id, None, _tag_snapshot(tag))
+    return tag
+
+
+async def rename_tag(
+    session: AsyncSession, household_id: int, tag_id: int, name: str
+) -> Tag:
+    """Rename a tag. Its rows keep it.
+
+    Raises:
+        UnknownTag: the household has no such tag.
+        InvalidCorrection: the name has no slug, or another tag has it.
+    """
+    tag = await _tag(session, household_id, tag_id)
+    before = _tag_snapshot(tag)
+    tag.name, tag.slug = await _name_and_slug(session, household_id, name, tag_id)
+    after = _tag_snapshot(tag)
+    if after != before:
+        _audit(session, household_id, "tag", tag.id, before, after)
+        await session.flush()
+    return tag
+
+
+async def delete_tag(session: AsyncSession, household_id: int, tag_id: int) -> None:
+    """Delete a tag and take it off every row, with one audit event.
+
+    Raises:
+        UnknownTag: the household has no such tag.
+    """
+    tag = await _tag(session, household_id, tag_id)
+    rows = await session.scalars(
+        select(TransactionTag.transaction_id)
+        .where(
+            TransactionTag.household_id == household_id,
+            TransactionTag.tag_id == tag.id,
+        )
+        .order_by(TransactionTag.transaction_id)
+    )
+    before = _tag_snapshot(tag) | {"transaction_ids": list(rows)}
+    _audit(session, household_id, "tag", tag.id, before, None)
+    # The database removes the links with the tag.
+    await session.delete(tag)
+    await session.flush()

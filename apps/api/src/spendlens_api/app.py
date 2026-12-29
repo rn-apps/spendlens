@@ -22,6 +22,7 @@ from spendlens_api.http import (
     rules,
     savings,
     statements,
+    tags,
     transactions,
 )
 from spendlens_api.http.access import LocalOnly
@@ -71,6 +72,7 @@ def create_app(
             review.router,
             statements.router,
             savings.router,
+            tags.router,
         ),
         lifespan=lifespan,
         title="spendlens",

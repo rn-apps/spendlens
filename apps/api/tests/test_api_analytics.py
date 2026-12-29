@@ -524,4 +524,5 @@ async def test_every_endpoint_takes_the_same_filter(api, golden, path):
         "personId",
         "categoryId",
         "merchantId",
+        "tagId",
     }

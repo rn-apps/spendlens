@@ -8,7 +8,9 @@ OPERATIONS = {
     "acceptTransaction",
     "createImport",
     "createRule",
+    "createTag",
     "deleteRule",
+    "deleteTag",
     "discardTransaction",
     "exportTransactions",
     "getBreakdown",
@@ -31,11 +33,13 @@ OPERATIONS = {
     "listSavings",
     "listSpikes",
     "listStatements",
+    "listTags",
     "listTransactions",
     "refreshSavings",
     "resolveException",
     "updateRule",
     "updateSaving",
+    "updateTag",
     "updateTransaction",
 }
 

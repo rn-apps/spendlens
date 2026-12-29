@@ -11,7 +11,16 @@ from typing import Any, Literal
 
 from rn_forge.sqlalchemy.pagination import keyset, next_page_token
 from rn_forge.web import Cursor, OrderField
-from sqlalchemy import ColumnElement, Select, and_, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    and_,
+    func,
+    literal_column,
+    or_,
+    select,
+)
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlens_api.analytics.filters import MetricFilter, apply, date_column
@@ -35,7 +44,9 @@ from spendlens_api.db.models import (
     ReconciliationException,
     SourceFile,
     Statement,
+    Tag,
     Transaction,
+    TransactionTag,
     TransferLink,
 )
 from spendlens_api.db.repository import HouseholdRepository
@@ -63,8 +74,10 @@ __all__ = [
     "ProvenanceRow",
     "ReviewQueue",
     "ReviewQueueItem",
+    "RowTag",
     "Sort",
     "StatementRow",
+    "TagRow",
     "TransactionDetail",
     "TransactionPage",
     "TransactionRow",
@@ -85,6 +98,7 @@ __all__ = [
     "rules",
     "statement_coverage",
     "statements",
+    "tags",
     "transaction_detail",
     "transactions",
 ]
@@ -170,6 +184,24 @@ class TransactionSearch:
 
 
 @dataclass(frozen=True)
+class RowTag:
+    """One tag of a transaction."""
+
+    id: int
+    name: str
+
+
+@dataclass(frozen=True)
+class TagRow:
+    """One tag and how many transactions of any status have it."""
+
+    id: int
+    name: str
+    slug: str
+    transaction_count: int
+
+
+@dataclass(frozen=True)
 class TransactionRow:
     """One transaction with the names it refers to."""
 
@@ -190,6 +222,7 @@ class TransactionRow:
     category_id: int | None
     category_name: str | None
     category_source: str | None
+    tags: tuple[RowTag, ...]
 
 
 @dataclass(frozen=True)
@@ -401,6 +434,30 @@ async def _rows(
     limit: int | None = None,
 ) -> list[TransactionRow]:
     on = date_column(search.filter.date_basis)
+    # One subquery of the statement, so a row's tags cost no query of their own.
+    tagged = (
+        select(
+            func.jsonb_agg(
+                aggregate_order_by(
+                    func.jsonb_build_object(
+                        literal_column("'id'"),
+                        Tag.id,
+                        literal_column("'name'"),
+                        Tag.name,
+                    ),
+                    func.lower(Tag.name),
+                    Tag.id,
+                )
+            )
+        )
+        .join(TransactionTag, TransactionTag.tag_id == Tag.id)
+        .where(
+            TransactionTag.household_id == search.filter.household_id,
+            TransactionTag.transaction_id == Transaction.id,
+        )
+        .correlate(Transaction)
+        .scalar_subquery()
+    )
     unselected: Select[*tuple[Any, ...]] = select()
     statement = (
         unselected.add_columns(
@@ -421,6 +478,7 @@ async def _rows(
             Transaction.category_id,
             Category.name,
             Transaction.category_source,
+            tagged,
         )
         .join(Account, Account.id == Transaction.account_id)
         .outerjoin(Merchant, Merchant.id == Transaction.merchant_id)
@@ -434,7 +492,8 @@ async def _rows(
         id_column=Transaction.id.expression,
     )
     return [
-        TransactionRow(*row) for row in await session.execute(statement.limit(limit))
+        TransactionRow(*values, tags=tuple(RowTag(**tag) for tag in found or ()))
+        for *values, found in await session.execute(statement.limit(limit))
     ]
 
 
@@ -1170,3 +1229,19 @@ async def statement_coverage(
             ]
         found.append(AccountCoverage(account.id, account.display_name, months))
     return found
+
+
+async def tags(
+    session: AsyncSession, household_id: int, tag_id: int | None = None
+) -> list[TagRow]:
+    """Return the household's tags by name, or only the one with *tag_id*."""
+    statement = (
+        select(Tag.id, Tag.name, Tag.slug, func.count(TransactionTag.id))
+        .outerjoin(TransactionTag, TransactionTag.tag_id == Tag.id)
+        .where(Tag.household_id == household_id)
+        .group_by(Tag.id)
+        .order_by(func.lower(Tag.name), Tag.id)
+    )
+    if tag_id is not None:
+        statement = statement.where(Tag.id == tag_id)
+    return [TagRow(*row) for row in (await session.execute(statement)).tuples()]

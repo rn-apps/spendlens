@@ -32,6 +32,13 @@ router = APIRouter(prefix="/v1/transactions", tags=["transactions"])
 PAGE = page_params(cap=200, default=50)
 
 
+class TransactionTag(WireModel):
+    """One tag of a transaction."""
+
+    id: int
+    name: str
+
+
 class Transaction(WireModel):
     """One ledger row. ``date`` is on the filter's date basis."""
 
@@ -52,6 +59,7 @@ class Transaction(WireModel):
     category_id: int | None
     category_name: str | None
     category_source: str | None
+    tags: list[TransactionTag]
 
 
 class TransactionPage(WireModel):
@@ -120,19 +128,21 @@ class TransactionPatch(WireModel):
     """What to change. A field that is left out stays as it is.
 
     A null or blank ``note`` clears it. ``applyTo: merchant`` also makes
-    ``categoryId`` the default of the row's merchant.
+    ``categoryId`` the default of the row's merchant. ``tagIds`` replaces the
+    row's tags.
     """
 
     category_id: Id | None = None
     transaction_type: TransactionType | None = None
     note: Annotated[str, StringConstraints(strip_whitespace=True)] | None = None
     apply_to: Literal["transaction", "merchant"] = "transaction"
+    tag_ids: list[Id] | None = None
 
     @model_validator(mode="after")
     def _complete(self) -> Self:
-        for name in ("category_id", "transaction_type"):
+        for name in ("category_id", "transaction_type", "tag_ids"):
             if name in self.model_fields_set and getattr(self, name) is None:
-                raise ValueError("a category or type cannot be cleared")
+                raise ValueError("a category, type or tag list cannot be null")
         if self.apply_to == "merchant" and self.category_id is None:
             raise ValueError("applyTo merchant needs a categoryId")
         return self
@@ -215,6 +225,7 @@ def _csv(rows: Iterable[queries.TransactionRow]) -> str:
             "Amount",
             "Currency",
             "Note",
+            "Tags",
         ]
     )
     for row in rows:
@@ -231,6 +242,7 @@ def _csv(rows: Iterable[queries.TransactionRow]) -> str:
                 from_minor(row.amount_minor, row.currency),
                 row.currency,
                 _text(row.note),
+                _text("; ".join(tag.name for tag in row.tags)),
             ]
         )
     return output.getvalue()
@@ -285,7 +297,7 @@ async def update_transaction(
     household: CurrentHousehold,
     session: Session,
 ) -> CorrectedTransaction:
-    """Set the category, type or note of one transaction."""
+    """Set the category, type, note or tags of one transaction."""
     reclassified = await correct_transaction(
         session,
         household.id,
@@ -296,6 +308,7 @@ async def update_transaction(
             note=patch.note or None,
             set_note="note" in patch.model_fields_set,
             apply_to_merchant=patch.apply_to == "merchant",
+            tag_ids=None if patch.tag_ids is None else frozenset(patch.tag_ids),
         ),
     )
     return CorrectedTransaction(

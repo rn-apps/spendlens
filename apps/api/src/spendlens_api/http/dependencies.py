@@ -65,6 +65,7 @@ def _metric_filter(
     person_id: Annotated[list[Id] | None, Query(alias="personId")] = None,
     category_id: Annotated[list[Id] | None, Query(alias="categoryId")] = None,
     merchant_id: Annotated[list[Id] | None, Query(alias="merchantId")] = None,
+    tag_id: Annotated[list[Id] | None, Query(alias="tagId")] = None,
 ) -> MetricFilter:
     return MetricFilter(
         household_id=household.id,
@@ -75,6 +76,7 @@ def _metric_filter(
         person_ids=frozenset(person_id or ()),
         category_ids=frozenset(category_id or ()),
         merchant_ids=frozenset(merchant_id or ()),
+        tag_ids=frozenset(tag_id or ()),
     )
 
 

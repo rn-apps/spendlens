@@ -23,11 +23,11 @@ LEDGER_TABLES = (
     "classification_suggestions",
     "reconciliation_exceptions",
     "audit_events",
+    "tags",
+    "transaction_tags",
 )
 LATER_TABLES = (
     "transaction_allocations",
-    "tags",
-    "transaction_tags",
     "attachments",
     "saved_queries",
     "users",

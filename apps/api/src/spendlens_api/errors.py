@@ -17,6 +17,7 @@ from spendlens_api.ledger.corrections import (
     InvalidCorrection,
     NotInReview,
     UnknownRule,
+    UnknownTag,
     UnknownTransaction,
 )
 from spendlens_api.ledger.reconcile import (
@@ -37,6 +38,7 @@ def problem_registry() -> ProblemRegistry:
         .register(ImportRefused, VALIDATION_ERROR)
         .register(UnknownTransaction, NOT_FOUND)
         .register(UnknownRule, NOT_FOUND)
+        .register(UnknownTag, NOT_FOUND)
         .register(ExceptionNotFound, NOT_FOUND)
         .register(NotInReview, CONFLICT)
         .register(ExceptionNotOpen, CONFLICT)

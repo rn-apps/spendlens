@@ -7,13 +7,24 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
-from factories import make_account, make_household, make_import_job
+from factories import (
+    make_account,
+    make_household,
+    make_import_job,
+    make_tag,
+    tag_transaction,
+)
 from rn_forge.sqlalchemy.testing import PostgresSchema
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlens_api.cli import main
-from spendlens_api.db.models import AuditEvent, SourceFile, Transaction
+from spendlens_api.db.models import (
+    AuditEvent,
+    SourceFile,
+    Transaction,
+    TransactionTag,
+)
 from spendlens_api.ingest.base import RawRow
 from spendlens_api.ingest.dedup import insert_transactions, register_source_file
 from spendlens_api.ingest.normalize import normalize_rows
@@ -102,6 +113,22 @@ async def test_delete_file_keeps_transactions(
 
     assert before
     assert await _ledger(session) == before
+
+
+async def test_delete_file_keeps_tags(
+    session: AsyncSession, stored: SourceFile
+) -> None:
+    row = (await session.scalars(select(Transaction))).one()
+    tag = await make_tag(session, row.household_id)
+    await tag_transaction(session, row, tag)
+    await session.commit()
+
+    assert await _run("file", "delete", stored.sha256, "--yes") == 0
+
+    links = await session.execute(
+        select(TransactionTag.transaction_id, TransactionTag.tag_id)
+    )
+    assert links.tuples().all() == [(row.id, tag.id)]
 
 
 async def test_delete_file_writes_audit_event(
