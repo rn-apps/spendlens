@@ -14,11 +14,12 @@ from datetime import date
 from typing import Any, TypedDict
 
 from rn_forge.commons.exceptions import AppException
-from sqlalchemy import ColumnElement, delete, func, inspect, select, update
+from sqlalchemy import ColumnElement, delete, func, inspect, select, union, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlens_api.db.models import (
     Account,
+    AllocationTag,
     Category,
     ClassificationRule,
     ClassificationSuggestion,
@@ -105,6 +106,7 @@ class Part:
     category_id: int
     person_id: int | None
     memo: str | None
+    tag_ids: frozenset[int] = frozenset()
 
 
 class RuleChange(TypedDict, total=False):
@@ -235,12 +237,38 @@ async def _parts_of(
     return list(found)
 
 
-def _part_snapshot(part: Part | TransactionAllocation) -> dict[str, Any]:
+async def _part_tags(
+    session: AsyncSession, household_id: int, transaction_id: int
+) -> dict[int, list[str]]:
+    """The tag names of each tagged part of a transaction, by name."""
+    found = await session.execute(
+        select(AllocationTag.allocation_id, Tag.name)
+        .join(Tag, Tag.id == AllocationTag.tag_id)
+        .join(
+            TransactionAllocation,
+            TransactionAllocation.id == AllocationTag.allocation_id,
+        )
+        .where(
+            AllocationTag.household_id == household_id,
+            TransactionAllocation.transaction_id == transaction_id,
+        )
+        .order_by(func.lower(Tag.name), Tag.id)
+    )
+    names: dict[int, list[str]] = {}
+    for allocation_id, name in found.tuples():
+        names.setdefault(allocation_id, []).append(name)
+    return names
+
+
+def _part_snapshot(
+    part: Part | TransactionAllocation, tags: list[str]
+) -> dict[str, Any]:
     return {
         "amount_minor": part.amount_minor,
         "category_id": part.category_id,
         "person_id": part.person_id,
         "memo": part.memo,
+        "tags": tags,
     }
 
 
@@ -294,33 +322,51 @@ async def split_transaction(
         UnknownTransaction: the household has no such transaction.
         InvalidCorrection: the transaction's type takes no category, the parts
             do not add up to its amount or one is zero or of the other sign, or
-            a category or member is unknown.
+            a category, member or tag is unknown.
     """
     # Locked, so that two splits of one transaction cannot both be stored.
     row = await _transaction(session, household_id, transaction_id, lock=True)
     if parts:
         await _check_parts(session, household_id, row, parts)
+    tag_ids = frozenset[int]().union(*(part.tag_ids for part in parts))
+    wanted = await _wanted_tags(session, household_id, tag_ids)
     old = await _parts_of(session, household_id, row.id)
-    before = [_part_snapshot(part) for part in old]
-    after = [_part_snapshot(part) for part in parts]
+    held = await _part_tags(session, household_id, row.id)
+    before = [_part_snapshot(part, held.get(part.id, [])) for part in old]
+    after = [
+        _part_snapshot(part, [tag.name for tag in wanted if tag.id in part.tag_ids])
+        for part in parts
+    ]
     if before == after:
         return
     for stored in old:
         await session.delete(stored)
     repository = HouseholdRepository(session, household_id)
+    stored_parts: list[tuple[TransactionAllocation, frozenset[int]]] = []
     for part in parts:
-        repository.add(
-            TransactionAllocation(
-                household_id=household_id,
-                transaction_id=row.id,
-                amount_minor=part.amount_minor,
-                category_id=part.category_id,
-                category_source="manual",
-                person_id=part.person_id,
-                allocation_source="manual",
-                memo=part.memo,
-            )
+        allocation = TransactionAllocation(
+            household_id=household_id,
+            transaction_id=row.id,
+            amount_minor=part.amount_minor,
+            category_id=part.category_id,
+            category_source="manual",
+            person_id=part.person_id,
+            allocation_source="manual",
+            memo=part.memo,
         )
+        repository.add(allocation)
+        stored_parts.append((allocation, part.tag_ids))
+    # The new parts need their ids before they can be tagged.
+    await session.flush()
+    for allocation, wanted_ids in stored_parts:
+        for tag_id in sorted(wanted_ids):
+            repository.add(
+                AllocationTag(
+                    household_id=household_id,
+                    allocation_id=allocation.id,
+                    tag_id=tag_id,
+                )
+            )
     _audit(
         session,
         household_id,
@@ -479,9 +525,12 @@ async def discard_transaction(
     row = await _held(session, household_id, transaction_id)
     tags = await _tags_of(session, household_id, row.id)
     parts = await _parts_of(session, household_id, row.id)
+    part_tags = await _part_tags(session, household_id, row.id)
     snapshot = _snapshot(row) | {
         "tags": [tag.name for tag in tags],
-        "allocations": [_part_snapshot(part) for part in parts],
+        "allocations": [
+            _part_snapshot(part, part_tags.get(part.id, [])) for part in parts
+        ],
     }
     _audit(session, household_id, "transaction", row.id, snapshot, None)
     await session.execute(
@@ -705,19 +754,27 @@ async def rename_tag(
 
 
 async def delete_tag(session: AsyncSession, household_id: int, tag_id: int) -> None:
-    """Delete a tag and take it off every row, with one audit event.
+    """Delete a tag and take it off every row and part, with one audit event.
 
     Raises:
         UnknownTag: the household has no such tag.
     """
     tag = await _tag(session, household_id, tag_id)
-    rows = await session.scalars(
-        select(TransactionTag.transaction_id)
+    on_whole = select(TransactionTag.transaction_id).where(
+        TransactionTag.household_id == household_id,
+        TransactionTag.tag_id == tag.id,
+    )
+    on_parts = (
+        select(TransactionAllocation.transaction_id)
+        .join(AllocationTag, AllocationTag.allocation_id == TransactionAllocation.id)
         .where(
-            TransactionTag.household_id == household_id,
-            TransactionTag.tag_id == tag.id,
+            AllocationTag.household_id == household_id,
+            AllocationTag.tag_id == tag.id,
         )
-        .order_by(TransactionTag.transaction_id)
+    )
+    tagged = union(on_whole, on_parts).subquery()
+    rows = await session.scalars(
+        select(tagged.c.transaction_id).order_by(tagged.c.transaction_id)
     )
     before = _tag_snapshot(tag) | {"transaction_ids": list(rows)}
     _audit(session, household_id, "tag", tag.id, before, None)

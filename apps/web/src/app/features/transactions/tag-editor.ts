@@ -3,6 +3,7 @@ import {
   computed,
   ElementRef,
   inject,
+  input,
   model,
   signal,
   viewChild,
@@ -12,7 +13,7 @@ import { RnfButton } from '@rn-forge/ng-tailwind';
 import { createTag, TransactionTag } from '../../api/client';
 import { ReferenceData } from '../../core/reference-data';
 
-/** The tags of one transaction: remove, add by part of a name, or create. */
+/** The tags of one transaction or part: remove, add by part of a name, or create. */
 @Component({
   selector: 'app-tag-editor',
   imports: [RnfButton],
@@ -31,7 +32,9 @@ import { ReferenceData } from '../../core/reference-data';
               <button
                 type="button"
                 class="cursor-pointer rounded-full px-2 py-1"
-                [attr.aria-label]="'Remove ' + tag.name"
+                [attr.aria-label]="
+                  'Remove ' + tag.name + (part() ? ' from part ' + part() : '')
+                "
                 (click)="remove(tag.id)">
                 <span aria-hidden="true">×</span>
               </button>
@@ -42,7 +45,7 @@ import { ReferenceData } from '../../core/reference-data';
       <input
         #field
         class="my-1 w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
-        aria-label="Add a tag"
+        [attr.aria-label]="part() ? 'Add a tag to part ' + part() : 'Add a tag'"
         placeholder="Add a tag"
         [value]="text()"
         (input)="type($event)" />
@@ -57,6 +60,9 @@ import { ReferenceData } from '../../core/reference-data';
               type="button"
               variant="secondary"
               class="max-w-full [overflow-wrap:anywhere]"
+              [attr.aria-label]="
+                part() ? 'Add ' + option.label + ' to part ' + part() : null
+              "
               (click)="add({ id: option.id, name: option.label })">
               {{ option.label }}
             </button>
@@ -68,6 +74,9 @@ import { ReferenceData } from '../../core/reference-data';
               variant="ghost"
               class="max-w-full [overflow-wrap:anywhere]"
               [disabled]="creating()"
+              [attr.aria-label]="
+                part() ? 'Create “' + name() + '” for part ' + part() : null
+              "
               (click)="create()">
               Create “{{ name() }}”
             </button>
@@ -83,6 +92,8 @@ export class TagEditor {
     viewChild.required<ElementRef<HTMLInputElement>>('field');
 
   readonly chosen = model.required<TransactionTag[]>();
+  /** The number of the part, which each control's name then says. */
+  readonly part = input<number>();
   protected readonly text = signal('');
   protected readonly creating = signal(false);
   protected readonly problem = signal<string | null>(null);

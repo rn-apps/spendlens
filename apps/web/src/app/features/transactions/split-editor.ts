@@ -14,9 +14,14 @@ import {
 } from '@angular/core';
 import { problemMessage } from '@rn-forge/ng/core';
 import { RnfButton } from '@rn-forge/ng-tailwind';
-import { splitTransaction, TransactionDetail } from '../../api/client';
+import {
+  splitTransaction,
+  TransactionDetail,
+  TransactionTag,
+} from '../../api/client';
 import { decimalOfMinor, formatMinor, parseMinor } from '../../shared/money';
 import { FilterOption } from '../../shared/ui/filter-bar';
+import { TagEditor } from './tag-editor';
 
 /** A part before it is edited. The amount is unsigned. */
 export interface SplitPart {
@@ -25,6 +30,7 @@ export interface SplitPart {
   /** `null` for the account's owner. */
   personId: number | null;
   memo: string | null;
+  tags: TransactionTag[];
 }
 
 interface Field {
@@ -33,6 +39,7 @@ interface Field {
   categoryId: number | null;
   personId: number | null;
   memo: string;
+  tags: TransactionTag[];
   /** The amount field has been left, so a mistake in it can be named. */
   left: boolean;
 }
@@ -40,7 +47,7 @@ interface Field {
 /** The parts of one transaction, typed until they add up to its amount. */
 @Component({
   selector: 'app-split-editor',
-  imports: [RnfButton],
+  imports: [RnfButton, TagEditor],
   host: { class: 'block' },
   templateUrl: './split-editor.html',
 })
@@ -119,6 +126,7 @@ export class SplitEditor implements OnInit {
           part.categoryId,
           part.personId,
           part.memo ?? '',
+          part.tags,
         ),
       ),
     );
@@ -146,7 +154,7 @@ export class SplitEditor implements OnInit {
     const amount = rest > 0 ? decimalOfMinor(rest, this.currency()) : '';
     this.fields.update((fields) => [
       ...fields,
-      this.field(amount, null, null, ''),
+      this.field(amount, null, null, '', []),
     ]);
     this.focusAmount(this.fields().length - 1);
   }
@@ -170,6 +178,7 @@ export class SplitEditor implements OnInit {
             categoryId: part.categoryId as number,
             personId: part.personId,
             memo: part.memo.trim() || null,
+            tagIds: part.tags.map((tag) => tag.id),
           })),
         },
         throwOnError: true,
@@ -187,9 +196,10 @@ export class SplitEditor implements OnInit {
     categoryId: number | null,
     personId: number | null,
     memo: string,
+    tags: TransactionTag[],
   ): Field {
     const key = this.nextKey++;
-    return { key, amount, categoryId, personId, memo, left: false };
+    return { key, amount, categoryId, personId, memo, tags, left: false };
   }
 
   private focusAmount(index: number): void {

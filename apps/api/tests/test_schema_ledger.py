@@ -7,15 +7,17 @@ from factories import (
     make_category,
     make_household,
     make_merchant,
+    make_tag,
     make_transaction,
     make_transfer_link,
+    tag_part,
 )
 from rn_forge.sqlalchemy.testing import PostgresSchema
 from sqlalchemy import Connection, func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from spendlens_api.db.models import TransactionAllocation
+from spendlens_api.db.models import AllocationTag, TransactionAllocation
 
 LEDGER_TABLES = (
     "transfer_links",
@@ -29,6 +31,7 @@ LEDGER_TABLES = (
     "tags",
     "transaction_tags",
     "transaction_allocations",
+    "allocation_tags",
 )
 LATER_TABLES = (
     "attachments",
@@ -251,4 +254,43 @@ async def test_deleting_a_transaction_deletes_its_parts(
     await session.commit()
 
     count = select(func.count()).select_from(TransactionAllocation)
+    assert await session.scalar(count) == 0
+
+
+@pytest.mark.postgres
+@pytest.mark.asyncio
+async def test_an_allocation_has_a_tag_once(session: AsyncSession) -> None:
+    household = await make_household(session)
+    account = await make_account(session, household)
+    category = await make_category(session, household.id)
+    row = await make_transaction(session, account)
+    (part,) = await add_parts(session, row, category, -1000)
+    tag = await make_tag(session, household.id)
+    await tag_part(session, part, tag)
+
+    with pytest.raises(IntegrityError):
+        await tag_part(session, part, tag)
+
+
+@pytest.mark.postgres
+@pytest.mark.asyncio
+async def test_deleting_a_part_or_a_tag_deletes_the_pair(
+    session: AsyncSession,
+) -> None:
+    household = await make_household(session)
+    account = await make_account(session, household)
+    category = await make_category(session, household.id)
+    row = await make_transaction(session, account)
+    first, second = await add_parts(session, row, category, -400, -600)
+    kept, gone = [await make_tag(session, household.id) for _ in range(2)]
+    await tag_part(session, first, kept)
+    await tag_part(session, second, kept, gone)
+    await session.commit()
+
+    count = select(func.count()).select_from(AllocationTag)
+    await session.delete(gone)
+    await session.commit()
+    assert await session.scalar(count) == 2
+    await session.delete(row)
+    await session.commit()
     assert await session.scalar(count) == 0

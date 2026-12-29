@@ -144,6 +144,21 @@ async def test_the_allocations_migration_can_be_reversed(
     assert await _functions(migrated, function) == function
 
 
+@pytest.mark.postgres
+@pytest.mark.asyncio
+async def test_the_allocation_tags_migration_can_be_reversed(
+    migrated: PostgresSchema,
+) -> None:
+    table = {"allocation_tags"}
+    assert await _tables(migrated, table) == table
+
+    await asyncio.to_thread(command.downgrade, _config(migrated), "0005")
+
+    assert await _tables(migrated, table) == set()
+    await asyncio.to_thread(_upgrade, migrated)
+    assert await _tables(migrated, table) == table
+
+
 def test_upgrade_has_single_head() -> None:
     script = _script_directory()
     assert len(script.get_heads()) == 1

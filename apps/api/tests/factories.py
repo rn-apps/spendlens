@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlens_api.db.models import (
     Account,
+    AllocationTag,
     Base,
     Category,
     Household,
@@ -231,3 +232,15 @@ async def add_parts(
     session.add_all(parts)
     await session.flush()
     return parts
+
+
+async def tag_part(
+    session: AsyncSession, part: TransactionAllocation, *tags: Tag
+) -> None:
+    for tag in tags:
+        await _save(
+            session,
+            AllocationTag(
+                household_id=part.household_id, allocation_id=part.id, tag_id=tag.id
+            ),
+        )

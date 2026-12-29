@@ -156,6 +156,13 @@
           "personName": {
             "title": "Personname",
             "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionTag"
+            },
+            "title": "Tags",
+            "type": "array"
           }
         },
         "required": [
@@ -165,13 +172,14 @@
           "categoryName",
           "personId",
           "personName",
-          "memo"
+          "memo",
+          "tags"
         ],
         "title": "Allocation",
         "type": "object"
       },
       "AllocationInput": {
-        "description": "One part to store. The amount has the transaction's sign.",
+        "description": "One part to store. The amount has the transaction's sign.\n\n``tagIds`` are the part's own tags; left out, it has none.",
         "properties": {
           "amountMinor": {
             "maximum": 9.223372036854776e+18,
@@ -208,6 +216,15 @@
               }
             ],
             "title": "Personid"
+          },
+          "tagIds": {
+            "items": {
+              "maximum": 9.223372036854776e+18,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "title": "Tagids",
+            "type": "array"
           }
         },
         "required": [
@@ -2442,7 +2459,7 @@
         "type": "object"
       },
       "Transaction": {
-        "description": "One ledger row. ``date`` is on the filter's date basis.\n\n``matchingMinor`` is the sum of its parts that match the filter's category\nand person, and ``amountMinor`` the whole amount.",
+        "description": "One ledger row. ``date`` is on the filter's date basis.\n\n``matchingMinor`` is the sum of its parts that match the filter's category,\nperson and tags, and ``amountMinor`` the whole amount. ``tags`` are the\ntransaction's own, without its parts'.",
         "properties": {
           "accountId": {
             "title": "Accountid",
@@ -2806,7 +2823,7 @@
         "type": "object"
       },
       "TransactionTag": {
-        "description": "One tag of a transaction.",
+        "description": "One tag of a transaction or of a part.",
         "properties": {
           "id": {
             "title": "Id",

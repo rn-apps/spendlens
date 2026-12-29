@@ -16,7 +16,7 @@ findings and data quality before starting E6.
 
 | Release | Status | Features |
 | -- | -- | -- |
-| [Release 1 — Verified multi-account ingestion](../releases/release-1/index.md) | in progress | 1 Active · 5 New · 35 Closed |
+| [Release 1 — Verified multi-account ingestion](../releases/release-1/index.md) | in progress | 5 New · 36 Closed |
 
 ## Backlog
 

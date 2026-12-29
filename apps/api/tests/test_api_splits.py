@@ -100,6 +100,7 @@ def _audited(amount_minor, category, person=None, memo=None):
         "category_id": category.id,
         "person_id": None if person is None else person.id,
         "memo": memo,
+        "tags": [],
     }
 
 
@@ -124,6 +125,7 @@ async def test_a_split_is_stored_returned_and_audited(api, session, seeded):
         "personId": seeded.member.id,
         "personName": "Sam",
         "memo": "cake",
+        "tags": [],
     }
     assert second == {
         "id": second["id"],
@@ -133,6 +135,7 @@ async def test_a_split_is_stored_returned_and_audited(api, session, seeded):
         "personId": None,
         "personName": "Owner",
         "memo": None,
+        "tags": [],
     }
     assert body["transaction"]["categoryId"] is None
     detail = await _detail(api, seeded.row)

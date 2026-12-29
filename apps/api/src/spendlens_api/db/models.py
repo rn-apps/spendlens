@@ -33,6 +33,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 __all__ = [
     "Account",
+    "AllocationTag",
     "AuditEvent",
     "Base",
     "Category",
@@ -334,6 +335,20 @@ class TransactionAllocation(HouseholdScoped, Base):
     person_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("people.id"))
     allocation_source: Mapped[str] = mapped_column(String)
     memo: Mapped[str | None] = mapped_column(String)
+
+
+class AllocationTag(HouseholdScoped, Base):
+    """One tag on one part of a split. It goes when either of them does."""
+
+    __tablename__ = "allocation_tags"
+    __table_args__ = (UniqueConstraint("allocation_id", "tag_id"),)
+
+    allocation_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("transaction_allocations.id", ondelete="CASCADE")
+    )
+    tag_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("tags.id", ondelete="CASCADE"), index=True
+    )
 
 
 class TransferLink(HouseholdScoped, Base):

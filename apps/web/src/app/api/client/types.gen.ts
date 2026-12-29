@@ -118,12 +118,18 @@ export type Allocation = {
      * Personname
      */
     personName: string;
+    /**
+     * Tags
+     */
+    tags: Array<TransactionTag>;
 };
 
 /**
  * AllocationInput
  *
  * One part to store. The amount has the transaction's sign.
+ *
+ * ``tagIds`` are the part's own tags; left out, it has none.
  */
 export type AllocationInput = {
     /**
@@ -142,6 +148,10 @@ export type AllocationInput = {
      * Personid
      */
     personId?: number | null;
+    /**
+     * Tagids
+     */
+    tagIds?: Array<number>;
 };
 
 /**
@@ -1566,8 +1576,9 @@ export type TopCategory = {
  *
  * One ledger row. ``date`` is on the filter's date basis.
  *
- * ``matchingMinor`` is the sum of its parts that match the filter's category
- * and person, and ``amountMinor`` the whole amount.
+ * ``matchingMinor`` is the sum of its parts that match the filter's category,
+ * person and tags, and ``amountMinor`` the whole amount. ``tags`` are the
+ * transaction's own, without its parts'.
  */
 export type Transaction = {
     /**
@@ -1753,7 +1764,7 @@ export type TransactionSplit = {
 /**
  * TransactionTag
  *
- * One tag of a transaction.
+ * One tag of a transaction or of a part.
  */
 export type TransactionTag = {
     /**

@@ -74,6 +74,11 @@
           (input)="change(part.key, { memo: valueOf($event) })" />
       </label>
     </div>
+    <app-tag-editor
+      class="mt-2"
+      [part]="part.number"
+      [chosen]="part.tags"
+      (chosenChange)="change(part.key, { tags: $event })" />
     @if (parts().length > 1) {
       <button
         rnfButton

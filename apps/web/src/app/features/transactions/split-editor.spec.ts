@@ -37,6 +37,7 @@ const part = (changes: object = {}) => ({
   personId: 2 as number | null,
   personName: 'Sam',
   memo: 'cake' as string | null,
+  tags: [] as { id: number; name: string }[],
   ...changes,
 });
 
@@ -66,11 +67,26 @@ const detail = (
   history,
 });
 
+const alps = { id: 1, name: 'Alps' };
+const beach = { id: 2, name: 'beach' };
+
 /** The server, whose one transaction is `current`. */
 const server =
-  (current: () => ReturnType<typeof detail>, others: () => object[]): Answer =>
+  (
+    current: () => ReturnType<typeof detail>,
+    others: () => object[],
+    tags: () => { id: number; name: string }[],
+  ): Answer =>
   (path) => {
     switch (path) {
+      case '/v1/tags':
+        return {
+          items: tags().map((tag) => ({
+            ...tag,
+            slug: tag.name.toLowerCase(),
+            transactionCount: 1,
+          })),
+        };
       case '/v1/people':
         return { items: [{ id: 2, name: 'Sam' }] };
       case '/v1/categories':
@@ -103,11 +119,13 @@ describe('Splitting a transaction', () => {
   let current: ReturnType<typeof detail>;
 
   let others: object[];
+  let tags: { id: number; name: string }[];
   let toast: unknown;
 
   beforeEach(() => {
     current = detail();
     others = [];
+    tags = [alps, beach];
     setUpPage('transactions', TransactionsPage);
     http = TestBed.inject(HttpTestingController);
     // The toasts are drawn by the app's shell, which a page test leaves out.
@@ -122,6 +140,7 @@ describe('Splitting a transaction', () => {
       server(
         () => current,
         () => others,
+        () => tags,
       ),
     );
     await fixture.whenStable();
@@ -195,8 +214,20 @@ describe('Splitting a transaction', () => {
     expect(request.request.url).toContain('/v1/transactions/1/allocations');
     expect(request.request.body).toEqual({
       allocations: [
-        { amountMinor: -750, categoryId: 4, personId: 2, memo: 'cake' },
-        { amountMinor: -500, categoryId: 6, personId: null, memo: null },
+        {
+          amountMinor: -750,
+          categoryId: 4,
+          personId: 2,
+          memo: 'cake',
+          tagIds: [],
+        },
+        {
+          amountMinor: -500,
+          categoryId: 6,
+          personId: null,
+          memo: null,
+          tagIds: [],
+        },
       ],
     });
     current = detail({}, two);
@@ -511,5 +542,114 @@ describe('Splitting a transaction', () => {
     http.expectOne((r) => r.method === 'PUT').flush(current);
     await settle();
     expect(document.activeElement).toBe(button('Split'));
+  });
+
+  const tagIdsOf = (request: { request: { body: unknown } }) =>
+    (
+      request.request.body as { allocations: { tagIds: number[] }[] }
+    ).allocations.map((sent) => sent.tagIds);
+
+  it('tags a part and saves it with the split', async () => {
+    await render();
+    await press('Split');
+    await type('Amount of part 1', '7.50');
+    await press('Add part');
+    await choose('Category of part 2', '6');
+    await type('Add a tag to part 2', 'alp');
+    await press('Add Alps to part 2');
+    expect(button('Remove Alps from part 2')).toBeDefined();
+    const request = await send('Save split', 'PUT');
+    expect(tagIdsOf(request)).toEqual([[], [1]]);
+    current = detail({}, [part(), part({ id: 11, tags: [alps] })]);
+    request.flush(current);
+    await settle();
+    const shown = [...panel().querySelectorAll('li [data-tag]')].map((tag) =>
+      textOf(tag).trim(),
+    );
+    expect(shown).toEqual(['Alps']);
+  });
+
+  it('creates a tag in a part and offers it to the next', async () => {
+    await render();
+    await press('Split');
+    await press('Add part');
+    await type('Add a tag to part 1', 'Road trip');
+    button('Create “Road trip” for part 1')?.click();
+    await tick();
+    const post = http.expectOne((r) => r.method === 'POST');
+    expect(post.request.body).toEqual({ name: 'Road trip' });
+    const made = { id: 3, name: 'Road trip' };
+    tags = [...tags, made];
+    post.flush({ ...made, slug: 'road-trip', transactionCount: 0 });
+    await settle();
+    expect(button('Remove Road trip from part 1')).toBeDefined();
+    await type('Add a tag to part 2', 'road');
+    expect(button('Add Road trip to part 2')).toBeDefined();
+    expect(button('Create “road” for part 2')).toBeDefined();
+  });
+
+  it('starts from the stored tags of each part', async () => {
+    current = detail({}, [
+      part({ tags: [alps, beach] }),
+      part({ id: 11, amountMinor: -500, tags: [beach] }),
+    ]);
+    await render();
+    await press('Edit split');
+    expect(button('Remove Alps from part 1')).toBeDefined();
+    expect(button('Remove Alps from part 2')).toBeUndefined();
+    expect(button('Remove beach from part 2')).toBeDefined();
+    await press('Remove Alps from part 1');
+    const request = await send('Save split', 'PUT');
+    expect(tagIdsOf(request)).toEqual([[2], [2]]);
+    request.flush(current);
+    await settle();
+  });
+
+  it('names the part in each tag control', async () => {
+    current = detail({ tags: [beach] }, [
+      part(),
+      part({ id: 11, amountMinor: -500, tags: [alps] }),
+    ]);
+    await render();
+    await press('Edit split');
+    await type('Add a tag to part 2', 'bea');
+    expect(button('Add beach to part 2')?.textContent?.trim()).toBe('beach');
+    expect(button('Create “bea” for part 2')?.textContent?.trim()).toBe(
+      'Create “bea”',
+    );
+    expect(button('Remove Alps from part 2')).toBeDefined();
+    expect(field('Add a tag to part 1')).not.toBeNull();
+    // The panel's own controls keep their names.
+    expect(field('Add a tag')).not.toBeNull();
+    expect(button('Remove beach')).toBeDefined();
+  });
+
+  it('writes the tags of a part in the history', async () => {
+    const stored = { category_id: 4, person_id: null, memo: null };
+    current = detail({}, two, [
+      {
+        actor: 'web',
+        entityType: 'transaction',
+        before: { allocations: [{ ...stored, amount_minor: -750 }] },
+        after: {
+          allocations: [
+            {
+              ...stored,
+              amount_minor: -750,
+              person_id: 2,
+              memo: 'cake',
+              tags: ['Alps', 'beach'],
+            },
+            { ...stored, amount_minor: -500, tags: [] },
+          ],
+        },
+        reason: null,
+        occurredAt: '2026-02-04T10:00:00Z',
+      },
+    ]);
+    await render();
+    expect(textOf(panel())).toContain(
+      'Split: $7.50 Food → $7.50 Food for Sam “cake” (Alps, beach); $5.00 Food',
+    );
   });
 });

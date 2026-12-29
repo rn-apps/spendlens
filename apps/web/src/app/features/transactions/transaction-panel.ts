@@ -199,6 +199,7 @@ export class TransactionPanel {
         category: part.categoryName,
         person: part.personName,
         memo: part.memo,
+        tags: part.tags,
       })),
       name: transaction.merchantName ?? transaction.description,
       merchant: transaction.merchantName,
@@ -274,6 +275,7 @@ export class TransactionPanel {
         categoryId: row.categoryId,
         personId: null,
         memo: null,
+        tags: [],
       },
     ]);
   }
@@ -285,6 +287,7 @@ export class TransactionPanel {
         categoryId: part.categoryId,
         personId: part.personId,
         memo: part.memo,
+        tags: part.tags,
       })),
     );
   }
@@ -388,7 +391,7 @@ export class TransactionPanel {
     });
   }
 
-  /** The parts an event stored, as `$7.50 Food for Sam “cake”; …`. */
+  /** The parts an event stored, as `$7.50 Food for Sam “cake” (Alps); …`. */
   private partsText(parts: PartSnapshot[], currency: string): string {
     const texts = parts.map((part) => {
       const words = [
@@ -399,6 +402,7 @@ export class TransactionPanel {
         words.push(`for ${labelOf(this.reference.people(), part.person_id)}`);
       }
       if (part.memo) words.push(`“${part.memo}”`);
+      if (part.tags?.length) words.push(`(${part.tags.join(', ')})`);
       return words.join(' ');
     });
     return texts.join('; ') || 'none';
@@ -411,6 +415,8 @@ interface PartSnapshot {
   category_id: number;
   person_id: number | null;
   memo: string | null;
+  /** Events written before parts had tags lack it. */
+  tags?: string[];
 }
 
 function labelOf(options: FilterOption[], id: unknown): string {

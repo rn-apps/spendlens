@@ -20,6 +20,7 @@ from sqlalchemy import (
 
 from spendlens_api.db.models import (
     Account,
+    AllocationTag,
     Category,
     Merchant,
     Transaction,
@@ -63,13 +64,14 @@ LINE_PERSON_ID: ColumnElement[int] = func.coalesce(
 class MetricFilter:
     """Which of a household's transactions to read.
 
-    Dates are inclusive. An empty set does not filter. A person, a category and
-    ``uncategorized`` match spend lines: a line's person is its part's, or else
-    the owner of the account, and its category its part's, or else the
-    transaction's. A top-level category or a parent merchant includes its
-    children. ``uncategorized`` selects the lines with no category, in addition
-    to any ``category_ids``. A row matches ``tag_ids`` if it has any of them,
-    and counts once however many it has.
+    Dates are inclusive. An empty set does not filter. A person, a category,
+    ``uncategorized`` and ``tag_ids`` match spend lines: a line's person is its
+    part's, or else the owner of the account, its category its part's, or else
+    the transaction's, and its tags the transaction's and its part's. A
+    top-level category or a parent merchant includes its children.
+    ``uncategorized`` selects the lines with no category, in addition to any
+    ``category_ids``. A line matches ``tag_ids`` if it has any of them, and
+    counts once however many it has.
     """
 
     household_id: int
@@ -154,15 +156,35 @@ def _line_conditions(filter: MetricFilter) -> list[ColumnElement[bool]]:
         if filter.uncategorized:
             within = or_(within, LINE_CATEGORY_ID.is_(None))
         conditions.append(within)
+    if filter.tag_ids:
+        on_whole = (
+            select(TransactionTag.transaction_id)
+            .where(
+                TransactionTag.household_id == household_id,
+                TransactionTag.tag_id.in_(filter.tag_ids),
+            )
+            .correlate(None)
+        )
+        on_part = (
+            select(AllocationTag.allocation_id)
+            .where(
+                AllocationTag.household_id == household_id,
+                AllocationTag.tag_id.in_(filter.tag_ids),
+            )
+            .correlate(None)
+        )
+        conditions.append(
+            or_(Transaction.id.in_(on_whole), TransactionAllocation.id.in_(on_part))
+        )
     return conditions
 
 
 def matching_amount(filter: MetricFilter) -> ColumnElement[int]:
     """Return the sum of a transaction's lines that match *filter*.
 
-    Only its category, ``uncategorized`` and person narrow the lines. Without
-    them, or for a transaction without parts, it is the whole amount. The
-    statement must select from ``Transaction``, restricted by `apply`.
+    Only its category, ``uncategorized``, person and tags narrow the lines.
+    Without them, or for a transaction without parts, it is the whole amount.
+    The statement must select from ``Transaction``, restricted by `apply`.
     """
     on_line = _line_conditions(filter)
     if not on_line:
@@ -212,12 +234,6 @@ def apply[*Ts](
         conditions.append(Transaction.merchant_id.in_(merchants))
     if filter.transaction_types:
         conditions.append(Transaction.transaction_type.in_(filter.transaction_types))
-    if filter.tag_ids:
-        tagged = select(TransactionTag.transaction_id).where(
-            TransactionTag.household_id == household_id,
-            TransactionTag.tag_id.in_(filter.tag_ids),
-        )
-        conditions.append(Transaction.id.in_(tagged))
     if on_line := _line_conditions(filter):
         if lines:
             conditions += on_line

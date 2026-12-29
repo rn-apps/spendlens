@@ -13,6 +13,7 @@ from rn_forge.sqlalchemy.pagination import keyset, next_page_token
 from rn_forge.web import Cursor, OrderField
 from sqlalchemy import (
     ColumnElement,
+    ScalarSelect,
     Select,
     and_,
     exists,
@@ -20,6 +21,7 @@ from sqlalchemy import (
     literal_column,
     or_,
     select,
+    union,
 )
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,6 +48,7 @@ from spendlens_api.analytics.metrics import (
 )
 from spendlens_api.db.models import (
     Account,
+    AllocationTag,
     AuditEvent,
     Category,
     ClassificationRule,
@@ -201,7 +204,7 @@ class TransactionSearch:
 
 @dataclass(frozen=True)
 class RowTag:
-    """One tag of a transaction."""
+    """One tag of a transaction or of a part."""
 
     id: int
     name: str
@@ -209,7 +212,7 @@ class RowTag:
 
 @dataclass(frozen=True)
 class TagRow:
-    """One tag and how many transactions of any status have it."""
+    """One tag and how many transactions of any status have it, on any part."""
 
     id: int
     name: str
@@ -222,7 +225,8 @@ class TransactionRow:
     """One transaction with the names it refers to.
 
     ``matching_minor`` is the sum of its lines that match the filter's category,
-    ``uncategorized`` and person; ``amount_minor`` is the whole amount.
+    ``uncategorized``, person and tags; ``amount_minor`` is the whole amount.
+    ``tags`` are the transaction's own, without its parts'.
     """
 
     id: int
@@ -252,7 +256,8 @@ class TransactionLine:
     """One spend line of a listed transaction.
 
     A line is one part of a split transaction, or a transaction without parts.
-    The amount, category and person are the line's.
+    The amount, category, person and tags are the line's; its tags are the
+    transaction's and the part's, each once.
     """
 
     transaction: TransactionRow
@@ -261,6 +266,7 @@ class TransactionLine:
     category_source: str | None
     person_name: str
     memo: str | None
+    tags: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -307,6 +313,7 @@ class AllocationRow:
     person_id: int | None
     person_name: str
     memo: str | None
+    tags: tuple[RowTag, ...]
 
 
 @dataclass(frozen=True)
@@ -498,16 +505,11 @@ def _matching[*Ts](
     return apply(statement, search.filter, lines=lines).where(*conditions)
 
 
-async def _rows(
-    session: AsyncSession,
-    search: TransactionSearch,
-    *,
-    cursor: Cursor | None = None,
-    limit: int | None = None,
-) -> list[TransactionRow]:
-    on = date_column(search.filter.date_basis)
-    # One subquery of the statement, so a row's tags cost no query of their own.
-    tagged = (
+def _tags_as_json(
+    condition: ColumnElement[bool], *correlated: Any
+) -> ScalarSelect[Any]:
+    """The tags that meet *condition*, by name, as a list of ids and names."""
+    return (
         select(
             func.jsonb_agg(
                 aggregate_order_by(
@@ -522,13 +524,47 @@ async def _rows(
                 )
             )
         )
-        .join(TransactionTag, TransactionTag.tag_id == Tag.id)
-        .where(
-            TransactionTag.household_id == search.filter.household_id,
-            TransactionTag.transaction_id == Transaction.id,
-        )
-        .correlate(Transaction)
+        .where(condition)
+        .correlate(*correlated)
         .scalar_subquery()
+    )
+
+
+def _row_tags(found: list[dict[str, Any]] | None) -> tuple[RowTag, ...]:
+    return tuple(RowTag(**tag) for tag in found or ())
+
+
+def _part_tag_ids(household_id: int) -> Select[int]:
+    """The tags of the statement's part, correlated to it."""
+    return (
+        select(AllocationTag.tag_id)
+        .where(
+            AllocationTag.household_id == household_id,
+            AllocationTag.allocation_id == TransactionAllocation.id,
+        )
+        .correlate(TransactionAllocation)
+    )
+
+
+async def _rows(
+    session: AsyncSession,
+    search: TransactionSearch,
+    *,
+    cursor: Cursor | None = None,
+    limit: int | None = None,
+) -> list[TransactionRow]:
+    on = date_column(search.filter.date_basis)
+    # One subquery of the statement, so a row's tags cost no query of their own.
+    tagged = _tags_as_json(
+        Tag.id.in_(
+            select(TransactionTag.tag_id)
+            .where(
+                TransactionTag.household_id == search.filter.household_id,
+                TransactionTag.transaction_id == Transaction.id,
+            )
+            .correlate(Transaction)
+        ),
+        Transaction,
     )
     split = exists().where(
         TransactionAllocation.household_id == search.filter.household_id,
@@ -571,7 +607,7 @@ async def _rows(
         id_column=Transaction.id.expression,
     )
     return [
-        TransactionRow(*values, tags=tuple(RowTag(**tag) for tag in found or ()))
+        TransactionRow(*values, tags=_row_tags(found))
         for *values, found in await session.execute(statement.limit(limit))
     ]
 
@@ -611,6 +647,22 @@ async def all_transactions(
     """
     found = await _rows(session, search)
     household_id = search.filter.household_id
+    # A tag on both the transaction and the part is found once.
+    tagged = _tags_as_json(
+        or_(
+            Tag.id.in_(
+                select(TransactionTag.tag_id)
+                .where(
+                    TransactionTag.household_id == household_id,
+                    TransactionTag.transaction_id == Transaction.id,
+                )
+                .correlate(Transaction)
+            ),
+            Tag.id.in_(_part_tag_ids(household_id)),
+        ),
+        Transaction,
+        TransactionAllocation,
+    )
     unselected: Select[*tuple[Any, ...]] = select()
     statement = with_lines(
         unselected.add_columns(
@@ -620,6 +672,7 @@ async def all_transactions(
             LINE_CATEGORY_SOURCE,
             Person.display_name,
             TransactionAllocation.memo,
+            tagged,
         )
         .join(Account, Account.id == Transaction.account_id)
         .outerjoin(Merchant, Merchant.id == Transaction.merchant_id),
@@ -631,10 +684,11 @@ async def all_transactions(
         .order_by(TransactionAllocation.id)
     )
     lines: dict[int, list[tuple[Any, ...]]] = {}
-    for transaction_id, *values in await session.execute(
+    for transaction_id, *values, tags in await session.execute(
         _matching(statement, search, lines=True)
     ):
-        lines.setdefault(transaction_id, []).append(tuple(values))
+        names = tuple(tag.name for tag in _row_tags(tags))
+        lines.setdefault(transaction_id, []).append((*values, names))
     return [TransactionLine(row, *values) for row in found for values in lines[row.id]]
 
 
@@ -643,8 +697,9 @@ async def _allocations(
 ) -> list[AllocationRow]:
     """The parts of a transaction, in the order they were sent."""
     owner, person = aliased(Person), aliased(Person)
+    unselected: Select[*tuple[Any, ...]] = select()
     statement = (
-        select(
+        unselected.add_columns(
             TransactionAllocation.id,
             TransactionAllocation.amount_minor,
             TransactionAllocation.category_id,
@@ -652,6 +707,9 @@ async def _allocations(
             TransactionAllocation.person_id,
             func.coalesce(person.display_name, owner.display_name),
             TransactionAllocation.memo,
+            _tags_as_json(
+                Tag.id.in_(_part_tag_ids(household_id)), TransactionAllocation
+            ),
         )
         .join(Transaction, Transaction.id == TransactionAllocation.transaction_id)
         .join(Account, Account.id == Transaction.account_id)
@@ -664,7 +722,10 @@ async def _allocations(
         )
         .order_by(TransactionAllocation.id)
     )
-    return [AllocationRow(*row) for row in (await session.execute(statement)).tuples()]
+    return [
+        AllocationRow(*values, tags=_row_tags(found))
+        for *values, found in await session.execute(statement)
+    ]
 
 
 async def transaction_detail(
@@ -1384,9 +1445,21 @@ async def tags(
     session: AsyncSession, household_id: int, tag_id: int | None = None
 ) -> list[TagRow]:
     """Return the household's tags by name, or only the one with *tag_id*."""
+    # A union, so a transaction with the tag twice over is one pair.
+    tagged = union(
+        select(TransactionTag.tag_id, TransactionTag.transaction_id).where(
+            TransactionTag.household_id == household_id
+        ),
+        select(AllocationTag.tag_id, TransactionAllocation.transaction_id)
+        .join(
+            TransactionAllocation,
+            TransactionAllocation.id == AllocationTag.allocation_id,
+        )
+        .where(AllocationTag.household_id == household_id),
+    ).subquery()
     statement = (
-        select(Tag.id, Tag.name, Tag.slug, func.count(TransactionTag.id))
-        .outerjoin(TransactionTag, TransactionTag.tag_id == Tag.id)
+        select(Tag.id, Tag.name, Tag.slug, func.count(tagged.c.transaction_id))
+        .outerjoin(tagged, tagged.c.tag_id == Tag.id)
         .where(Tag.household_id == household_id)
         .group_by(Tag.id)
         .order_by(func.lower(Tag.name), Tag.id)

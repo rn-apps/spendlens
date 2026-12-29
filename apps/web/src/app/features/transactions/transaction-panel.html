@@ -33,6 +33,15 @@
                 @if (part.memo) {
                   <span class="block text-sm text-muted">{{ part.memo }}</span>
                 }
+                @if (part.tags.length) {
+                  <span class="flex flex-wrap gap-x-2 text-sm text-muted">
+                    @for (tag of part.tags; track tag.id) {
+                      <span data-tag class="min-w-0 [overflow-wrap:anywhere]">
+                        {{ tag.name }}
+                      </span>
+                    }
+                  </span>
+                }
               </li>
             }
           </ul>

@@ -35,7 +35,7 @@ PAGE = page_params(cap=200, default=50)
 
 
 class TransactionTag(WireModel):
-    """One tag of a transaction."""
+    """One tag of a transaction or of a part."""
 
     id: int
     name: str
@@ -44,8 +44,9 @@ class TransactionTag(WireModel):
 class Transaction(WireModel):
     """One ledger row. ``date`` is on the filter's date basis.
 
-    ``matchingMinor`` is the sum of its parts that match the filter's category
-    and person, and ``amountMinor`` the whole amount.
+    ``matchingMinor`` is the sum of its parts that match the filter's category,
+    person and tags, and ``amountMinor`` the whole amount. ``tags`` are the
+    transaction's own, without its parts'.
     """
 
     id: int
@@ -118,6 +119,7 @@ class Allocation(WireModel):
     person_id: int | None
     person_name: str
     memo: str | None
+    tags: list[TransactionTag]
 
 
 class TransactionDetail(WireModel):
@@ -174,12 +176,16 @@ _AmountMinor = Annotated[int, Field(strict=True, ge=-(2**63), le=2**63 - 1)]
 
 
 class AllocationInput(WireModel):
-    """One part to store. The amount has the transaction's sign."""
+    """One part to store. The amount has the transaction's sign.
+
+    ``tagIds`` are the part's own tags; left out, it has none.
+    """
 
     amount_minor: _AmountMinor
     category_id: Id
     person_id: Id | None = None
     memo: Annotated[str, StringConstraints(strip_whitespace=True)] | None = None
+    tag_ids: list[Id] = Field(default_factory=list[int])
 
 
 class TransactionSplit(WireModel):
@@ -289,7 +295,7 @@ def _csv(lines: Iterable[queries.TransactionLine]) -> str:
                 _text(row.note),
                 _text(line.memo),
                 row.id,
-                _text("; ".join(tag.name for tag in row.tags)),
+                _text("; ".join(line.tags)),
             ]
         )
     return output.getvalue()
@@ -384,7 +390,13 @@ async def split(
         household.id,
         transaction_id,
         [
-            Part(part.amount_minor, part.category_id, part.person_id, part.memo or None)
+            Part(
+                part.amount_minor,
+                part.category_id,
+                part.person_id,
+                part.memo or None,
+                frozenset(part.tag_ids),
+            )
             for part in body.allocations
         ],
     )
