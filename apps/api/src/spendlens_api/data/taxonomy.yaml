@@ -46,6 +46,7 @@ categories:
       - {slug: shopping/clothing, name: Clothing}
       - {slug: shopping/electronics, name: Electronics}
       - {slug: shopping/books, name: Books}
+      - {slug: shopping/jewellery, name: Jewellery}
   - slug: health
     name: Health
     kind: essential
