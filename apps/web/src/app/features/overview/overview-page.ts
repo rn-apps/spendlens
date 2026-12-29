@@ -21,8 +21,10 @@ import { KpiCard } from '../../shared/ui/kpi-card';
 import { LoadState } from '../../shared/ui/load-state';
 import { PageHeader } from '../../shared/ui/page-header';
 import { changeText } from './change';
+import { headline } from './headline';
 import { loadOverview } from './overview-data';
 import { RankedBars, RankedRow } from './ranked-bars';
+import { changedRows, WhatChanged } from './what-changed';
 
 @Component({
   selector: 'app-overview-page',
@@ -35,6 +37,7 @@ import { RankedBars, RankedRow } from './ranked-bars';
     PageHeader,
     RankedBars,
     RouterLink,
+    WhatChanged,
   ],
   templateUrl: './overview-page.html',
 })
@@ -57,17 +60,22 @@ export class OverviewPage {
     return error ? problemMessage(error) : null;
   });
 
+  /** Neither the period nor the previous one has anything to show. */
   protected readonly empty = computed(() => {
-    const current = this.loaded()?.current;
-    return (
-      !!current &&
+    const data = this.loaded();
+    if (!data) return false;
+    const { current, previous } = data;
+    const none = (metrics: typeof current) =>
       [
-        current.grossSpendMinor,
-        current.refundsMinor,
-        current.incomeMinor,
-        current.reviewCount,
-        current.otherCount,
-      ].every((value) => value === 0)
+        metrics.grossSpendMinor,
+        metrics.refundsMinor,
+        metrics.incomeMinor,
+      ].every((value) => value === 0);
+    return (
+      none(current) &&
+      current.reviewCount === 0 &&
+      current.otherCount === 0 &&
+      (!previous || none(previous))
     );
   });
 
@@ -93,8 +101,7 @@ export class OverviewPage {
       return {
         label,
         value: format(value),
-        hint: change?.text,
-        alert: spend && !!change?.rose,
+        change: change && { ...change, rose: spend && change.rose },
         query,
       };
     };
@@ -164,8 +171,36 @@ export class OverviewPage {
       };
     });
 
+    const { previousPeriod, changes } = data;
+    const changed =
+      previous && previousPeriod
+        ? changedRows({
+            currency: data.currency,
+            previous: previous.netSpendMinor,
+            current: current.netSpendMinor,
+            movers: changes.movers,
+            restDifferenceMinor: changes.restDifferenceMinor ?? 0,
+            previousQuery: this.query({ ...previousPeriod, type: NET_TYPES }),
+            currentQuery: this.query({ type: NET_TYPES }),
+            moverQuery: (key) => {
+              const drill = keyFilter('category', key, this.filter.params());
+              return drill && this.query({ ...drill, type: NET_TYPES });
+            },
+          })
+        : null;
+
     return {
+      headline: headline(
+        {
+          current: current.netSpendMinor,
+          previous: previous?.netSpendMinor ?? null,
+          previousPeriod,
+          mover: changes.movers[0],
+        },
+        format,
+      ),
       cards,
+      changed,
       months,
       series: [
         {

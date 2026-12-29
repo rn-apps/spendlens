@@ -30,6 +30,8 @@
   emptyText="Import a statement, or choose a longer period."
   (retry)="data.reload()">
   @if (view(); as view) {
+    <p class="mb-4 text-xl" data-testid="headline">{{ view.headline }}</p>
+
     <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-testid="figures">
       @for (card of view.cards; track card.label) {
         <li>
@@ -38,8 +40,7 @@
               class="h-full"
               [label]="card.label"
               [value]="card.value"
-              [hint]="card.hint"
-              [alert]="card.alert" />
+              [change]="card.change" />
           </ng-template>
           @if (card.query) {
             <a
@@ -54,6 +55,11 @@
         </li>
       }
     </ul>
+
+    <app-what-changed
+      class="mt-6"
+      data-testid="changed"
+      [rows]="view.changed" />
 
     <section class="mt-6" data-testid="months">
       <h2 class="text-lg font-semibold">By month</h2>

@@ -53,11 +53,11 @@ describe('FilterBar', () => {
       ?.querySelector('input');
 
   it('checks the period and switches preset', async () => {
-    await render('/overview');
+    await render('/spending');
     expect(radio('12M')?.checked).toBe(true);
     radio('YTD')?.click();
     await settle();
-    expect(router.url).toBe('/overview?period=ytd');
+    expect(router.url).toBe('/spending?period=ytd');
   });
 
   it('offers date fields for a custom range', async () => {

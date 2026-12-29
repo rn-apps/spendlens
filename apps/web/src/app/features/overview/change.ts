@@ -1,23 +1,23 @@
-/** How a figure moved since the previous period. */
-export interface Change {
-  text: string;
-  rose: boolean;
-}
+import { CardChange } from '../../shared/ui/kpi-card';
 
-/** `null` when there is no earlier figure to compare with, or it is zero. */
+/**
+ * How a figure moved since the previous period; `undefined` without one.
+ * `rose` says that it went up.
+ */
 export function changeText(
   current: number,
   previous: number | undefined,
-): Change | null {
-  if (!previous) return null;
+): CardChange | undefined {
+  if (previous === undefined) return undefined;
+  if (previous === 0) return { text: 'none before', rose: false };
   const difference = current - previous;
-  if (difference === 0) {
-    return { text: 'The same as the previous period', rose: false };
-  }
+  if (difference === 0) return { text: 'no change', rose: false };
   const percent = Math.round((Math.abs(difference) / Math.abs(previous)) * 100);
-  const word = difference < 0 ? 'less' : 'more';
+  const rose = difference > 0;
   return {
-    text: `${percent}% ${word} than the previous period`,
-    rose: difference > 0,
+    arrow: rose ? '↑' : '↓',
+    text: percent === 0 ? '<1%' : `${percent}%`,
+    spoken: `${rose ? 'more' : 'less'} than the previous period`,
+    rose,
   };
 }

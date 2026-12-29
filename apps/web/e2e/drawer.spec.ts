@@ -53,7 +53,7 @@ test('every target is at least 44 px high', async ({ page }) => {
 test('the page behind does not scroll while the drawer is open', async ({
   page,
 }) => {
-  await page.goto('/overview');
+  await page.goto('/overview?period=12m');
   await expect(page.getByTestId('largest')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 200));
   await open(page);
@@ -68,7 +68,7 @@ test('the page behind does not scroll while the drawer is open', async ({
 });
 
 test('the top bar stays while the page scrolls', async ({ page }) => {
-  await page.goto('/overview');
+  await page.goto('/overview?period=12m');
   await expect(page.getByTestId('largest')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 600));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);

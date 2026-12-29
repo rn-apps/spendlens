@@ -64,15 +64,23 @@ test('the figures on Overview match their transactions', async ({
   context,
 }) => {
   test.slow();
-  await page.goto('/overview');
+  await page.goto('/overview?period=12m');
   const cards = page.getByTestId('figures');
   // Financing cost links only once the accounts have loaded.
   await expect(cards.getByRole('link')).toHaveCount(5);
   const months = page.getByTestId('months');
   await months.getByText('Open a month').click();
 
+  // The two totals; a mover's row shows a difference, not its transactions.
+  const totals = page
+    .getByTestId('changed')
+    .getByRole('listitem')
+    .filter({ hasText: /(Previous|This) period/ });
+  await expect(totals.getByRole('link')).toHaveCount(2);
+
   const figures = [
     ...(await figuresOf('card', cards)),
+    ...(await figuresOf('changed', totals)),
     ...(await figuresOf('month', months)),
     ...(await figuresOf('category', page.getByTestId('categories'))),
     ...(await figuresOf('merchant', page.getByTestId('merchants'))),

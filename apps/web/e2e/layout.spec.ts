@@ -2,7 +2,7 @@ import { expect, Locator, Page, test } from '@playwright/test';
 
 /** Each screen, and what shows once its data has arrived. */
 const SCREENS: [string, (page: Page) => Locator][] = [
-  ['/overview', (page) => page.getByTestId('largest')],
+  ['/overview?period=last-month', (page) => page.getByTestId('largest')],
   ['/transactions', (page) => page.getByTestId('rows')],
   ['/spending', (page) => page.getByTestId('ranked')],
   ['/recurring', (page) => page.getByTestId('series').first()],

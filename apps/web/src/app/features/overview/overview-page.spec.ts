@@ -7,7 +7,6 @@ import {
   setUpPage,
   textOf,
 } from '../../shared/testing/page-host';
-import { changeText } from './change';
 import { OverviewPage } from './overview-page';
 
 const metrics = (values: Record<string, number> = {}) => ({
@@ -41,6 +40,25 @@ const items = (count: number, name: string) =>
     amountMinor: 1000 * (count - i),
   }));
 
+const previousPeriod = { from: '2025-09-16', to: '2025-12-15' };
+
+const changes = {
+  currency: 'USD',
+  items: [],
+  movers: [
+    { key: 6, label: 'Travel', amountMinor: 40000, differenceMinor: 15000 },
+    {
+      key: null,
+      label: 'Uncategorized',
+      amountMinor: 1000,
+      differenceMinor: -3000,
+    },
+    { key: 4, label: 'Food', amountMinor: 9000, differenceMinor: 2000 },
+  ],
+  restDifferenceMinor: 6000,
+  previousPeriod,
+};
+
 const answer: Answer = (path, query) => {
   switch (path) {
     case '/v1/categories':
@@ -62,6 +80,7 @@ const answer: Answer = (path, query) => {
             currency: 'USD',
             current: metrics({ netSpendMinor: 7000, incomeMinor: 9000 }),
             previous: null,
+            previousPeriod: null,
           }
         : {
             currency: 'USD',
@@ -71,7 +90,10 @@ const answer: Answer = (path, query) => {
               grossSpendMinor: 125000,
               incomeMinor: 200000,
             }),
+            previousPeriod,
           };
+    case '/v1/analytics/changes':
+      return changes;
     case '/v1/analytics/breakdown':
       return {
         currency: 'USD',
@@ -109,24 +131,6 @@ const answer: Answer = (path, query) => {
       };
   }
 };
-
-describe('changeText', () => {
-  it('says how much less or more', () => {
-    expect(changeText(88, 100)).toEqual({
-      text: '12% less than the previous period',
-      rose: false,
-    });
-    expect(changeText(125, 100)).toEqual({
-      text: '25% more than the previous period',
-      rose: true,
-    });
-  });
-
-  it('is left out when the earlier figure is zero or unknown', () => {
-    expect(changeText(5, 0)).toBeNull();
-    expect(changeText(5, undefined)).toBeNull();
-  });
-});
 
 describe('OverviewPage', () => {
   let fixture: ComponentFixture<unknown>;
@@ -166,9 +170,10 @@ describe('OverviewPage', () => {
     expect(cards).toHaveLength(5);
     expect(cards[0]).toContain('Net spend');
     expect(cards[0]).toContain('$1,000.00');
-    expect(cards[0]).toContain('25% more than the previous period');
-    expect(cards[1]).toContain('12% less than the previous period');
-    expect(cards[3]).not.toContain('previous period');
+    expect(cards[0]).toContain('↑ 25% more than the previous period');
+    expect(cards[1]).toContain('↓ 12% less than the previous period');
+    expect(cards[2]).toContain('↑ 50% more than the previous period');
+    expect(cards[3]).toContain('none before');
     expect(cards[4]).toContain('$11.00');
     expect(
       region('figures').querySelectorAll(
@@ -190,6 +195,60 @@ describe('OverviewPage', () => {
     expect(hrefOf(el, 'Financing cost')).toBe(
       '/transactions?period=3m&status=unassigned&status=posted&ids=11&ids=13',
     );
+  });
+
+  it('states the spend and names what drove it', async () => {
+    await render();
+    expect(textOf(region('headline')).trim()).toBe(
+      'Net spend is $1,000.00, 25% more than in Sep 16, 2025 – Dec 15, 2025. Most of the change is Travel.',
+    );
+  });
+
+  it('asks for the changes by top category', async () => {
+    await render();
+    const asked = seen.find((url) => url.startsWith('/v1/analytics/changes'));
+    expect(asked).toContain('dimension=top_category');
+    expect(asked).toContain('measure=net');
+    expect(asked).toContain('movers=3');
+    expect(asked).toContain('from=2025-12-01');
+  });
+
+  it('links what changed to the transactions behind it', async () => {
+    await render();
+    const changed = region('changed');
+    const net =
+      'type=purchase&type=fee&type=interest&type=cash_advance&type=refund&status=unassigned&status=posted';
+    expect(hrefOf(changed, 'Previous period')).toBe(
+      `/transactions?from=2025-09-16&to=2025-12-15&${net}`,
+    );
+    expect(hrefOf(changed, 'This period')).toBe(
+      `/transactions?period=3m&${net}`,
+    );
+    expect(hrefOf(changed, 'Travel')).toBe(
+      `/transactions?period=3m&categoryId=6&${net}`,
+    );
+    expect(hrefOf(changed, 'Uncategorized')).toBe(
+      `/transactions?period=3m&${net}&uncategorized=true`,
+    );
+    expect(textOf(changed)).toContain('Everything else');
+    expect(hrefOf(changed, 'Everything else')).toBeUndefined();
+  });
+
+  it('shows an empty period beside a previous one with figures', async () => {
+    await render('/overview', (path, query) =>
+      path === '/v1/analytics/summary'
+        ? {
+            currency: 'USD',
+            current: metrics(),
+            previous: metrics({ netSpendMinor: 5000, grossSpendMinor: 5000 }),
+            previousPeriod,
+          }
+        : answer(path, query),
+    );
+    expect(textOf(region('headline'))).toContain('100% less than in');
+    expect(region('figures')).not.toBeNull();
+    expect(region('changed')).not.toBeNull();
+    expect(textOf(el)).not.toContain('Import a statement');
   });
 
   it('says what is waiting', async () => {
@@ -236,12 +295,19 @@ describe('OverviewPage', () => {
   it('says what to do when there is nothing', async () => {
     await render('/overview', (path, query) =>
       path === '/v1/analytics/summary'
-        ? { currency: 'USD', current: metrics(), previous: metrics() }
+        ? {
+            currency: 'USD',
+            current: metrics(),
+            previous: metrics(),
+            previousPeriod,
+          }
         : path === '/v1/analytics/fees'
           ? { byAccount: [] }
-          : path.startsWith('/v1/analytics')
-            ? { currency: 'USD', items: [] }
-            : answer(path, query),
+          : path === '/v1/analytics/changes'
+            ? { ...changes, movers: [], restDifferenceMinor: 0 }
+            : path.startsWith('/v1/analytics')
+              ? { currency: 'USD', items: [] }
+              : answer(path, query),
     );
     expect(textOf(el)).toContain('Import a statement');
     expect(region('figures')).toBeNull();

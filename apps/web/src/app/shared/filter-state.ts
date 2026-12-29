@@ -54,6 +54,7 @@ export interface FilterChanges extends FilterParams {
   period?: PeriodKey;
 }
 
+/** The period of the explorer and of every screen but the Overview. */
 const DEFAULT_PERIOD: PeriodKey = '12m';
 /** How many full months before this one each rolling preset starts. */
 const MONTHS_BACK = { 'this-month': 0, '3m': 3, '6m': 6, '12m': 12 } as const;
@@ -94,10 +95,15 @@ export class FilterState {
     { equal: sameJson },
   );
 
+  /** The period of the current screen when the URL states none. */
+  private readonly screenDefault = computed<PeriodKey>(() =>
+    this.url().split(/[?#]/)[0] === '/overview' ? 'this-month' : DEFAULT_PERIOD,
+  );
+
   /** The chosen preset, or `custom` for a `from` and `to` range. */
   readonly period: Signal<PeriodChoice> = computed(() => {
     const { period, from, to } = this.query();
-    return period ?? (from || to ? 'custom' : DEFAULT_PERIOD);
+    return period ?? (from || to ? 'custom' : this.screenDefault());
   });
 
   /** The filter as request parameters; changes only when they do. */
@@ -122,7 +128,7 @@ export class FilterState {
     }
     // A custom range starts from the dates in effect, or the default ones.
     const { from, to } = this.params();
-    const fallback = this.range(DEFAULT_PERIOD);
+    const fallback = this.range(this.screenDefault());
     this.navigate({ from: from ?? fallback.from, to: to ?? fallback.to });
   }
 
@@ -150,6 +156,17 @@ export class FilterState {
    * filter, with `extra` overriding parts of it.
    */
   linkTo(extra: FilterChanges): Params {
+    const next = this.merge(extra);
+    // The explorer has its own default, so any other period is stated.
+    if (!next.period && !next.from && !next.to) {
+      next.period = this.screenDefault();
+    }
+    if (next.period === DEFAULT_PERIOD) delete next.period;
+    return { ...next };
+  }
+
+  /** The URL's filter with `extra` overriding parts of it. */
+  private merge(extra: FilterChanges): FilterChanges {
     const next: FilterChanges = { ...this.query(), ...extra };
     if (extra.period) {
       delete next.from;
@@ -157,8 +174,7 @@ export class FilterState {
     } else if ('from' in extra || 'to' in extra) {
       delete next.period;
     }
-    if (next.period === DEFAULT_PERIOD) delete next.period;
-    return { ...clean(next) };
+    return clean(next);
   }
 
   private navigate(changes: FilterChanges): void {
@@ -166,8 +182,10 @@ export class FilterState {
     const none = Object.fromEntries(
       ['period', 'from', 'to', ...DIMENSIONS].map((key) => [key, null]),
     );
+    const next = this.merge(changes);
+    if (next.period === this.screenDefault()) delete next.period;
     void this.router.navigate([], {
-      queryParams: { ...none, ...this.linkTo(changes) },
+      queryParams: { ...none, ...next },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });

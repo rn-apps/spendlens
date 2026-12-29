@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { textOf } from '../testing/page-host';
 import { KpiCard } from './kpi-card';
 
 describe('KpiCard', () => {
@@ -20,18 +21,32 @@ describe('KpiCard', () => {
     const fixture = TestBed.createComponent(KpiCard);
     fixture.componentRef.setInput('label', 'Spent');
     fixture.componentRef.setInput('value', '$12.00');
-    fixture.componentRef.setInput('hint', 'Up 5%');
-    fixture.componentRef.setInput('alert', true);
+    fixture.componentRef.setInput('change', {
+      arrow: '↑',
+      text: '5%',
+      spoken: 'more than the previous period',
+      rose: true,
+    });
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    const hint = () => el.querySelector('p:last-of-type') as HTMLElement;
-    expect(hint().classList).toContain('text-(--app-accent-2-text)');
-    expect(hint().classList).not.toContain('text-danger');
-    expect(hint().classList).not.toContain('text-subtle');
+    const line = () => el.querySelector('p:last-of-type') as HTMLElement;
+    expect(textOf(line())).toContain('↑ 5% more than the previous period');
+    expect(line().querySelector('[aria-hidden="true"]')?.textContent).toContain(
+      '↑',
+    );
+    expect(line().querySelector('.sr-only')?.textContent).toContain(
+      'more than the previous period',
+    );
+    expect(line().classList).toContain('text-(--app-accent-2-text)');
+    expect(line().classList).not.toContain('text-danger');
+    expect(line().classList).not.toContain('text-subtle');
 
-    fixture.componentRef.setInput('alert', false);
+    fixture.componentRef.setInput('change', {
+      text: 'no change',
+      rose: false,
+    });
     await fixture.whenStable();
-    expect(hint().classList).toContain('text-subtle');
-    expect(hint().classList).not.toContain('text-(--app-accent-2-text)');
+    expect(line().classList).toContain('text-subtle');
+    expect(line().classList).not.toContain('text-(--app-accent-2-text)');
   });
 });

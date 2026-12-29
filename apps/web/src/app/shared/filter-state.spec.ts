@@ -22,8 +22,54 @@ describe('FilterState', () => {
   };
   const settle = () => new Promise<void>((done) => setTimeout(done));
 
-  it('defaults to the last 12 full months plus this month so far', async () => {
+  it('opens each screen on its own default', async () => {
     await open('/overview');
+    expect(filter.period()).toBe('this-month');
+    expect(filter.params()).toEqual({ from: '2026-03-01', to: '2026-03-15' });
+    for (const url of ['/spending', '/transactions']) {
+      await router.navigateByUrl(url);
+      await settle();
+      expect(filter.period()).toBe('12m');
+    }
+  });
+
+  it("leaves only the screen's own default out of the URL", async () => {
+    await open('/overview');
+    filter.setPeriod('12m');
+    await settle();
+    expect(router.url).toBe('/overview?period=12m');
+    await router.navigateByUrl('/spending');
+    await router.navigateByUrl('/overview?period=12m');
+    expect(filter.period()).toBe('12m');
+    filter.setPeriod('this-month');
+    await settle();
+    expect(router.url).toBe('/overview');
+
+    await router.navigateByUrl('/spending');
+    filter.setPeriod('this-month');
+    await settle();
+    expect(router.url).toBe('/spending?period=this-month');
+    filter.setPeriod('12m');
+    await settle();
+    expect(router.url).toBe('/spending');
+  });
+
+  it("links state a period that is not the explorer's default", async () => {
+    await open('/overview');
+    expect(filter.linkTo({})).toEqual({ period: 'this-month' });
+    await router.navigateByUrl('/overview?period=12m');
+    expect(filter.linkTo({})).toEqual({});
+    await router.navigateByUrl('/overview?from=2026-01-05&to=2026-01-20');
+    expect(filter.linkTo({})).toEqual({
+      from: '2026-01-05',
+      to: '2026-01-20',
+    });
+    await router.navigateByUrl('/spending');
+    expect(filter.linkTo({})).toEqual({});
+  });
+
+  it('defaults to the last 12 full months plus this month so far', async () => {
+    await open('/spending');
     expect(filter.period()).toBe('12m');
     expect(filter.params()).toEqual({ from: '2025-03-01', to: '2026-03-15' });
   });
@@ -58,19 +104,19 @@ describe('FilterState', () => {
   });
 
   it('ignores values that are not presets, dates or ids', async () => {
-    await open('/overview?period=week&from=2026-02-30&accountId=x&accountId=0');
+    await open('/spending?period=week&from=2026-02-30&accountId=x&accountId=0');
     expect(filter.period()).toBe('12m');
     expect(filter.params()).toEqual({ from: '2025-03-01', to: '2026-03-15' });
   });
 
   it('round-trips changes through the URL, keeping the path', async () => {
-    await open('/overview?sort=date');
+    await open('/spending?sort=date');
     filter.setPeriod('3m');
     await settle();
     filter.setIds('accountId', [2, 7]);
     await settle();
     expect(router.url).toBe(
-      '/overview?sort=date&period=3m&accountId=2&accountId=7',
+      '/spending?sort=date&period=3m&accountId=2&accountId=7',
     );
     expect(filter.params()).toEqual({
       from: '2025-12-01',
@@ -83,7 +129,7 @@ describe('FilterState', () => {
     expect(router.url).not.toContain('period=');
     filter.setPeriod('12m');
     await settle();
-    expect(router.url).toBe('/overview?sort=date&accountId=2&accountId=7');
+    expect(router.url).toBe('/spending?sort=date&accountId=2&accountId=7');
   });
 
   it('starts a custom range from the dates in effect', async () => {

@@ -1,5 +1,6 @@
 import {
   getBreakdown,
+  getChanges,
   getFees,
   getSummary,
   listTransactions,
@@ -21,9 +22,18 @@ export async function loadOverview(query: FilterParams) {
         throwOnError: true,
       })
     ).data.items;
-  const [summary, categories, merchants, byMonth, fees, largest] =
+  const [summary, changes, categories, merchants, byMonth, fees, largest] =
     await Promise.all([
       getSummary({ query, throwOnError: true }),
+      getChanges({
+        query: {
+          ...query,
+          dimension: 'top_category',
+          measure: 'net',
+          movers: 3,
+        },
+        throwOnError: true,
+      }),
       rank('top_category'),
       rank('merchant'),
       rank('month'),
@@ -63,6 +73,8 @@ export async function loadOverview(query: FilterParams) {
     currency: summary.data.currency,
     current: summary.data.current,
     previous: summary.data.previous,
+    previousPeriod: summary.data.previousPeriod,
+    changes: changes.data,
     categories: categories.slice(0, 8),
     merchants: merchants.slice(0, 8),
     months,
