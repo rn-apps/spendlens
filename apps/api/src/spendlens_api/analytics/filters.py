@@ -6,28 +6,53 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
-from sqlalchemy import ColumnElement, Select, false, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, false, func, or_, select
 
 from spendlens_api.db.models import (
     Account,
     Category,
     Merchant,
     Transaction,
+    TransactionAllocation,
     TransactionTag,
 )
 
-__all__ = ["DateBasis", "MetricFilter", "apply", "date_column"]
+__all__ = [
+    "LINE_AMOUNT",
+    "LINE_CATEGORY_ID",
+    "LINE_PERSON_ID",
+    "DateBasis",
+    "MetricFilter",
+    "apply",
+    "date_column",
+    "with_lines",
+]
 
 DateBasis = Literal["posting", "transaction"]
+
+# The values of a spend line, in a statement that `with_lines` has joined. A
+# line is one part of a split transaction, or a transaction without parts.
+LINE_AMOUNT: ColumnElement[int] = func.coalesce(
+    TransactionAllocation.amount_minor, Transaction.amount_minor
+)
+LINE_CATEGORY_ID: ColumnElement[int | None] = func.coalesce(
+    TransactionAllocation.category_id, Transaction.category_id
+)
+# The statement must join the transaction's account too.
+LINE_PERSON_ID: ColumnElement[int] = func.coalesce(
+    TransactionAllocation.person_id, Account.owner_person_id
+)
 
 
 @dataclass(frozen=True)
 class MetricFilter:
     """Which of a household's transactions to read.
 
-    Dates are inclusive. An empty set does not filter. A person matches the
-    owner of the account. A top-level category or a parent merchant includes its
-    children. ``uncategorized`` selects the rows with no category, in addition
+    Dates are inclusive. An empty set does not filter. A person, a category and
+    ``uncategorized`` match spend lines: a line's person is its part's, or else
+    the owner of the account, and its category its part's, or else the
+    transaction's. A top-level category or a parent merchant includes its
+    children. ``uncategorized`` selects the lines with no category, in addition
     to any ``category_ids``. A row matches ``tag_ids`` if it has any of them,
     and counts once however many it has.
     """
@@ -56,8 +81,66 @@ def date_column(basis: DateBasis) -> ColumnElement[date]:
     return func.coalesce(Transaction.txn_date, Transaction.posting_date)
 
 
-def apply[*Ts](statement: Select[*Ts], filter: MetricFilter) -> Select[*Ts]:
+def with_lines[*Ts](statement: Select[*Ts], household_id: int) -> Select[*Ts]:
+    """Join *statement*, which selects from ``Transaction``, to its spend lines.
+
+    It then has one row per part of a split transaction and one per transaction
+    without parts.
+    """
+    return statement.outerjoin_from(
+        Transaction,
+        TransactionAllocation,
+        and_(
+            TransactionAllocation.transaction_id == Transaction.id,
+            TransactionAllocation.household_id == household_id,
+        ),
+    )
+
+
+def _line_conditions(filter: MetricFilter) -> list[ColumnElement[bool]]:
+    """The conditions of *filter* that one spend line must meet, all of them."""
+    household_id = filter.household_id
+    conditions: list[ColumnElement[bool]] = []
+    if filter.person_ids:
+        owned = select(Account.id).where(
+            Account.household_id == household_id,
+            Account.owner_person_id.in_(filter.person_ids),
+        )
+        # `LINE_PERSON_ID` without needing the account joined.
+        conditions.append(
+            or_(
+                TransactionAllocation.person_id.in_(filter.person_ids),
+                and_(
+                    TransactionAllocation.person_id.is_(None),
+                    Transaction.account_id.in_(owned),
+                ),
+            )
+        )
+    if filter.category_ids or filter.uncategorized:
+        within = false()
+        if filter.category_ids:
+            categories = select(Category.id).where(
+                Category.household_id == household_id,
+                or_(
+                    Category.id.in_(filter.category_ids),
+                    Category.parent_id.in_(filter.category_ids),
+                ),
+            )
+            within = LINE_CATEGORY_ID.in_(categories)
+        if filter.uncategorized:
+            within = or_(within, LINE_CATEGORY_ID.is_(None))
+        conditions.append(within)
+    return conditions
+
+
+def apply[*Ts](
+    statement: Select[*Ts], filter: MetricFilter, *, lines: bool = False
+) -> Select[*Ts]:
     """Restrict *statement*, which selects from ``Transaction``, to *filter*.
+
+    With *lines*, *statement* has been joined by `with_lines` and keeps the
+    lines that match. Without it, a transaction is kept when at least one of its
+    lines matches, and no row is added.
 
     No status is excluded here: a metric does that itself.
     """
@@ -70,26 +153,6 @@ def apply[*Ts](statement: Select[*Ts], filter: MetricFilter) -> Select[*Ts]:
         conditions.append(on <= filter.date_to)
     if filter.account_ids:
         conditions.append(Transaction.account_id.in_(filter.account_ids))
-    if filter.person_ids:
-        owned = select(Account.id).where(
-            Account.household_id == household_id,
-            Account.owner_person_id.in_(filter.person_ids),
-        )
-        conditions.append(Transaction.account_id.in_(owned))
-    if filter.category_ids or filter.uncategorized:
-        within = false()
-        if filter.category_ids:
-            categories = select(Category.id).where(
-                Category.household_id == household_id,
-                or_(
-                    Category.id.in_(filter.category_ids),
-                    Category.parent_id.in_(filter.category_ids),
-                ),
-            )
-            within = Transaction.category_id.in_(categories)
-        if filter.uncategorized:
-            within = or_(within, Transaction.category_id.is_(None))
-        conditions.append(within)
     if filter.merchant_ids:
         merchants = select(Merchant.id).where(
             Merchant.household_id == household_id,
@@ -107,4 +170,14 @@ def apply[*Ts](statement: Select[*Ts], filter: MetricFilter) -> Select[*Ts]:
             TransactionTag.tag_id.in_(filter.tag_ids),
         )
         conditions.append(Transaction.id.in_(tagged))
+    if on_line := _line_conditions(filter):
+        if lines:
+            conditions += on_line
+        else:
+            matching = (
+                with_lines(select(Transaction.id), household_id)
+                .where(Transaction.household_id == household_id, *on_line)
+                .correlate(None)
+            )
+            conditions.append(Transaction.id.in_(matching))
     return statement.where(*conditions)

@@ -1,4 +1,8 @@
-"""Spending spikes, and the refund, fee, interest and cash advance listings."""
+"""Spending spikes, and the refund, fee, interest and cash advance listings.
+
+Amounts add up spend lines: the parts of a split transaction, or a transaction
+without parts. Each listing names a transaction once.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +19,14 @@ from spendlens_api.analytics.definitions import (
     OUTFLOW_TYPES,
     REFUND_TYPES,
 )
-from spendlens_api.analytics.filters import MetricFilter, apply, date_column
+from spendlens_api.analytics.filters import (
+    LINE_AMOUNT,
+    LINE_CATEGORY_ID,
+    MetricFilter,
+    apply,
+    date_column,
+    with_lines,
+)
 from spendlens_api.analytics.metrics import Key, breakdown, summary, trend
 from spendlens_api.db.models import Account, Merchant, Transaction
 
@@ -149,10 +160,10 @@ def detect_spikes(
 def _rows[*Ts](
     statement: Select[*Ts], filter: MetricFilter, *types: str
 ) -> Select[*Ts]:
-    """Restrict *statement* to the filter's countable rows of *types*."""
+    """Restrict *statement* to the filter's countable lines of *types*."""
     on = date_column(filter.date_basis)
     return (
-        apply(statement, filter)
+        apply(with_lines(statement, filter.household_id), filter, lines=True)
         .where(
             Transaction.status.not_in(EXCLUDED_STATUSES),
             Transaction.transaction_type.in_(types),
@@ -180,7 +191,7 @@ async def spikes(session: AsyncSession, filter: MetricFilter) -> list[Spike]:
     if not found:
         return []
     on = date_column(filter.date_basis)
-    statement = select(Transaction.id, Transaction.category_id, on)
+    statement = select(Transaction.id, LINE_CATEGORY_ID, on).distinct()
     ids: dict[tuple[int | None, date], list[int]] = {}
     for row_id, category_id, day in await session.execute(
         _rows(statement, history, *OUTFLOW_TYPES, *REFUND_TYPES)
@@ -200,9 +211,11 @@ async def refund_summary(
         select(
             Transaction.merchant_id,
             Merchant.canonical_name,
-            func.sum(Transaction.amount_minor),
-            func.count(),
-            func.array_agg(aggregate_order_by(Transaction.id, Transaction.id)),
+            func.sum(LINE_AMOUNT),
+            func.count(Transaction.id.distinct()),
+            func.array_agg(
+                aggregate_order_by(Transaction.id.distinct(), Transaction.id)
+            ),
         )
         .outerjoin(Merchant, Merchant.id == Transaction.merchant_id)
         .where(
@@ -210,12 +223,12 @@ async def refund_summary(
             Transaction.transaction_type.in_(REFUND_TYPES),
         )
         .group_by(Transaction.merchant_id, Merchant.canonical_name)
-        .order_by(func.sum(Transaction.amount_minor).desc(), Merchant.canonical_name)
+        .order_by(func.sum(LINE_AMOUNT).desc(), Merchant.canonical_name)
     )
     return [
         RefundSummary(merchant_id, name, int(total), count, tuple(ids))
         for merchant_id, name, total, count, ids in await session.execute(
-            apply(statement, filter)
+            apply(with_lines(statement, filter.household_id), filter, lines=True)
         )
     ]
 
@@ -242,7 +255,7 @@ async def fees_and_interest(
             continue
         account_ids: dict[Key, list[int]] = {}
         month_ids: dict[date, list[int]] = {}
-        statement = select(Transaction.id, Transaction.account_id, on)
+        statement = select(Transaction.id, Transaction.account_id, on).distinct()
         for row_id, account_id, day in await session.execute(
             _rows(statement, narrowed, kind)
         ):
@@ -290,10 +303,11 @@ async def cash_advances(session: AsyncSession, filter: MetricFilter) -> CashAdva
             Account.id,
             Account.display_name,
             Merchant.canonical_name,
-            -Transaction.amount_minor,
+            -func.sum(LINE_AMOUNT),
         )
         .join(Account, Account.id == Transaction.account_id)
         .outerjoin(Merchant, Merchant.id == Transaction.merchant_id)
+        .group_by(Transaction.id, Account.id, Merchant.id)
     )
     items = tuple(
         CashAdvance(*row)

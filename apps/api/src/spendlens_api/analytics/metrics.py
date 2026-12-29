@@ -1,6 +1,8 @@
 """Spend, income and the other metrics, with their breakdowns.
 
-Amounts are integers in minor units, summed by the database. Rows in review are
+Amounts are integers in minor units, summed by the database over spend lines:
+one per part of a split transaction and one per transaction without parts. A
+category or a person is a line's; counts are of transactions. Rows in review are
 in no result.
 """
 
@@ -32,7 +34,15 @@ from spendlens_api.analytics.definitions import (
     OUTFLOW_TYPES,
     REFUND_TYPES,
 )
-from spendlens_api.analytics.filters import MetricFilter, apply, date_column
+from spendlens_api.analytics.filters import (
+    LINE_AMOUNT,
+    LINE_CATEGORY_ID,
+    LINE_PERSON_ID,
+    MetricFilter,
+    apply,
+    date_column,
+    with_lines,
+)
 from spendlens_api.db.models import Account, Category, Merchant, Person, Transaction
 
 __all__ = [
@@ -121,7 +131,7 @@ class MonthTotal:
 async def summary(session: AsyncSession, filter: MetricFilter) -> Summary:
     """Return all the metrics of *filter*, from one query."""
     kind = Transaction.transaction_type
-    amount = Transaction.amount_minor
+    amount = LINE_AMOUNT
     counted = Transaction.status.not_in(EXCLUDED_STATUSES)
 
     def total(*conditions: ColumnElement[bool]) -> ColumnElement[int]:
@@ -136,11 +146,12 @@ async def summary(session: AsyncSession, filter: MetricFilter) -> Summary:
             (kind == "interest")
             | and_(kind == "fee", Account.account_type == "credit_card")
         ),
-        func.count().filter(~counted),
-        func.count().filter(counted, kind == "other"),
+        func.count(Transaction.id.distinct()).filter(~counted),
+        func.count(Transaction.id.distinct()).filter(counted, kind == "other"),
         total(kind == "other", amount < 0),
     ).join_from(Transaction, Account, Account.id == Transaction.account_id)
-    row = (await session.execute(apply(statement, filter))).one()
+    statement = with_lines(statement, filter.household_id)
+    row = (await session.execute(apply(statement, filter, lines=True))).one()
     outflow, refunded, moved, earned, financing, review, other, other_out = (
         int(value) for value in row
     )
@@ -190,8 +201,10 @@ async def financing_cost(session: AsyncSession, filter: MetricFilter) -> int:
 def _keyed(
     filter: MetricFilter, dimension: Dimension
 ) -> tuple[Select[*tuple[Any, ...]], ColumnElement[Any], ColumnElement[str]]:
-    """Return a statement joined as *dimension* needs, its key and its label."""
-    statement: Select[*tuple[Any, ...]] = select().select_from(Transaction)
+    """Return a statement of lines joined as *dimension* needs, its key and label."""
+    statement: Select[*tuple[Any, ...]] = with_lines(
+        select().select_from(Transaction), filter.household_id
+    )
     uncategorized = literal_column("'Uncategorized'", String)
     match dimension:
         case "month":
@@ -203,18 +216,16 @@ def _keyed(
             )
             return statement, key, func.to_char(key, literal_column("'YYYY-MM'"))
         case "category":
-            statement = statement.outerjoin(
-                Category, Category.id == Transaction.category_id
-            )
+            statement = statement.outerjoin(Category, Category.id == LINE_CATEGORY_ID)
             return (
                 statement,
-                Transaction.category_id.expression,
+                LINE_CATEGORY_ID,
                 func.coalesce(Category.name, uncategorized),
             )
         case "top_category":
             parent = aliased(Category)
             statement = statement.outerjoin(
-                Category, Category.id == Transaction.category_id
+                Category, Category.id == LINE_CATEGORY_ID
             ).outerjoin(parent, parent.id == Category.parent_id)
             return (
                 statement,
@@ -239,14 +250,14 @@ def _keyed(
         case "person":
             statement = statement.join(
                 Account, Account.id == Transaction.account_id
-            ).join(Person, Person.id == Account.owner_person_id)
+            ).join(Person, Person.id == LINE_PERSON_ID)
             return statement, Person.id.expression, Person.display_name.expression
 
 
 def _measured(
     statement: Select[*tuple[Any, ...]], filter: MetricFilter, measure: Measure
 ) -> Select[*tuple[Any, ...]]:
-    return apply(statement, filter).where(
+    return apply(statement, filter, lines=True).where(
         Transaction.status.not_in(EXCLUDED_STATUSES),
         Transaction.transaction_type.in_(_MEASURE_TYPES[measure]),
     )
@@ -266,7 +277,7 @@ async def breakdown(
     where refunds are larger than spend.
     """
     statement, key, label = _keyed(filter, dimension)
-    amount = -func.sum(Transaction.amount_minor)
+    amount = -func.sum(LINE_AMOUNT)
     statement = (
         _measured(statement, filter, measure)
         .add_columns(key, label, amount)
@@ -302,7 +313,7 @@ async def trend(
     month = _keyed(filter, "month")[1]
     statement = (
         _measured(statement, filter, measure)
-        .add_columns(month, key, label, -func.sum(Transaction.amount_minor))
+        .add_columns(month, key, label, -func.sum(LINE_AMOUNT))
         .group_by(month, key, label)
         .order_by(label, key)
     )
@@ -326,10 +337,12 @@ async def daily_net_spend(
 ) -> dict[date, int]:
     """Return the net spend of each day that has a row counted in it, oldest first."""
     day = date_column(filter.date_basis)
-    statement: Select[*tuple[Any, ...]] = select().select_from(Transaction)
+    statement: Select[*tuple[Any, ...]] = with_lines(
+        select().select_from(Transaction), filter.household_id
+    )
     statement = (
         _measured(statement, filter, "net")
-        .add_columns(day, -func.sum(Transaction.amount_minor))
+        .add_columns(day, -func.sum(LINE_AMOUNT))
         .group_by(day)
         .order_by(day)
     )
@@ -352,10 +365,10 @@ async def monthly_totals(
     whole = replace(filter, date_from=first, date_to=last)
 
     statement, month, _ = _keyed(whole, "month")
-    amount = Transaction.amount_minor
+    amount = LINE_AMOUNT
     kind = Transaction.transaction_type
     statement = (
-        apply(statement, whole)
+        apply(statement, whole, lines=True)
         .where(Transaction.status.not_in(EXCLUDED_STATUSES))
         .add_columns(
             month,

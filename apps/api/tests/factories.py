@@ -209,15 +209,20 @@ async def tag_transaction(session: AsyncSession, row: Transaction, *tags: Tag) -
 
 
 async def add_parts(
-    session: AsyncSession, row: Transaction, category: Category, *amounts: int
+    session: AsyncSession,
+    row: Transaction,
+    category: Category,
+    *amounts: int,
+    person: Person | None = None,
 ) -> list[TransactionAllocation]:
-    """Split *row* into one part of *category* per amount, in one flush."""
+    """Add to *row* one part of *category* for *person* per amount, in one flush."""
     parts = [
         TransactionAllocation(
             household_id=row.household_id,
             transaction_id=row.id,
             amount_minor=amount,
             category_id=category.id,
+            person_id=None if person is None else person.id,
             category_source="manual",
             allocation_source="manual",
         )
