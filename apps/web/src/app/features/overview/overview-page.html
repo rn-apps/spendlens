@@ -61,15 +61,43 @@
       data-testid="changed"
       [rows]="view.changed" />
 
-    <section class="mt-6" data-testid="months">
-      <h2 class="text-lg font-semibold">By month</h2>
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <app-where-it-went
+        class="min-w-0"
+        data-testid="categories"
+        [went]="view.went"
+        [spending]="view.spending" />
+      <section
+        class="min-w-0 rounded-lg border border-border bg-surface-1 p-4"
+        data-testid="pace">
+        <h2 class="mb-2 text-lg font-semibold">Spend pace</h2>
+        @if (view.pace; as pace) {
+          <app-chart
+            type="line"
+            [label]="pace.label"
+            [categories]="pace.categories"
+            [series]="pace.series"
+            [format]="format()"
+            [table]="false"
+            (datumClick)="openDay($event)" />
+        } @else {
+          <p class="text-subtle">No spending to draw.</p>
+        }
+      </section>
+    </div>
+
+    <section
+      class="mt-6 rounded-lg border border-border bg-surface-1 p-4"
+      data-testid="months">
+      <h2 class="text-lg font-semibold">Income against spend</h2>
+      <p class="text-sm text-subtle">{{ view.monthsLine }}</p>
       <app-chart
         type="bar"
         label="Net spend and income by month"
         [categories]="view.months"
         [series]="view.series"
         [format]="format()"
-        (datumClick)="open($event)" />
+        (datumClick)="openMonth($event)" />
       <details>
         <summary>Open a month</summary>
         <table class="w-full text-sm">
@@ -115,16 +143,10 @@
       </details>
     </section>
 
-    <div class="mt-6 grid gap-6 md:grid-cols-2">
-      <section data-testid="categories">
-        <h2 class="mb-2 text-lg font-semibold">Top categories</h2>
-        <app-ranked-bars [rows]="view.categories" />
-      </section>
-      <section data-testid="merchants">
-        <h2 class="mb-2 text-lg font-semibold">Top merchants</h2>
-        <app-ranked-bars [rows]="view.merchants" />
-      </section>
-    </div>
+    <section class="mt-6" data-testid="merchants">
+      <h2 class="mb-2 text-lg font-semibold">Top merchants</h2>
+      <app-ranked-bars [rows]="view.merchants" />
+    </section>
 
     <section class="mt-6" data-testid="largest">
       <h2 class="mb-2 text-lg font-semibold">Largest transactions</h2>

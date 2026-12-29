@@ -86,15 +86,3 @@ export function monthRange(
     to: to && to < end ? to : end,
   };
 }
-
-/** The first day of each month from the one of `from` to the one of `to`. */
-export function monthsOf(from: string, to: string): string[] {
-  const index = (iso: string) =>
-    Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;
-  const months: string[] = [];
-  for (let at = index(from); at <= index(to); at++) {
-    const number = String((at % 12) + 1).padStart(2, '0');
-    months.push(`${Math.floor(at / 12)}-${number}-01`);
-  }
-  return months;
-}

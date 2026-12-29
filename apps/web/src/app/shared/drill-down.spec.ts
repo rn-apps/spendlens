@@ -4,7 +4,6 @@ import {
   idsQuery,
   keyFilter,
   monthRange,
-  monthsOf,
   transactionsQuery,
 } from './drill-down';
 import { FilterState, TODAY } from './filter-state';
@@ -70,13 +69,5 @@ describe('drill-down', () => {
     expect(
       monthRange('2026-02-01', { from: '2026-02-10', to: '2026-02-20' }),
     ).toEqual({ from: '2026-02-10', to: '2026-02-20' });
-  });
-
-  it('lists the months from one date to another', () => {
-    expect(monthsOf('2025-11-20', '2026-01-02')).toEqual([
-      '2025-11-01',
-      '2025-12-01',
-      '2026-01-01',
-    ]);
   });
 });

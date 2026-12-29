@@ -13,8 +13,9 @@ export interface ChartCategory {
 
 /**
  * One value per category, in minor units. The series with the key `other` is
- * drawn in the neutral colour, and the one with the key `income` in the muted
- * accent with an accent outline.
+ * drawn in the neutral colour, the one with the key `income` in the muted
+ * accent with an accent outline, and the one with the key `previous` as a thin
+ * dashed line in the subtle text colour.
  */
 export interface ChartSeries {
   key: string;
@@ -41,33 +42,39 @@ export interface ChartDatum {
       [options]="options()"
       (chartClick)="clicked($event)"></div>
     <!-- A table ignores the width of sr-only and would widen the page. -->
-    <div class="sr-only">
-      <table>
-        <caption>
-          {{
-            label()
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Category</th>
-            @for (item of series(); track item.key) {
-              <th scope="col">{{ item.label }}</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (category of categories(); track category.key; let i = $index) {
+    @if (table()) {
+      <div class="sr-only">
+        <table>
+          <caption>
+            {{
+              label()
+            }}
+          </caption>
+          <thead>
             <tr>
-              <th scope="row">{{ category.label }}</th>
+              <th scope="col">Category</th>
               @for (item of series(); track item.key) {
-                <td>{{ format()(item.values[i]) }}</td>
+                <th scope="col">{{ item.label }}</th>
               }
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (
+              category of categories();
+              track category.key;
+              let i = $index
+            ) {
+              <tr>
+                <th scope="row">{{ category.label }}</th>
+                @for (item of series(); track item.key) {
+                  <td>{{ format()(item.values[i]) }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   `,
 })
 export class Chart {
@@ -78,6 +85,8 @@ export class Chart {
   readonly format = input.required<(value: number) => string>();
   /** The chart's name for assistive technology. */
   readonly label = input.required<string>();
+  /** Whether the numbers are also given as a hidden table. */
+  readonly table = input(true);
   readonly datumClick = output<ChartDatum>();
 
   private readonly colorMode = inject(ColorModeService);
@@ -104,6 +113,8 @@ export class Chart {
         textStyle: text,
       },
       tooltip: {
+        // A line's points are hidden, so the whole day is hovered.
+        trigger: type === 'line' ? 'axis' : undefined,
         backgroundColor: colors.surface,
         borderColor: colors.line,
         textStyle: text,
@@ -125,12 +136,20 @@ export class Chart {
         },
         splitLine: axisLine,
       },
-      series: this.series().map((series) => ({
-        name: series.label,
-        type: type === 'line' ? 'line' : 'bar',
-        stack: type === 'stacked-bar' ? 'total' : undefined,
-        data: series.values,
-        itemStyle:
+      series: this.series().map((series) => {
+        const base = {
+          name: series.label,
+          type: type === 'line' ? 'line' : 'bar',
+          stack: type === 'stacked-bar' ? 'total' : undefined,
+          data: series.values,
+        };
+        const color = () =>
+          series.key === 'previous'
+            ? colors.subtle
+            : colors.series[
+                series.key === 'other' ? neutral : next++ % neutral
+              ];
+        const itemStyle =
           series.key === 'income'
             ? // The muted fill alone is too faint on the card to be seen.
               {
@@ -138,13 +157,22 @@ export class Chart {
                 borderColor: colors.series[0],
                 borderWidth: 1,
               }
-            : {
-                color:
-                  colors.series[
-                    series.key === 'other' ? neutral : next++ % neutral
-                  ],
-              },
-      })),
+            : { color: color() };
+        if (type !== 'line') return { ...base, itemStyle };
+        return {
+          ...base,
+          itemStyle,
+          // A point appears under the pointer, large enough to be hit.
+          showSymbol: false,
+          // The default symbol is hollow with a white fill, wrong on a dark card.
+          symbol: 'circle',
+          symbolSize: 8,
+          lineStyle:
+            series.key === 'previous'
+              ? { color: colors.subtle, type: [5, 4], width: 1.5 }
+              : { width: 2.5 },
+        };
+      }),
     };
   });
 

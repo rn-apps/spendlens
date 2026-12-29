@@ -1,14 +1,16 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, resource } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Params, Router, RouterLink } from '@angular/router';
 import { problemMessage } from '@rn-forge/ng/core';
+import { map } from 'rxjs';
 import { ReferenceData } from '../../core/reference-data';
 import { formatDate, formatMonth } from '../../shared/date';
 import {
   DrillDown,
   GROSS_TYPES,
   keyFilter,
-  KeyDimension,
   monthRange,
   NET_TYPES,
   transactionsQuery,
@@ -23,8 +25,10 @@ import { PageHeader } from '../../shared/ui/page-header';
 import { changeText } from './change';
 import { headline } from './headline';
 import { loadOverview } from './overview-data';
+import { paceChart } from './pace';
 import { RankedBars, RankedRow } from './ranked-bars';
 import { changedRows, WhatChanged } from './what-changed';
+import { wentRows, WhereItWent } from './where-it-went';
 
 @Component({
   selector: 'app-overview-page',
@@ -38,6 +42,7 @@ import { changedRows, WhatChanged } from './what-changed';
     RankedBars,
     RouterLink,
     WhatChanged,
+    WhereItWent,
   ],
   templateUrl: './overview-page.html',
 })
@@ -45,6 +50,13 @@ export class OverviewPage {
   private readonly filter = inject(FilterState);
   private readonly router = inject(Router);
   protected readonly reference = inject(ReferenceData);
+  /** A narrow screen has room for half the months. */
+  private readonly wide = toSignal(
+    inject(BreakpointObserver)
+      .observe('(min-width: 820px)')
+      .pipe(map((state) => state.matches)),
+    { requireSync: true },
+  );
 
   protected readonly data = resource({
     params: () => this.filter.params(),
@@ -143,24 +155,23 @@ export class OverviewPage {
       ),
     ];
 
-    const ranked = (
-      dimension: KeyDimension,
-      rows: typeof data.categories,
-    ): RankedRow[] =>
-      rows.map((row) => {
-        const key = row.key as number | null;
-        const drill = keyFilter(dimension, key, this.filter.params());
-        return {
-          id: String(key),
-          label: row.label,
-          amountMinor: row.amountMinor,
-          amount: format(row.amountMinor),
-          query: drill && this.query({ ...drill, type: NET_TYPES }),
-        };
-      });
+    const merchants = data.merchants.map((row): RankedRow => {
+      const key = row.key as number | null;
+      const drill = keyFilter('merchant', key, this.filter.params());
+      return {
+        id: String(key),
+        label: row.label,
+        amountMinor: row.amountMinor,
+        amount: format(row.amountMinor),
+        query: drill && this.query({ ...drill, type: NET_TYPES }),
+      };
+    });
 
-    const months = data.months.map((month) => {
-      const range = monthRange(month.month, this.filter.params());
+    // The months end with the period but do not follow its start, so each is
+    // the whole month.
+    const drawn = data.months.slice(this.wide() ? -12 : -6);
+    const months = drawn.map((month) => {
+      const range = monthRange(month.month, {});
       return {
         key: month.month,
         label: formatMonth(month.month),
@@ -170,6 +181,12 @@ export class OverviewPage {
         incomeQuery: this.query({ ...range, type: ['income'] }),
       };
     });
+
+    const categoryQuery = (key: number | null) =>
+      this.query({
+        ...keyFilter('category', key, this.filter.params()),
+        type: NET_TYPES,
+      });
 
     const { previousPeriod, changes } = data;
     const changed =
@@ -182,10 +199,7 @@ export class OverviewPage {
             restDifferenceMinor: changes.restDifferenceMinor ?? 0,
             previousQuery: this.query({ ...previousPeriod, type: NET_TYPES }),
             currentQuery: this.query({ type: NET_TYPES }),
-            moverQuery: (key) => {
-              const drill = keyFilter('category', key, this.filter.params());
-              return drill && this.query({ ...drill, type: NET_TYPES });
-            },
+            moverQuery: categoryQuery,
           })
         : null;
 
@@ -201,21 +215,31 @@ export class OverviewPage {
       ),
       cards,
       changed,
+      went: wentRows({
+        currency: data.currency,
+        netSpendMinor: current.netSpendMinor,
+        items: changes.items,
+        query: categoryQuery,
+      }),
+      spending: this.filter.linkTo({}),
+      pace: paceChart(data.pace, format),
       months,
+      monthsLine: months.length
+        ? `The ${months.length} months to ${months[months.length - 1].label}`
+        : '',
       series: [
         {
           key: 'net',
           label: 'Net spend',
-          values: data.months.map((month) => month.netSpendMinor),
+          values: drawn.map((month) => month.netSpendMinor),
         },
         {
           key: 'income',
           label: 'Income',
-          values: data.months.map((month) => month.incomeMinor),
+          values: drawn.map((month) => month.incomeMinor),
         },
       ],
-      categories: ranked('category', data.categories),
-      merchants: ranked('merchant', data.merchants),
+      merchants,
       largest: data.largest.map((row) => ({
         id: row.id,
         label: row.merchantName ?? row.description,
@@ -250,7 +274,18 @@ export class OverviewPage {
     return items;
   });
 
-  protected open(datum: ChartDatum): void {
+  protected openDay(datum: ChartDatum): void {
+    const pace = this.loaded()?.pace;
+    const line = datum.seriesKey === 'current' ? pace?.current : pace?.previous;
+    const day = line?.[Number(datum.categoryKey)]?.date;
+    if (day) {
+      void this.router.navigate(['/transactions'], {
+        queryParams: this.query({ from: day, to: day, type: NET_TYPES }),
+      });
+    }
+  }
+
+  protected openMonth(datum: ChartDatum): void {
     const month = this.view()?.months.find((m) => m.key === datum.categoryKey);
     if (month) {
       void this.router.navigate(['/transactions'], {

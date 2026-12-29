@@ -8,8 +8,11 @@ interface Option {
   color: string[];
   xAxis: { data: string[] };
   yAxis: { axisLabel: { formatter: (value: number) => string } };
-  tooltip: { valueFormatter: (value: number) => string };
+  tooltip: { trigger?: string; valueFormatter: (value: number) => string };
   series: {
+    showSymbol?: boolean;
+    symbolSize?: number;
+    lineStyle?: { color?: string; type?: number[]; width?: number };
     name: string;
     type: string;
     stack?: string;
@@ -58,6 +61,7 @@ describe('Chart', () => {
               line: scheme,
               surface: scheme,
               muted: `${scheme}-muted`,
+              subtle: `${scheme}-subtle`,
             };
           },
         },
@@ -138,6 +142,49 @@ describe('Chart', () => {
       ['line', undefined],
       ['line', undefined],
     ]);
+  });
+
+  const withSeries = async (keys: string[]) => {
+    fixture.componentRef.setInput(
+      'series',
+      keys.map((key) => ({ key, label: key, values: [1, 2] })),
+    );
+    await fixture.whenStable();
+  };
+
+  it('draws the previous period as a muted dashed line', async () => {
+    await render('line');
+    await withSeries(['previous', 'current']);
+    const scheme = document.documentElement.style.colorScheme;
+    const [previous, current] = option().series;
+    expect(previous.lineStyle).toEqual({
+      color: `${scheme}-subtle`,
+      type: [5, 4],
+      width: 1.5,
+    });
+    expect(previous.itemStyle.color).toBe(`${scheme}-subtle`);
+    expect(current.itemStyle.color).toBe(`${scheme}-0`);
+    expect(current.lineStyle).toEqual({ width: 2.5 });
+  });
+
+  it("shows a line's points only under the pointer", async () => {
+    await render('line');
+    for (const series of option().series) {
+      expect(series.showSymbol).toBe(false);
+      expect(series.symbolSize).toBeGreaterThanOrEqual(8);
+    }
+    expect(option().tooltip.trigger).toBe('axis');
+    fixture.componentRef.setInput('type', 'bar');
+    await fixture.whenStable();
+    expect(option().tooltip.trigger).toBeUndefined();
+  });
+
+  it('can leave the table out', async () => {
+    await render();
+    fixture.componentRef.setInput('table', false);
+    await fixture.whenStable();
+    expect(el.querySelector('table')).toBeNull();
+    expect(el.querySelector('[role="img"]')).not.toBeNull();
   });
 
   it('emits the keys of the clicked datum', async () => {

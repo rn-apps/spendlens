@@ -1,5 +1,9 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
+import { of } from 'rxjs';
 import { answerAll, Answer, Failure } from '../../shared/testing/api-stub';
 import {
   hrefOf,
@@ -7,6 +11,7 @@ import {
   setUpPage,
   textOf,
 } from '../../shared/testing/page-host';
+import { Chart } from '../../shared/ui/chart';
 import { OverviewPage } from './overview-page';
 
 const metrics = (values: Record<string, number> = {}) => ({
@@ -42,9 +47,20 @@ const items = (count: number, name: string) =>
 
 const previousPeriod = { from: '2025-09-16', to: '2025-12-15' };
 
+const category = (
+  key: number | null,
+  label: string,
+  amountMinor: number,
+  previousMinor: number | null,
+) => ({ key, label, amountMinor, previousMinor, differenceMinor: null });
+
 const changes = {
   currency: 'USD',
-  items: [],
+  items: [
+    category(6, 'Travel', 40000, 25000),
+    category(null, 'Uncategorized', 1000, 4000),
+    category(4, 'Food', 9000, 7000),
+  ],
   movers: [
     { key: 6, label: 'Travel', amountMinor: 40000, differenceMinor: 15000 },
     {
@@ -57,6 +73,31 @@ const changes = {
   ],
   restDifferenceMinor: 6000,
   previousPeriod,
+};
+
+/** Days from `from`, each a cumulative `step` above the one before. */
+const points = (from: string, days: number, step: number) =>
+  Array.from({ length: days }, (_, i) => ({
+    date: new Date(Date.parse(from) + i * 86_400_000)
+      .toISOString()
+      .slice(0, 10),
+    amountMinor: step * (i + 1),
+  }));
+
+const pace = (current: number, previous: number | null) => ({
+  currency: 'USD',
+  current: points('2026-03-01', current, 1000),
+  previous: previous === null ? null : points('2026-02-01', previous, 500),
+});
+
+/** March 2025 to February 2026. */
+const monthly = {
+  currency: 'USD',
+  items: Array.from({ length: 12 }, (_, i) => ({
+    month: new Date(Date.UTC(2025, 2 + i, 1)).toISOString().slice(0, 10),
+    netSpendMinor: 100 * (i + 1),
+    incomeMinor: 100 * (i + 1) + 50,
+  })),
 };
 
 const answer: Answer = (path, query) => {
@@ -75,38 +116,24 @@ const answer: Answer = (path, query) => {
     case '/v1/people':
       return { items: [] };
     case '/v1/analytics/summary':
-      return query.get('from') === '2026-02-01'
-        ? {
-            currency: 'USD',
-            current: metrics({ netSpendMinor: 7000, incomeMinor: 9000 }),
-            previous: null,
-            previousPeriod: null,
-          }
-        : {
-            currency: 'USD',
-            current,
-            previous: metrics({
-              netSpendMinor: 80000,
-              grossSpendMinor: 125000,
-              incomeMinor: 200000,
-            }),
-            previousPeriod,
-          };
+      return {
+        currency: 'USD',
+        current,
+        previous: metrics({
+          netSpendMinor: 80000,
+          grossSpendMinor: 125000,
+          incomeMinor: 200000,
+        }),
+        previousPeriod,
+      };
+    case '/v1/analytics/pace':
+      return pace(30, 30);
+    case '/v1/analytics/monthly':
+      return monthly;
     case '/v1/analytics/changes':
       return changes;
     case '/v1/analytics/breakdown':
-      return {
-        currency: 'USD',
-        items:
-          query.get('dimension') === 'top_category'
-            ? [
-                ...items(9, 'Category'),
-                { key: null, label: 'Uncategorized', amountMinor: 1 },
-              ]
-            : query.get('dimension') === 'merchant'
-              ? items(9, 'Merchant')
-              : [{ key: '2026-01-01', label: '2026-01', amountMinor: 1 }],
-      };
+      return { currency: 'USD', items: items(9, 'Merchant') };
     case '/v1/analytics/fees':
       return {
         byAccount: [
@@ -138,7 +165,10 @@ describe('OverviewPage', () => {
   let http: HttpTestingController;
   let seen: string[];
 
+  let wide: boolean;
+
   beforeEach(() => {
+    wide = true;
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -148,6 +178,9 @@ describe('OverviewPage', () => {
       },
     );
     setUpPage('overview', OverviewPage);
+    TestBed.overrideProvider(BreakpointObserver, {
+      useValue: { observe: () => of({ matches: wide }) },
+    });
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -261,26 +294,155 @@ describe('OverviewPage', () => {
     ).toContain('type=other');
   });
 
-  it('asks for each month and links its figures', async () => {
-    await render();
-    expect(
-      seen.filter(
-        (url) => url.includes('/summary') && url.includes('from=2026-02-01'),
-      ),
-    ).toHaveLength(1);
-    const months = region('months');
-    expect(textOf(months)).toContain('Feb 2026');
-    expect(hrefOf(months, '$70.00')).toContain('from=2026-02-01&to=2026-02-28');
-    expect(hrefOf(months, '$90.00')).toContain('type=income');
+  const NET =
+    'type=purchase&type=fee&type=interest&type=cash_advance&type=refund&status=unassigned&status=posted';
+  const chart = (name: string) =>
+    fixture.debugElement
+      .queryAll(By.directive(Chart))
+      .find((found) => region(name).contains(found.nativeElement as Node))
+      ?.componentInstance as Chart;
+  const withPace = (current: number, previous: number | null) =>
+    render('/overview', (path, query) =>
+      path === '/v1/analytics/pace'
+        ? pace(current, previous)
+        : answer(path, query),
+    );
+
+  it('makes the same requests for every period', async () => {
+    const asked = (urls: string[]) =>
+      urls
+        .map((url) => url.split('?')[0])
+        .filter((path) => /analytics|transactions/.test(path))
+        .sort();
+    const paths = [
+      '/v1/analytics/breakdown',
+      '/v1/analytics/changes',
+      '/v1/analytics/fees',
+      '/v1/analytics/monthly',
+      '/v1/analytics/pace',
+      '/v1/analytics/summary',
+      '/v1/transactions',
+    ];
+    await render('/overview');
+    expect(asked(seen)).toEqual(paths);
+    await TestBed.inject(Router).navigateByUrl('/overview?period=all');
+    const all = await answerAll(http, answer);
+    await fixture.whenStable();
+    expect(asked(all)).toEqual(paths);
   });
 
-  it('ranks the top eight categories and merchants', async () => {
+  it('ranks the merchants', async () => {
     await render();
-    const categories = region('categories');
-    expect(categories.querySelectorAll('li')).toHaveLength(8);
-    expect(hrefOf(categories, 'Category 1')).toContain('categoryId=1');
     expect(region('merchants').querySelectorAll('li')).toHaveLength(8);
     expect(hrefOf(region('merchants'), 'Merchant 1')).toContain('merchantId=1');
+  });
+
+  it('links each category and all of them to Spending', async () => {
+    await render('/overview');
+    const categories = region('categories');
+    expect(hrefOf(categories, 'Travel')).toBe(
+      `/transactions?categoryId=6&period=this-month&${NET}`,
+    );
+    expect(hrefOf(categories, 'Uncategorized')).toBe(
+      `/transactions?period=this-month&${NET}&uncategorized=true`,
+    );
+    expect(hrefOf(categories, 'All 3 categories in Spending')).toBe(
+      '/spending?period=this-month',
+    );
+  });
+
+  it.each([
+    [
+      30,
+      30,
+      '$300.00 by day 30, against $150.00 in the previous period by the same day.',
+    ],
+    [
+      30,
+      31,
+      '$300.00 by day 30, against $150.00 in the previous period by the same day.',
+    ],
+    [
+      30,
+      28,
+      '$300.00 by day 30, against $140.00 in the previous period by its last day, day 28.',
+    ],
+    [30, null, '$300.00 by day 30.'],
+  ])('describes a pace of %i days against %s', async (days, before, text) => {
+    await withPace(days, before);
+    expect(chart('pace').label()).toBe(`Spend pace: ${text}`);
+    expect(chart('pace').series()).toHaveLength(before === null ? 1 : 2);
+  });
+
+  it('draws both lines from their first day', async () => {
+    await withPace(30, 31);
+    const drawn = chart('pace');
+    expect(drawn.categories()).toHaveLength(31);
+    expect(drawn.categories()[0].label).toBe('Day 1');
+    expect(
+      drawn.series().map((s) => [s.key, s.label, s.values[0], s.values.length]),
+    ).toEqual([
+      ['current', 'This period', 1000, 30],
+      ['previous', 'Previous period', 500, 31],
+    ]);
+    expect(region('pace').querySelector('table')).toBeNull();
+  });
+
+  it('says when there is no pace to draw', async () => {
+    await withPace(0, null);
+    expect(region('pace').querySelector('app-chart')).toBeNull();
+    expect(textOf(region('pace'))).toContain('No spending to draw.');
+  });
+
+  it.each([
+    ['current', '2026-03-03'],
+    ['previous', '2026-02-03'],
+  ])('opens the day of a point on the %s line', async (seriesKey, day) => {
+    await withPace(30, 28);
+    const drawn = chart('pace');
+    drawn.datumClick.emit({
+      categoryKey: drawn.categories()[2].key,
+      seriesKey,
+    });
+    await fixture.whenStable();
+    expect(decodeURIComponent(TestBed.inject(Router).url)).toBe(
+      `/transactions?from=${day}&to=${day}&${NET}`,
+    );
+  });
+
+  it.each([
+    [true, 12, 'Mar 2025'],
+    [false, 6, 'Sep 2025'],
+  ])('draws the months on a wide screen: %s', async (isWide, count, first) => {
+    wide = isWide;
+    await render('/overview?from=2025-09-10&to=2026-02-20');
+    const months = region('months');
+    expect(months.querySelectorAll('details tbody tr')).toHaveLength(count);
+    expect(textOf(months)).toContain(`The ${count} months to Feb 2026`);
+    expect(chart('months').categories()).toHaveLength(count);
+    expect(chart('months').categories()[0].label).toBe(first);
+    expect(
+      chart('months')
+        .series()
+        .map((s) => s.key),
+    ).toEqual(['net', 'income']);
+    // The whole month, whatever part of it the period covers.
+    expect(hrefOf(months, '$12.00')).toContain('from=2026-02-01&to=2026-02-28');
+    expect(hrefOf(months, '$12.50')).toContain('type=income');
+    expect(hrefOf(months, '$7.00')).toContain('from=2025-09-01&to=2025-09-30');
+  });
+
+  it('opens the month of a clicked bar', async () => {
+    await render();
+    const drawn = chart('months');
+    drawn.datumClick.emit({
+      categoryKey: drawn.categories()[11].key,
+      seriesKey: 'income',
+    });
+    await fixture.whenStable();
+    expect(decodeURIComponent(TestBed.inject(Router).url)).toBe(
+      '/transactions?from=2026-02-01&to=2026-02-28&type=income&status=unassigned&status=posted',
+    );
   });
 
   it('lists the largest transactions', async () => {
@@ -303,11 +465,15 @@ describe('OverviewPage', () => {
           }
         : path === '/v1/analytics/fees'
           ? { byAccount: [] }
-          : path === '/v1/analytics/changes'
-            ? { ...changes, movers: [], restDifferenceMinor: 0 }
-            : path.startsWith('/v1/analytics')
-              ? { currency: 'USD', items: [] }
-              : answer(path, query),
+          : path === '/v1/analytics/pace'
+            ? pace(0, 0)
+            : path === '/v1/analytics/monthly'
+              ? monthly
+              : path === '/v1/analytics/changes'
+                ? { ...changes, movers: [], restDifferenceMinor: 0 }
+                : path.startsWith('/v1/analytics')
+                  ? { currency: 'USD', items: [] }
+                  : answer(path, query),
     );
     expect(textOf(el)).toContain('Import a statement');
     expect(region('figures')).toBeNull();

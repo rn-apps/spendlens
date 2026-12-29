@@ -82,7 +82,7 @@ test('the figures on Overview match their transactions', async ({
     ...(await figuresOf('card', cards)),
     ...(await figuresOf('changed', totals)),
     ...(await figuresOf('month', months)),
-    ...(await figuresOf('category', page.getByTestId('categories'))),
+    ...(await figuresOf('category', page.getByTestId('category-rows'))),
     ...(await figuresOf('merchant', page.getByTestId('merchants'))),
     ...(await figuresOf('largest', page.getByTestId('largest'))),
   ];

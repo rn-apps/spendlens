@@ -52,6 +52,7 @@ export function setUpPage(path: string, page: Type<unknown>): void {
           line: 'black',
           surface: 'white',
           muted: 'gray',
+          subtle: 'gray',
         }),
       },
       { provide: TODAY, useValue: () => new Date(2026, 2, 15) },

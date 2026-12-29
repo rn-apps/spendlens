@@ -20,6 +20,8 @@ export interface ChartColors {
   surface: string;
   /** The fill of the income series. */
   muted: string;
+  /** The line of the previous period. */
+  subtle: string;
 }
 
 /**
@@ -46,6 +48,7 @@ export const CHART_COLORS = new InjectionToken<() => ChartColors>(
           line: read('--rnf-border'),
           surface: read('--rnf-surface-3'),
           muted: read('--rnf-accent-muted'),
+          subtle: read('--rnf-text-subtle'),
         };
         probe.remove();
         return colors;
