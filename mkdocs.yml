@@ -123,6 +123,7 @@ nav:
               - F6.5 — Splits, notes and tags: specs/epics/E6-review-workflow/F6.5-splits-notes-tags.md
               - F6.6 — Audit log: specs/epics/E6-review-workflow/F6.6-audit-log.md
               - F6.7 — Re-processing: specs/epics/E6-review-workflow/F6.7-reprocessing.md
+              - F6.8 — Seed files and rebuild: specs/epics/E6-review-workflow/F6.8-seed-files-and-rebuild.md
           - E7 — Frontend foundation and shared UI:
               - specs/epics/E7-frontend-foundation/index.md
               - F7.1 — App shell: specs/epics/E7-frontend-foundation/F7.1-app-shell.md

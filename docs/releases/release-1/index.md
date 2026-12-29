@@ -49,6 +49,7 @@ starting the review workflow.
 | [F6.2 — Import API](../../specs/epics/E6-review-workflow/F6.2-import-api.md) | E6 | Closed |
 | [F6.3 — Review queue](../../specs/epics/E6-review-workflow/F6.3-review-queue.md) | E6 | Closed |
 | [F6.4 — Corrections and rules](../../specs/epics/E6-review-workflow/F6.4-corrections-and-rules.md) | E6 | Closed |
+| [F6.8 — Seed files and rebuild](../../specs/epics/E6-review-workflow/F6.8-seed-files-and-rebuild.md) | E6 | New |
 | [F7.1 — App shell](../../specs/epics/E7-frontend-foundation/F7.1-app-shell.md) | E7 | Closed |
 | [F7.4 — Filters](../../specs/epics/E7-frontend-foundation/F7.4-filters.md) | E7 | Closed |
 | [F7.5 — Charts and cards](../../specs/epics/E7-frontend-foundation/F7.5-charts-and-cards.md) | E7 | Closed |
@@ -81,6 +82,8 @@ starting the review workflow.
 - [ADR-0014](../../adr/ADR-0014.md): one pipeline for the CLI and the web app.
 - [ADR-0016](../../adr/ADR-0016.md): the ledger is the core; purchases and
   shared bills are later modules.
+- [ADR-0017](../../adr/ADR-0017.md): the ledger can be rebuilt from source files
+  and seed files.
 
 ## Breaking changes
 
@@ -88,10 +91,11 @@ None.
 
 ## Progress
 
-Every feature in scope is closed except F1.5: the command line, the API and the
-web app import Chase card and checking files, reconcile and classify them, and
-show spending, recurring charges and savings. F1.5, the household inputs and
-redacted fixtures, needs the owner's facts.
+Every feature in scope is closed except F1.5 and F6.8: the command line, the API
+and the web app import Chase card and checking files, reconcile and classify
+them, and show spending, recurring charges and savings. F1.5, the household
+inputs and redacted fixtures, needs the owner's facts. F6.8, seed files and
+rebuild, was added by the owner on 2026-12-28 and is not started.
 
 The owner's review of the web app on 2026-12-28 added F7.9, F7.10 and F8.8: the
 Saffron and Sky palettes, the navigation rail, and an Overview that explains the

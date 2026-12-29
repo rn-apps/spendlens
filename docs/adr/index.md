@@ -21,6 +21,7 @@ Scope and work belong in [specs](../specs/index.md).
 | [0014](ADR-0014.md) | One pipeline in the API package serves the CLI and the web app, and imports run synchronously | where import and report logic lives and how imports run |
 | [0015](ADR-0015.md) | The web app is Angular on ng-tailwind and ECharts, and generic components are built in the app then upstreamed | the web app's UI kit and component policy |
 | [0016](ADR-0016.md) | The ledger is the core, and merchant purchases and shared bills are internal modules that depend on it | module boundaries in the API package |
+| [0017](ADR-0017.md) | The ledger can be rebuilt from source files and seed files, and each fact a person supplies has one owner | where setup, tagging and decisions are kept, and what a rebuild may rely on |
 
 <!-- BEGIN rn-forge kiln -->
 

@@ -16,6 +16,7 @@
 | [F6.5 — Splits, notes and tags](F6.5-splits-notes-tags.md) | New | — | — |
 | [F6.6 — Audit log](F6.6-audit-log.md) | New | — | — |
 | [F6.7 — Re-processing](F6.7-reprocessing.md) | New | — | — |
+| [F6.8 — Seed files and rebuild](F6.8-seed-files-and-rebuild.md) | New | release-1 | 5 New |
 
 <!-- END derived features -->
 
@@ -30,4 +31,4 @@ and data quality before starting this epic.
 Builds on: [E2](../E2-ingestion/index.md), [E3](../E3-ledger/index.md),
 [E5](../E5-deployment-and-operations/index.md),
 [ADR-0009](../../../adr/ADR-0009.md), [ADR-0012](../../../adr/ADR-0012.md),
-[ADR-0014](../../../adr/ADR-0014.md).
+[ADR-0014](../../../adr/ADR-0014.md), [ADR-0017](../../../adr/ADR-0017.md).
