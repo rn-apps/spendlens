@@ -243,7 +243,9 @@ export class OverviewPage {
         id: row.id,
         label: row.merchantName ?? row.description,
         detail: `${formatDate(row.date)} · ${row.accountName}`,
-        amount: formatMinor(row.amountMinor, data.currency, { sign: 'never' }),
+        amount: formatMinor(row.matchingMinor, data.currency, {
+          sign: 'never',
+        }),
         query: this.query({ ids: [row.id] }),
       })),
     };

@@ -125,7 +125,9 @@
             <td
               role="cell"
               class="col-start-2 row-start-2 min-w-0 truncate text-sm text-muted sm:pr-3 sm:text-base sm:whitespace-normal">
-              {{ row.categoryName ?? 'Uncategorized' }}
+              {{
+                row.isSplit ? 'Split' : (row.categoryName ?? 'Uncategorized')
+              }}
             </td>
             <td
               role="cell"
@@ -136,6 +138,9 @@
               role="cell"
               class="col-start-4 row-start-1 text-right tabular-nums">
               {{ row.amount }}
+              @if (row.outOf) {
+                <span class="block text-sm text-muted">of {{ row.outOf }}</span>
+              }
             </td>
           </tr>
         }

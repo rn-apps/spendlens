@@ -2,15 +2,20 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import {
   Component,
   computed,
+  effect,
+  ElementRef,
   inject,
   linkedSignal,
   resource,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { Params, RouterLink } from '@angular/router';
 import { problemMessage } from '@rn-forge/ng/core';
 import {
   RnfButton,
+  RnfConfirm,
   RnfModal,
   RnfModalActions,
   RnfModalTitle,
@@ -19,7 +24,9 @@ import {
 import {
   AuditEvent,
   getTransaction,
+  splitTransaction,
   Transaction,
+  TransactionDetail,
   TransactionPatch,
   TransactionTag,
   updateTransaction,
@@ -30,7 +37,9 @@ import { transactionsQuery } from '../../shared/drill-down';
 import { FilterState } from '../../shared/filter-state';
 import { formatMinor } from '../../shared/money';
 import { CategoryPicker } from '../../shared/ui/category-picker';
+import { FilterOption } from '../../shared/ui/filter-bar';
 import { LoadState } from '../../shared/ui/load-state';
+import { SplitEditor, SplitPart } from './split-editor';
 import { TagEditor } from './tag-editor';
 import { TransactionType, TYPES, wordsOf } from './transaction-query';
 
@@ -38,9 +47,24 @@ export interface TransactionPanelData {
   id: number;
   /** Told of each save: the row as it now is, and how many others changed. */
   saved: (row: Transaction, reclassified: number) => void;
+  /** Told that the split changed, which can move the row in or out. */
+  splitChanged: () => void;
 }
 
-/** One transaction: change its category, type, tags or note; see its source. */
+/** The types that take a category, and so can be split. */
+const SPLITTABLE: readonly string[] = [
+  'purchase',
+  'refund',
+  'fee',
+  'interest',
+  'cash_advance',
+  'income',
+];
+
+/**
+ * One transaction: change its category, type, tags or note, or split it; see its
+ * source.
+ */
 @Component({
   selector: 'app-transaction-panel',
   imports: [
@@ -51,6 +75,7 @@ export interface TransactionPanelData {
     RnfModalActions,
     RnfModalTitle,
     RouterLink,
+    SplitEditor,
     TagEditor,
   ],
   templateUrl: './transaction-panel.html',
@@ -59,6 +84,7 @@ export class TransactionPanel {
   private readonly input = inject<TransactionPanelData>(DIALOG_DATA);
   private readonly dialog = inject(DialogRef);
   private readonly toasts = inject(RnfToasts);
+  private readonly confirm = inject(RnfConfirm);
   private readonly filter = inject(FilterState);
   protected readonly reference = inject(ReferenceData);
   protected readonly types = TYPES.map((value) => ({
@@ -104,6 +130,27 @@ export class TransactionPanel {
   protected readonly saving = signal(false);
   protected readonly saveProblem = signal<string | null>(null);
 
+  /** What the split editor starts with; `null` while it is closed. */
+  protected readonly editing = signal<SplitPart[] | null>(null);
+  /** The button to focus once it is on screen. */
+  private readonly focusOn = signal<'split' | 'edit' | null>(null);
+  private readonly splitButton = viewChild('splitButton', {
+    read: ElementRef,
+  });
+  private readonly editButton = viewChild('editButton', { read: ElementRef });
+
+  constructor() {
+    effect(() => {
+      const wanted = this.focusOn();
+      if (!wanted) return;
+      const button =
+        wanted === 'split' ? this.splitButton() : this.editButton();
+      if (!button) return;
+      button.nativeElement.focus();
+      untracked(() => this.focusOn.set(null));
+    });
+  }
+
   private readonly patch = computed<TransactionPatch>(() => {
     const row = this.row();
     if (!row) return {};
@@ -138,7 +185,21 @@ export class TransactionPanel {
     const detail = this.detail();
     if (!detail) return null;
     const { transaction, transfer } = detail;
+    const { currency } = transaction;
     return {
+      id: transaction.id,
+      amountMinor: transaction.amountMinor,
+      currency,
+      splittable:
+        SPLITTABLE.includes(transaction.transactionType) &&
+        this.type() === transaction.transactionType,
+      parts: detail.allocations.map((part) => ({
+        id: part.id,
+        amount: formatMinor(part.amountMinor, currency),
+        category: part.categoryName,
+        person: part.personName,
+        memo: part.memo,
+      })),
       name: transaction.merchantName ?? transaction.description,
       merchant: transaction.merchantName,
       description: transaction.description,
@@ -167,7 +228,7 @@ export class TransactionPanel {
         who: event.actor,
         what: wordsOf(event.entityType),
         reason: event.reason,
-        changes: this.changes(event),
+        changes: this.changes(event, currency),
       })),
     };
   });
@@ -204,6 +265,89 @@ export class TransactionPanel {
     }
   }
 
+  protected split(): void {
+    const row = this.row();
+    if (!row) return;
+    this.edit([
+      {
+        amountMinor: Math.abs(row.amountMinor),
+        categoryId: row.categoryId,
+        personId: null,
+        memo: null,
+      },
+    ]);
+  }
+
+  protected editSplit(): void {
+    this.edit(
+      (this.detail()?.allocations ?? []).map((part) => ({
+        amountMinor: Math.abs(part.amountMinor),
+        categoryId: part.categoryId,
+        personId: part.personId,
+        memo: part.memo,
+      })),
+    );
+  }
+
+  protected cancelSplit(): void {
+    this.editing.set(null);
+    this.focusOn.set(this.detail()?.allocations.length ? 'edit' : 'split');
+  }
+
+  protected splitSaved(detail: TransactionDetail): void {
+    this.editing.set(null);
+    this.replace(detail);
+    this.focusOn.set('edit');
+    this.toasts.show({ message: 'Split saved.' });
+  }
+
+  protected async removeSplit(): Promise<void> {
+    const category = this.row()?.categoryName;
+    const sure = await this.confirm.ask({
+      title: 'Remove this split?',
+      message: `The transaction goes back to ${category ?? 'having no category'}.`,
+      confirmLabel: 'Remove',
+      cancelLabel: 'Cancel',
+      tone: 'danger',
+    });
+    if (!sure) return;
+    this.saving.set(true);
+    this.saveProblem.set(null);
+    try {
+      const { data } = await splitTransaction({
+        path: { transaction_id: this.input.id },
+        body: { allocations: [] },
+        throwOnError: true,
+      });
+      this.replace(data);
+      this.focusOn.set('split');
+      this.toasts.show({ message: 'Split removed.' });
+    } catch (error) {
+      this.saveProblem.set(problemMessage(error));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /** Opens the editor, dropping changes that would be hidden behind it. */
+  private edit(parts: SplitPart[]): void {
+    const row = this.row();
+    this.categoryId.set(row?.categoryId ?? null);
+    this.type.set(row?.transactionType ?? '');
+    this.forMerchant.set(false);
+    this.editing.set(parts);
+  }
+
+  /** Shows what a split call answered, keeping the unsaved note and tags. */
+  private replace(detail: TransactionDetail): void {
+    const note = this.note();
+    const tags = this.tags();
+    this.data.set(detail);
+    this.note.set(note);
+    this.tags.set(tags);
+    this.input.splitChanged();
+  }
+
   /** The link to the list of just `row`, whatever the filter is now. */
   private only(row: Transaction): Params {
     return transactionsQuery(this.filter, {
@@ -219,7 +363,7 @@ export class TransactionPanel {
   }
 
   /** Each value an event changed, as `Name: before → after`. */
-  private changes({ before, after }: AuditEvent): string[] {
+  private changes({ before, after }: AuditEvent, currency: string): string[] {
     const names = new Set([
       ...Object.keys(before ?? {}),
       ...Object.keys(after ?? {}),
@@ -228,18 +372,47 @@ export class TransactionPanel {
       const text = (value: unknown) => {
         if (value === null || value === undefined) return 'none';
         if (name.endsWith('category_id')) {
-          const found = this.reference
-            .categories()
-            .find((option) => option.id === value);
-          return found?.label ?? `#${value}`;
+          return labelOf(this.reference.categories(), value);
+        }
+        if (name === 'allocations') {
+          return this.partsText(value as PartSnapshot[], currency);
         }
         if (Array.isArray(value)) return value.join(', ') || 'none';
         return typeof value === 'object'
           ? JSON.stringify(value)
           : String(value);
       };
-      const label = wordsOf(name.replace(/_id$/, ''));
+      const label =
+        name === 'allocations' ? 'Split' : wordsOf(name.replace(/_id$/, ''));
       return `${label}: ${text(before?.[name])} → ${text(after?.[name])}`;
     });
   }
+
+  /** The parts an event stored, as `$7.50 Food for Sam “cake”; …`. */
+  private partsText(parts: PartSnapshot[], currency: string): string {
+    const texts = parts.map((part) => {
+      const words = [
+        formatMinor(part.amount_minor, currency, { sign: 'never' }),
+        labelOf(this.reference.categories(), part.category_id),
+      ];
+      if (part.person_id !== null) {
+        words.push(`for ${labelOf(this.reference.people(), part.person_id)}`);
+      }
+      if (part.memo) words.push(`“${part.memo}”`);
+      return words.join(' ');
+    });
+    return texts.join('; ') || 'none';
+  }
+}
+
+/** A part as the history stores it. */
+interface PartSnapshot {
+  amount_minor: number;
+  category_id: number;
+  person_id: number | null;
+  memo: string | null;
+}
+
+function labelOf(options: FilterOption[], id: unknown): string {
+  return options.find((option) => option.id === id)?.label ?? `#${id}`;
 }

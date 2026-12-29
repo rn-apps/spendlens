@@ -160,6 +160,7 @@ const answer: Answer = (path, query) => {
             id: 41,
             date: '2026-02-03',
             amountMinor: -25000,
+            matchingMinor: -25000,
             merchantName: 'Mart',
             description: 'MART 0001',
             accountName: 'Card',
@@ -498,6 +499,30 @@ describe('OverviewPage', () => {
     expect(seen.find((url) => url.startsWith('/v1/transactions'))).toContain(
       'sort=amount',
     );
+  });
+
+  it('lists the largest transactions by what matches', async () => {
+    await render('/overview?period=3m', (path, query) =>
+      path === '/v1/transactions'
+        ? {
+            currency: 'USD',
+            items: [
+              {
+                id: 42,
+                date: '2026-02-03',
+                amountMinor: -25000,
+                matchingMinor: -4000,
+                isSplit: true,
+                merchantName: 'Depot',
+                description: 'DEPOT 0001',
+                accountName: 'Card',
+              },
+            ],
+          }
+        : answer(path, query),
+    );
+    expect(textOf(region('largest'))).toContain('$40.00');
+    expect(textOf(region('largest'))).not.toContain('$250.00');
   });
 
   it('says what to do when there is nothing', async () => {

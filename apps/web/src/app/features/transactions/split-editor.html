@@ -1,0 +1,117 @@
+<h3 class="font-semibold">Split</h3>
+@for (part of parts(); track part.key) {
+  <fieldset class="mt-2 min-w-0 rounded-control border border-border p-2">
+    <legend class="font-semibold">Part {{ part.number }}</legend>
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div class="min-w-0">
+        <label class="block">
+          Amount
+          <input
+            #amountField
+            inputmode="decimal"
+            class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1 tabular-nums"
+            [attr.aria-label]="'Amount of part ' + part.number"
+            [attr.aria-invalid]="part.invalid"
+            [attr.aria-describedby]="
+              part.invalid ? 'split-amount-' + part.key : null
+            "
+            [value]="part.amount"
+            (input)="change(part.key, { amount: valueOf($event) })"
+            (blur)="change(part.key, { left: true })" />
+        </label>
+        @if (part.invalid) {
+          <p class="text-danger" [id]="'split-amount-' + part.key">
+            Enter an amount such as 12.50.
+          </p>
+        }
+      </div>
+      <label class="block min-w-0">
+        Category
+        <select
+          class="mt-1 block w-full min-w-0 rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+          [attr.aria-label]="'Category of part ' + part.number"
+          (change)="change(part.key, { categoryId: idOf($event) })">
+          @if (part.categoryId === null) {
+            <option value="" selected>Choose a category</option>
+          }
+          @for (group of groups(); track group.name) {
+            <optgroup [label]="group.name">
+              @for (option of group.options; track option.id) {
+                <option
+                  [value]="option.id"
+                  [selected]="part.categoryId === option.id">
+                  {{ option.label }}
+                </option>
+              }
+            </optgroup>
+          }
+        </select>
+      </label>
+      <label class="block min-w-0">
+        For
+        <select
+          class="mt-1 block w-full min-w-0 rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+          [attr.aria-label]="'For, part ' + part.number"
+          (change)="change(part.key, { personId: idOf($event) })">
+          <option value="" [selected]="part.personId === null">
+            Account owner
+          </option>
+          @for (person of people(); track person.id) {
+            <option
+              [value]="person.id"
+              [selected]="part.personId === person.id">
+              {{ person.label }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="block min-w-0">
+        Memo
+        <input
+          class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+          [attr.aria-label]="'Memo of part ' + part.number"
+          [value]="part.memo"
+          (input)="change(part.key, { memo: valueOf($event) })" />
+      </label>
+    </div>
+    @if (parts().length > 1) {
+      <button
+        rnfButton
+        type="button"
+        variant="ghost"
+        class="mt-2"
+        (click)="remove(part.key)">
+        Remove part {{ part.number }}
+      </button>
+    }
+  </fieldset>
+}
+<p class="my-2 tabular-nums" role="status">{{ status() }}</p>
+@if (problem(); as message) {
+  <p class="mb-2 text-danger" role="alert">{{ message }}</p>
+}
+<div class="flex flex-wrap gap-2">
+  <button
+    #addButton
+    rnfButton
+    type="button"
+    variant="secondary"
+    (click)="add()">
+    Add part
+  </button>
+  <button
+    rnfButton
+    type="button"
+    [disabled]="!complete() || saving()"
+    (click)="save()">
+    Save split
+  </button>
+  <button
+    rnfButton
+    type="button"
+    variant="ghost"
+    [disabled]="saving()"
+    (click)="cancelled.emit()">
+    Cancel
+  </button>
+</div>

@@ -11,50 +11,112 @@
         {{ view.date }} · {{ view.account }} · {{ view.description }}
       </p>
 
-      <app-category-picker
-        class="mb-3"
-        [options]="reference.categories()"
-        [(selected)]="categoryId" />
+      @if (editing(); as start) {
+        <app-split-editor
+          class="mb-3"
+          [transactionId]="view.id"
+          [amountMinor]="view.amountMinor"
+          [currency]="view.currency"
+          [start]="start"
+          [categories]="reference.categories()"
+          [people]="reference.people()"
+          (saved)="splitSaved($event)"
+          (cancelled)="cancelSplit()" />
+      } @else if (view.parts.length) {
+        <section class="mb-3">
+          <h3 class="font-semibold">Parts</h3>
+          <ul class="divide-y divide-border">
+            @for (part of view.parts; track part.id) {
+              <li class="py-1 [overflow-wrap:anywhere]">
+                <span class="tabular-nums">{{ part.amount }}</span>
+                · {{ part.category }} · {{ part.person }}
+                @if (part.memo) {
+                  <span class="block text-sm text-muted">{{ part.memo }}</span>
+                }
+              </li>
+            }
+          </ul>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button
+              #editButton
+              rnfButton
+              type="button"
+              variant="secondary"
+              [disabled]="saving()"
+              (click)="editSplit()">
+              Edit split
+            </button>
+            <button
+              rnfButton
+              type="button"
+              variant="ghost"
+              [disabled]="saving()"
+              (click)="removeSplit()">
+              Remove split
+            </button>
+          </div>
+        </section>
+      } @else {
+        <app-category-picker
+          class="mb-3"
+          [options]="reference.categories()"
+          [(selected)]="categoryId" />
 
-      @if (view.merchant) {
-        <fieldset class="mb-3">
-          <legend class="font-semibold">Apply the category to</legend>
-          <label class="flex items-center gap-2 py-1">
-            <input
-              type="radio"
-              name="applyTo"
-              value="transaction"
-              [checked]="!forMerchant()"
-              (change)="forMerchant.set(false)" />
-            This transaction
-          </label>
-          <label class="flex items-center gap-2 py-1">
-            <input
-              type="radio"
-              name="applyTo"
-              value="merchant"
-              [disabled]="categoryId() === null"
-              [checked]="forMerchant()"
-              (change)="forMerchant.set(true)" />
-            Every one from {{ view.merchant }}
-          </label>
-        </fieldset>
+        @if (view.merchant) {
+          <fieldset class="mb-3">
+            <legend class="font-semibold">Apply the category to</legend>
+            <label class="flex items-center gap-2 py-1">
+              <input
+                type="radio"
+                name="applyTo"
+                value="transaction"
+                [checked]="!forMerchant()"
+                (change)="forMerchant.set(false)" />
+              This transaction
+            </label>
+            <label class="flex items-center gap-2 py-1">
+              <input
+                type="radio"
+                name="applyTo"
+                value="merchant"
+                [disabled]="categoryId() === null"
+                [checked]="forMerchant()"
+                (change)="forMerchant.set(true)" />
+              Every one from {{ view.merchant }}
+            </label>
+          </fieldset>
+        }
       }
 
       <app-tag-editor class="mb-3" [(chosen)]="tags" />
 
-      <label class="mb-3 block">
-        <span class="font-semibold">Type</span>
-        <select
-          class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
-          (change)="type.set(valueOf($event))">
-          @for (option of types; track option.value) {
-            <option [value]="option.value" [selected]="type() === option.value">
-              {{ option.label }}
-            </option>
-          }
-        </select>
-      </label>
+      @if (!editing() && !view.parts.length) {
+        <label class="mb-3 block">
+          <span class="font-semibold">Type</span>
+          <select
+            class="mt-1 block w-full rounded-control border border-border-strong bg-surface-1 px-2 py-1"
+            (change)="type.set(valueOf($event))">
+            @for (option of types; track option.value) {
+              <option
+                [value]="option.value"
+                [selected]="type() === option.value">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (view.splittable) {
+          <button
+            #splitButton
+            rnfButton
+            type="button"
+            variant="secondary"
+            class="mb-3"
+            (click)="split()">
+            Split
+          </button>
+        }
+      }
       <label class="mb-3 block">
         <span class="font-semibold">Note</span>
         <textarea

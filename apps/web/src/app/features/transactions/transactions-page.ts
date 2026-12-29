@@ -121,7 +121,12 @@ export class TransactionsPage {
       rows: page.items.map((row) => ({
         ...row,
         name: row.merchantName ?? row.description,
-        amount: formatMinor(row.amountMinor, row.currency),
+        amount: formatMinor(row.matchingMinor, row.currency),
+        // Only a split row can match by less than its amount.
+        outOf:
+          row.matchingMinor === row.amountMinor
+            ? null
+            : formatMinor(row.amountMinor, row.currency),
       })),
     };
   });
@@ -266,9 +271,10 @@ export class TransactionsPage {
   private saved(row: Transaction, reclassified: number): void {
     const wanted = this.query().tagId;
     const left = wanted && !row.tags.some((tag) => wanted.includes(tag.id));
-    // Other rows changed category too, or this one no longer belongs in the
-    // list; only the API knows what the list and its total now are.
-    if (reclassified || left) {
+    // Other rows changed category too, this one no longer belongs in the list,
+    // or what a split row matches by is not in the answer; only the API knows
+    // what the list and its total now are.
+    if (reclassified || left || row.isSplit) {
       this.data.reload();
       return;
     }
@@ -295,6 +301,7 @@ export class TransactionsPage {
         data: {
           id,
           saved: (row, reclassified) => this.saved(row, reclassified),
+          splitChanged: () => this.data.reload(),
         },
       },
     );

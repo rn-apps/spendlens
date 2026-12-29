@@ -29,6 +29,8 @@ const row = (id: number, changes: object = {}) => ({
   categoryId: 4,
   categoryName: 'Food',
   categorySource: 'rule',
+  isSplit: false,
+  matchingMinor: -1250,
   ...changes,
 });
 
@@ -45,6 +47,7 @@ const detail = {
     },
   ],
   transfer: null,
+  allocations: [],
   history: [
     {
       actor: 'web',
