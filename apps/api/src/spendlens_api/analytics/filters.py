@@ -6,7 +6,17 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
-from sqlalchemy import ColumnElement, Select, and_, false, func, or_, select
+from sqlalchemy import (
+    BigInteger,
+    ColumnElement,
+    Select,
+    and_,
+    cast,
+    false,
+    func,
+    or_,
+    select,
+)
 
 from spendlens_api.db.models import (
     Account,
@@ -20,11 +30,13 @@ from spendlens_api.db.models import (
 __all__ = [
     "LINE_AMOUNT",
     "LINE_CATEGORY_ID",
+    "LINE_CATEGORY_SOURCE",
     "LINE_PERSON_ID",
     "DateBasis",
     "MetricFilter",
     "apply",
     "date_column",
+    "matching_amount",
     "with_lines",
 ]
 
@@ -37,6 +49,9 @@ LINE_AMOUNT: ColumnElement[int] = func.coalesce(
 )
 LINE_CATEGORY_ID: ColumnElement[int | None] = func.coalesce(
     TransactionAllocation.category_id, Transaction.category_id
+)
+LINE_CATEGORY_SOURCE: ColumnElement[str | None] = func.coalesce(
+    TransactionAllocation.category_source, Transaction.category_source
 )
 # The statement must join the transaction's account too.
 LINE_PERSON_ID: ColumnElement[int] = func.coalesce(
@@ -102,9 +117,14 @@ def _line_conditions(filter: MetricFilter) -> list[ColumnElement[bool]]:
     household_id = filter.household_id
     conditions: list[ColumnElement[bool]] = []
     if filter.person_ids:
-        owned = select(Account.id).where(
-            Account.household_id == household_id,
-            Account.owner_person_id.in_(filter.person_ids),
+        # Not correlated: the outer statement may join the same table.
+        owned = (
+            select(Account.id)
+            .where(
+                Account.household_id == household_id,
+                Account.owner_person_id.in_(filter.person_ids),
+            )
+            .correlate(None)
         )
         # `LINE_PERSON_ID` without needing the account joined.
         conditions.append(
@@ -119,18 +139,46 @@ def _line_conditions(filter: MetricFilter) -> list[ColumnElement[bool]]:
     if filter.category_ids or filter.uncategorized:
         within = false()
         if filter.category_ids:
-            categories = select(Category.id).where(
-                Category.household_id == household_id,
-                or_(
-                    Category.id.in_(filter.category_ids),
-                    Category.parent_id.in_(filter.category_ids),
-                ),
+            categories = (
+                select(Category.id)
+                .where(
+                    Category.household_id == household_id,
+                    or_(
+                        Category.id.in_(filter.category_ids),
+                        Category.parent_id.in_(filter.category_ids),
+                    ),
+                )
+                .correlate(None)
             )
             within = LINE_CATEGORY_ID.in_(categories)
         if filter.uncategorized:
             within = or_(within, LINE_CATEGORY_ID.is_(None))
         conditions.append(within)
     return conditions
+
+
+def matching_amount(filter: MetricFilter) -> ColumnElement[int]:
+    """Return the sum of a transaction's lines that match *filter*.
+
+    Only its category, ``uncategorized`` and person narrow the lines. Without
+    them, or for a transaction without parts, it is the whole amount. The
+    statement must select from ``Transaction``, restricted by `apply`.
+    """
+    on_line = _line_conditions(filter)
+    if not on_line:
+        return Transaction.amount_minor.expression
+    matching = (
+        select(func.sum(TransactionAllocation.amount_minor))
+        .where(
+            TransactionAllocation.transaction_id == Transaction.id,
+            TransactionAllocation.household_id == filter.household_id,
+            *on_line,
+        )
+        .correlate(Transaction)
+        .scalar_subquery()
+    )
+    # A sum of integers is a `numeric`, which would not stay an `int`.
+    return cast(func.coalesce(matching, Transaction.amount_minor), BigInteger)
 
 
 def apply[*Ts](

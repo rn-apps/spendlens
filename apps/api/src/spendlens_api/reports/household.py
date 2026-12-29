@@ -148,10 +148,6 @@ async def _timeline(build: _Build) -> Section:
         (r.month, r.key): r.amount_minor
         for r in await trend(build.session, build.filter, "person", "gross")
     }
-    accounts = await HouseholdRepository(build.session, build.filter.household_id).list(
-        Account
-    )
-    owners = {a.id: a.owner_person_id for a in accounts}
     rows: list[TableRow] = []
     for each in await trend(build.session, build.filter, "person", "net"):
         month = f"{each.month:%Y-%m}"
@@ -160,7 +156,7 @@ async def _timeline(build: _Build) -> Section:
             return (
                 row.transaction_type in _SPEND
                 and f"{row.on:%Y-%m}" == month
-                and owners[row.account_id] == person
+                and row.person_id == person
             )
 
         rows.append(
@@ -278,20 +274,27 @@ async def _spikes(build: _Build) -> Section:
     repository = HouseholdRepository(build.session, build.filter.household_id)
     names = {c.id: c.name for c in await repository.list(Category)}
     found = await spikes(build.session, build.filter)
-    # A spike's month is judged whole, so its rows can precede the period.
-    spent = await rows_by_id(
-        build.session,
-        build.filter.household_id,
-        [i for each in found for i in each.transaction_ids],
+    # A spike's month is judged whole, so its lines can lie outside the period.
+    spent = (
+        await ledger_rows(
+            build.session, replace(build.filter, date_from=None, date_to=None)
+        )
+        if found
+        else []
     )
     rows: list[TableRow] = []
     for each in found:
         name = names[each.category_id] if each.category_id else "Uncategorized"
         month = f"{each.month:%Y-%m}"
+        listed = _of(each.transaction_ids)
         key = build.lists.add(
             f"spike-{each.category_id or 'none'}-{month}",
             f"{name}, {month}",
-            filter(_of(each.transaction_ids), spent),
+            (
+                row
+                for row in spent
+                if listed(row) and row.category_id == each.category_id
+            ),
         )
         rows.append(
             TableRow(

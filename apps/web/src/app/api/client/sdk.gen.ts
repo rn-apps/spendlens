@@ -307,7 +307,7 @@ export const listTransactions = <ThrowOnError extends boolean = false>(options?:
 /**
  * Export Transactions
  *
- * Download every row of a filter as CSV.
+ * Download every row of a filter as CSV, one row per matching part.
  */
 export const exportTransactions = <ThrowOnError extends boolean = false>(options?: Options<ExportTransactionsData, ThrowOnError>): RequestResult<ExportTransactionsResponses, ExportTransactionsErrors, ThrowOnError> => (options?.client ?? client).get<ExportTransactionsResponses, ExportTransactionsErrors, ThrowOnError>({ url: '/v1/transactions/export.csv', ...options });
 

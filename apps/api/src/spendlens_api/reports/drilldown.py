@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from spendlens_api.analytics.rows import LedgerRow, Source, sources
@@ -33,8 +34,11 @@ class Drilldowns:
         self._lists: list[tuple[str, str, Sequence[LedgerRow]]] = []
 
     def add(self, key: str, title: str, rows: Iterable[LedgerRow]) -> str:
-        """Keep the list behind a row and return its key."""
-        self._lists.append((key, title, tuple(rows)))
+        """Keep the list behind a row and return its key.
+
+        Lines of one transaction become one row with the sum of their amounts.
+        """
+        self._lists.append((key, title, _merged(rows)))
         return key
 
     async def build(
@@ -45,15 +49,31 @@ class Drilldowns:
         last4 = {account.id: account.last4 for account in accounts}
         ids = {row.id for _, _, rows in self._lists for row in rows}
         found = await sources(session, household_id, ids)
+        # One transaction can show different sums in different lists.
         shown = {
-            row.id: _shown(row, last4, found, currency)
+            (row.id, row.amount_minor): _shown(row, last4, found, currency)
             for _, _, rows in self._lists
             for row in rows
         }
         return tuple(
-            Drilldown(key, title, tuple(shown[row.id] for row in rows))
+            Drilldown(
+                key, title, tuple(shown[row.id, row.amount_minor] for row in rows)
+            )
             for key, title, rows in self._lists
         )
+
+
+def _merged(rows: Iterable[LedgerRow]) -> tuple[LedgerRow, ...]:
+    """One row per transaction, in the order each first appears."""
+    found: dict[int, LedgerRow] = {}
+    for row in rows:
+        held = found.get(row.id)
+        found[row.id] = (
+            row
+            if held is None
+            else replace(held, amount_minor=held.amount_minor + row.amount_minor)
+        )
+    return tuple(found.values())
 
 
 def _shown(

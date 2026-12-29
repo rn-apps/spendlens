@@ -11,13 +11,23 @@ from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlens_api.analytics.definitions import EXCLUDED_STATUSES
-from spendlens_api.analytics.filters import MetricFilter, apply, date_column
+from spendlens_api.analytics.filters import (
+    LINE_AMOUNT,
+    LINE_CATEGORY_ID,
+    LINE_PERSON_ID,
+    MetricFilter,
+    apply,
+    date_column,
+    with_lines,
+)
 from spendlens_api.db.models import (
+    Account,
     ImportJob,
     Merchant,
     RawTransaction,
     SourceFile,
     Transaction,
+    TransactionAllocation,
 )
 
 __all__ = ["LedgerRow", "Source", "ledger_rows", "rows_by_id", "sources"]
@@ -28,9 +38,11 @@ _BATCH = 10_000
 
 @dataclass(frozen=True)
 class LedgerRow:
-    """One transaction, with its amount signed as the ledger holds it.
+    """A transaction or one line of it, its amount signed as the ledger holds it.
 
-    ``on`` is the row's date on the date basis it was read with.
+    ``id`` is the transaction's and ``on`` its date on the date basis it was
+    read with. The amount, category and person are the line's, or of the whole
+    transaction, whose person is the account's owner.
     """
 
     id: int
@@ -44,6 +56,7 @@ class LedgerRow:
     merchant_name: str | None
     category_id: int | None
     description: str
+    person_id: int
 
 
 @dataclass(frozen=True)
@@ -56,7 +69,7 @@ class Source:
 
 
 def _statement(
-    filter: MetricFilter,
+    filter: MetricFilter, *, lines: bool
 ) -> Select[
     int,
     int,
@@ -69,6 +82,7 @@ def _statement(
     str,
     int | None,
     str,
+    int,
 ]:
     on = date_column(filter.date_basis)
     statement = (
@@ -78,30 +92,43 @@ def _statement(
             Transaction.posting_date,
             Transaction.txn_date,
             on,
-            Transaction.amount_minor,
+            LINE_AMOUNT if lines else Transaction.amount_minor,
             Transaction.transaction_type,
             Transaction.merchant_id,
             Merchant.canonical_name,
-            Transaction.category_id,
+            LINE_CATEGORY_ID if lines else Transaction.category_id,
             Transaction.description,
+            LINE_PERSON_ID if lines else Account.owner_person_id,
         )
+        .join(Account, Account.id == Transaction.account_id)
         .outerjoin(Merchant, Merchant.id == Transaction.merchant_id)
         .where(Transaction.status.not_in(EXCLUDED_STATUSES))
         .order_by(on, Transaction.id)
     )
-    return apply(statement, filter)
+    if lines:
+        statement = with_lines(statement, filter.household_id).order_by(
+            TransactionAllocation.id
+        )
+    return apply(statement, filter, lines=lines)
 
 
 async def ledger_rows(session: AsyncSession, filter: MetricFilter) -> list[LedgerRow]:
-    """Return the countable rows *filter* selects, oldest first."""
-    return [LedgerRow(*row) for row in await session.execute(_statement(filter))]
+    """Return the countable lines *filter* selects, oldest first.
+
+    A split transaction has one row for each of its parts that matches.
+    """
+    statement = _statement(filter, lines=True)
+    return [LedgerRow(*row) for row in await session.execute(statement)]
 
 
 async def rows_by_id(
     session: AsyncSession, household_id: int, ids: Collection[int]
 ) -> list[LedgerRow]:
-    """Return the household's countable rows among *ids*, oldest first."""
-    statement = _statement(MetricFilter(household_id=household_id))
+    """Return the household's countable transactions among *ids*, whole.
+
+    They are oldest first, and a split one is a single row.
+    """
+    statement = _statement(MetricFilter(household_id=household_id), lines=False)
     found: list[LedgerRow] = []
     for chunk in batched(sorted(ids), _BATCH):
         narrowed = statement.where(Transaction.id.in_(chunk))

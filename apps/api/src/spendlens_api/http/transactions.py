@@ -42,7 +42,11 @@ class TransactionTag(WireModel):
 
 
 class Transaction(WireModel):
-    """One ledger row. ``date`` is on the filter's date basis."""
+    """One ledger row. ``date`` is on the filter's date basis.
+
+    ``matchingMinor`` is the sum of its parts that match the filter's category
+    and person, and ``amountMinor`` the whole amount.
+    """
 
     id: int
     date: date
@@ -61,6 +65,8 @@ class Transaction(WireModel):
     category_id: int | None
     category_name: str | None
     category_source: str | None
+    is_split: bool
+    matching_minor: int
     tags: list[TransactionTag]
 
 
@@ -243,7 +249,7 @@ def _text(value: str | None) -> str:
     return f"'{value}" if value.startswith(("=", "+", "-", "@")) else value
 
 
-def _csv(rows: Iterable[queries.TransactionRow]) -> str:
+def _csv(lines: Iterable[queries.TransactionLine]) -> str:
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(
@@ -254,28 +260,35 @@ def _csv(rows: Iterable[queries.TransactionRow]) -> str:
             "Description",
             "Category",
             "Category source",
+            "Person",
             "Type",
             "Status",
             "Amount",
             "Currency",
             "Note",
+            "Memo",
+            "Transaction id",
             "Tags",
         ]
     )
-    for row in rows:
+    for line in lines:
+        row = line.transaction
         writer.writerow(
             [
                 row.date.isoformat(),
                 _text(row.account_name),
                 _text(row.merchant_name),
                 _text(row.description),
-                _text(row.category_name),
-                _text(row.category_source),
+                _text(line.category_name),
+                _text(line.category_source),
+                _text(line.person_name),
                 row.transaction_type,
                 row.status,
-                from_minor(row.amount_minor, row.currency),
+                from_minor(line.amount_minor, row.currency),
                 row.currency,
                 _text(row.note),
+                _text(line.memo),
+                row.id,
                 _text("; ".join(tag.name for tag in row.tags)),
             ]
         )
@@ -289,10 +302,10 @@ def _csv(rows: Iterable[queries.TransactionRow]) -> str:
     responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
 )
 async def export_transactions(session: Session, search: Search) -> Response:
-    """Download every row of a filter as CSV."""
-    rows = await queries.all_transactions(session, search)
+    """Download every row of a filter as CSV, one row per matching part."""
+    lines = await queries.all_transactions(session, search)
     return Response(
-        _csv(rows),
+        _csv(lines),
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="transactions.csv"'},
     )

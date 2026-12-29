@@ -1565,6 +1565,9 @@ export type TopCategory = {
  * Transaction
  *
  * One ledger row. ``date`` is on the filter's date basis.
+ *
+ * ``matchingMinor`` is the sum of its parts that match the filter's category
+ * and person, and ``amountMinor`` the whole amount.
  */
 export type Transaction = {
     /**
@@ -1607,6 +1610,14 @@ export type Transaction = {
      * Id
      */
     id: number;
+    /**
+     * Issplit
+     */
+    isSplit: boolean;
+    /**
+     * Matchingminor
+     */
+    matchingMinor: number;
     /**
      * Merchantid
      */

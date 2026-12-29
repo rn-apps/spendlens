@@ -46,6 +46,7 @@ def row(row_id, on, amount, *, category=1, kind="purchase", account=1):
         merchant_name=None,
         category_id=category,
         description="EXAMPLE",
+        person_id=1,
     )
 
 

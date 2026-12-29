@@ -25,7 +25,17 @@ from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from spendlens_api.analytics.filters import MetricFilter, apply, date_column
+from spendlens_api.analytics.filters import (
+    LINE_AMOUNT,
+    LINE_CATEGORY_ID,
+    LINE_CATEGORY_SOURCE,
+    LINE_PERSON_ID,
+    MetricFilter,
+    apply,
+    date_column,
+    matching_amount,
+    with_lines,
+)
 from spendlens_api.analytics.metrics import (
     Measure,
     Summary,
@@ -83,6 +93,7 @@ __all__ = [
     "StatementRow",
     "TagRow",
     "TransactionDetail",
+    "TransactionLine",
     "TransactionPage",
     "TransactionRow",
     "TransactionSearch",
@@ -176,8 +187,9 @@ class ImportJobPage:
 class TransactionSearch:
     """Which transactions to list and in what order.
 
-    ``text`` is looked for, ignoring case, in the description, the merchant and
-    the note. An empty set does not filter. No status is left out by default.
+    ``text`` is looked for, ignoring case, in the description, the merchant, the
+    note and the memos of the parts. An empty set does not filter. No status is
+    left out by default. Sorting by amount uses the matching amount.
     """
 
     filter: MetricFilter
@@ -207,7 +219,11 @@ class TagRow:
 
 @dataclass(frozen=True)
 class TransactionRow:
-    """One transaction with the names it refers to."""
+    """One transaction with the names it refers to.
+
+    ``matching_minor`` is the sum of its lines that match the filter's category,
+    ``uncategorized`` and person; ``amount_minor`` is the whole amount.
+    """
 
     id: int
     date: date
@@ -226,7 +242,25 @@ class TransactionRow:
     category_id: int | None
     category_name: str | None
     category_source: str | None
+    is_split: bool
+    matching_minor: int
     tags: tuple[RowTag, ...]
+
+
+@dataclass(frozen=True)
+class TransactionLine:
+    """One spend line of a listed transaction.
+
+    A line is one part of a split transaction, or a transaction without parts.
+    The amount, category and person are the line's.
+    """
+
+    transaction: TransactionRow
+    amount_minor: int
+    category_name: str | None
+    category_source: str | None
+    person_name: str
+    memo: str | None
 
 
 @dataclass(frozen=True)
@@ -423,13 +457,29 @@ def _like(text: str) -> str:
     return f"%{escaped}%"
 
 
-def _matching[*Ts](statement: Select[*Ts], search: TransactionSearch) -> Select[*Ts]:
-    """Restrict *statement*, over ``Transaction`` joined to ``Merchant``."""
+def _matching[*Ts](
+    statement: Select[*Ts], search: TransactionSearch, *, lines: bool = False
+) -> Select[*Ts]:
+    """Restrict *statement*, over ``Transaction`` joined to ``Merchant``.
+
+    ``lines`` is as in `apply`.
+    """
     conditions: list[ColumnElement[bool]] = []
     if search.text:
         pattern = _like(search.text)
+        part = aliased(TransactionAllocation)
+        # Its own alias, so that a hit never narrows the joined lines.
+        noted = (
+            select(part.transaction_id)
+            .where(
+                part.household_id == search.filter.household_id,
+                part.memo.ilike(pattern, escape="\\"),
+            )
+            .correlate(None)
+        )
         conditions.append(
             or_(
+                Transaction.id.in_(noted),
                 *(
                     column.ilike(pattern, escape="\\")
                     for column in (
@@ -438,14 +488,14 @@ def _matching[*Ts](statement: Select[*Ts], search: TransactionSearch) -> Select[
                         Merchant.canonical_name,
                         Transaction.note,
                     )
-                )
+                ),
             )
         )
     if search.statuses:
         conditions.append(Transaction.status.in_(search.statuses))
     if search.ids:
         conditions.append(Transaction.id.in_(search.ids))
-    return apply(statement, search.filter).where(*conditions)
+    return apply(statement, search.filter, lines=lines).where(*conditions)
 
 
 async def _rows(
@@ -480,6 +530,11 @@ async def _rows(
         .correlate(Transaction)
         .scalar_subquery()
     )
+    split = exists().where(
+        TransactionAllocation.household_id == search.filter.household_id,
+        TransactionAllocation.transaction_id == Transaction.id,
+    )
+    matched = matching_amount(search.filter)
     unselected: Select[*tuple[Any, ...]] = select()
     statement = (
         unselected.add_columns(
@@ -500,6 +555,8 @@ async def _rows(
             Transaction.category_id,
             Category.name,
             Transaction.category_source,
+            split,
+            matched,
             tagged,
         )
         .join(Account, Account.id == Transaction.account_id)
@@ -508,7 +565,7 @@ async def _rows(
     )
     statement = keyset(
         _matching(statement, search),
-        columns={"date": on, "amount": Transaction.amount_minor.expression},
+        columns={"date": on, "amount": matched},
         terms=(_ORDER[search.sort],),
         cursor=cursor,
         id_column=Transaction.id.expression,
@@ -535,10 +592,10 @@ async def transactions(
     token = None
     if len(found) > size:
         last = items[-1]
-        value = last.date if search.sort == "date" else last.amount_minor
+        value = last.date if search.sort == "date" else last.matching_minor
         token = next_page_token([value], last.id, (_ORDER[search.sort],))
     totals = select(
-        func.count(), func.coalesce(func.sum(Transaction.amount_minor), 0)
+        func.count(), func.coalesce(func.sum(matching_amount(search.filter)), 0)
     ).outerjoin_from(Transaction, Merchant, Merchant.id == Transaction.merchant_id)
     count, total = (await session.execute(_matching(totals, search))).one()
     return TransactionPage(items, token, count, int(total))
@@ -546,9 +603,39 @@ async def transactions(
 
 async def all_transactions(
     session: AsyncSession, search: TransactionSearch
-) -> list[TransactionRow]:
-    """Return every row of a search, in its order."""
-    return await _rows(session, search)
+) -> list[TransactionLine]:
+    """Return every matching line of a search.
+
+    Transactions are in the search's order, and the lines of one stay together,
+    in the order of its parts.
+    """
+    found = await _rows(session, search)
+    household_id = search.filter.household_id
+    unselected: Select[*tuple[Any, ...]] = select()
+    statement = with_lines(
+        unselected.add_columns(
+            Transaction.id,
+            LINE_AMOUNT,
+            Category.name,
+            LINE_CATEGORY_SOURCE,
+            Person.display_name,
+            TransactionAllocation.memo,
+        )
+        .join(Account, Account.id == Transaction.account_id)
+        .outerjoin(Merchant, Merchant.id == Transaction.merchant_id),
+        household_id,
+    )
+    statement = (
+        statement.outerjoin(Category, Category.id == LINE_CATEGORY_ID)
+        .join(Person, Person.id == LINE_PERSON_ID)
+        .order_by(TransactionAllocation.id)
+    )
+    lines: dict[int, list[tuple[Any, ...]]] = {}
+    for transaction_id, *values in await session.execute(
+        _matching(statement, search, lines=True)
+    ):
+        lines.setdefault(transaction_id, []).append(tuple(values))
+    return [TransactionLine(row, *values) for row in found for values in lines[row.id]]
 
 
 async def _allocations(

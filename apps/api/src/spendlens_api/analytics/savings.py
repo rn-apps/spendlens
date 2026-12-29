@@ -205,6 +205,11 @@ def _within(rows: Iterable[LedgerRow], first: int, last: int) -> list[LedgerRow]
     return [row for row in rows if first <= _month(row.on) <= last]
 
 
+def _evidence(rows: Iterable[LedgerRow]) -> tuple[int, ...]:
+    """Each transaction of *rows* once, in their order."""
+    return tuple(dict.fromkeys(row.id for row in rows))
+
+
 def _net(rows: Iterable[LedgerRow]) -> int:
     return -sum(row.amount_minor for row in rows)
 
@@ -245,7 +250,7 @@ def creep(
                     type="creep",
                     key=f"category:{category}:{window}m",
                     title=f"Rising spend: {names[category]} over {window} months",
-                    evidence_transaction_ids=tuple(row.id for row in recent_rows),
+                    evidence_transaction_ids=_evidence(recent_rows),
                     est_annual_effect_minor=(recent - baseline) * 12 // window,
                     assumptions="Not adjusted for seasonality or one-off spend.",
                     uncertainty="medium",
@@ -288,7 +293,7 @@ def discretionary_overspend(
                 type="discretionary_overspend",
                 key=f"category:{category}",
                 title=f"Above target: {info.name}",
-                evidence_transaction_ids=tuple(row.id for row in recent),
+                evidence_transaction_ids=_evidence(recent),
                 est_annual_effect_minor=effect,
                 assumptions="The target is your own.",
                 uncertainty="medium",
@@ -313,7 +318,7 @@ def interest_and_fees(
             type="interest_and_fees",
             key=f"account:{account}",
             title=f"Interest and fees: {account_names[account]}",
-            evidence_transaction_ids=tuple(row.id for row in found),
+            evidence_transaction_ids=_evidence(found),
             est_annual_effect_minor=_net(found) * 365 // days,
             assumptions="Avoiding them depends on when payments are made.",
             uncertainty="high",
@@ -387,8 +392,16 @@ def check_move(current: str, new: str) -> None:
 def _merchant_categories(
     series: Iterable[RecurringSeries], rows: Iterable[LedgerRow]
 ) -> dict[int, int | None]:
-    """Return the category most of each series' charges carry."""
-    categories = {row.id: row.category_id for row in rows}
+    """Return the category most of each series' charges carry.
+
+    A split charge's category is that of its largest part, the first of equals.
+    """
+    largest: dict[int, LedgerRow] = {}
+    for row in rows:
+        held = largest.get(row.id)
+        if held is None or abs(row.amount_minor) > abs(held.amount_minor):
+            largest[row.id] = row
+    categories = {key: row.category_id for key, row in largest.items()}
     found: dict[int, int | None] = {}
     for each in series:
         counts = Counter(categories[i] for i in each.charge_ids)

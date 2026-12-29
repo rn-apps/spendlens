@@ -2442,7 +2442,7 @@
         "type": "object"
       },
       "Transaction": {
-        "description": "One ledger row. ``date`` is on the filter's date basis.",
+        "description": "One ledger row. ``date`` is on the filter's date basis.\n\n``matchingMinor`` is the sum of its parts that match the filter's category\nand person, and ``amountMinor`` the whole amount.",
         "properties": {
           "accountId": {
             "title": "Accountid",
@@ -2504,6 +2504,14 @@
           },
           "id": {
             "title": "Id",
+            "type": "integer"
+          },
+          "isSplit": {
+            "title": "Issplit",
+            "type": "boolean"
+          },
+          "matchingMinor": {
+            "title": "Matchingminor",
             "type": "integer"
           },
           "merchantId": {
@@ -2597,6 +2605,8 @@
           "categoryId",
           "categoryName",
           "categorySource",
+          "isSplit",
+          "matchingMinor",
           "tags"
         ],
         "title": "Transaction",
@@ -10451,7 +10461,7 @@
     },
     "/v1/transactions/export.csv": {
       "get": {
-        "description": "Download every row of a filter as CSV.",
+        "description": "Download every row of a filter as CSV, one row per matching part.",
         "operationId": "exportTransactions",
         "parameters": [
           {
