@@ -103,6 +103,8 @@ nav:
               - F3.3 — Merchant normalization and aliases: specs/epics/E3-ledger/F3.3-merchants.md
               - F3.4 — Rules and classification: specs/epics/E3-ledger/F3.4-classification.md
               - F3.5 — LLM categorization suggestions: specs/epics/E3-ledger/F3.5-llm-suggestions.md
+              - F3.6 — Matching text in a data file: specs/epics/E3-ledger/F3.6-matching-text-in-a-data-file.md
+              - F3.7 — Classification regression: specs/epics/E3-ledger/F3.7-classification-regression.md
           - E4 — Analytics and reports:
               - specs/epics/E4-analytics-and-reports/index.md
               - F4.1 — Metric definitions: specs/epics/E4-analytics-and-reports/F4.1-metrics.md
@@ -124,6 +126,8 @@ nav:
               - F6.6 — Audit log: specs/epics/E6-review-workflow/F6.6-audit-log.md
               - F6.7 — Re-processing: specs/epics/E6-review-workflow/F6.7-reprocessing.md
               - F6.8 — Seed files and rebuild: specs/epics/E6-review-workflow/F6.8-seed-files-and-rebuild.md
+              - F6.9 — Correct a merchant match: specs/epics/E6-review-workflow/F6.9-merchant-aliases.md
+              - F6.10 — Transaction tags: specs/epics/E6-review-workflow/F6.10-transaction-tags.md
           - E7 — Frontend foundation and shared UI:
               - specs/epics/E7-frontend-foundation/index.md
               - F7.1 — App shell: specs/epics/E7-frontend-foundation/F7.1-app-shell.md

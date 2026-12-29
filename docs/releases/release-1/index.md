@@ -42,6 +42,8 @@ starting the review workflow.
 | [F3.2 — Card-payment and transfer matching](../../specs/epics/E3-ledger/F3.2-transfer-matching.md) | E3 | Closed |
 | [F3.3 — Merchant normalization and aliases](../../specs/epics/E3-ledger/F3.3-merchants.md) | E3 | Closed |
 | [F3.4 — Rules and classification](../../specs/epics/E3-ledger/F3.4-classification.md) | E3 | Closed |
+| [F3.6 — Matching text in a data file](../../specs/epics/E3-ledger/F3.6-matching-text-in-a-data-file.md) | E3 | New |
+| [F3.7 — Classification regression](../../specs/epics/E3-ledger/F3.7-classification-regression.md) | E3 | New |
 | [F4.1 — Metric definitions](../../specs/epics/E4-analytics-and-reports/F4.1-metrics.md) | E4 | Closed |
 | [F4.2 — Recurring charges, spikes and fees](../../specs/epics/E4-analytics-and-reports/F4.2-detectors.md) | E4 | Closed |
 | [F4.3 — Savings opportunities](../../specs/epics/E4-analytics-and-reports/F4.3-savings-opportunities.md) | E4 | Closed |
@@ -50,6 +52,8 @@ starting the review workflow.
 | [F6.3 — Review queue](../../specs/epics/E6-review-workflow/F6.3-review-queue.md) | E6 | Closed |
 | [F6.4 — Corrections and rules](../../specs/epics/E6-review-workflow/F6.4-corrections-and-rules.md) | E6 | Closed |
 | [F6.8 — Seed files and rebuild](../../specs/epics/E6-review-workflow/F6.8-seed-files-and-rebuild.md) | E6 | New |
+| [F6.9 — Correct a merchant match](../../specs/epics/E6-review-workflow/F6.9-merchant-aliases.md) | E6 | New |
+| [F6.10 — Transaction tags](../../specs/epics/E6-review-workflow/F6.10-transaction-tags.md) | E6 | New |
 | [F7.1 — App shell](../../specs/epics/E7-frontend-foundation/F7.1-app-shell.md) | E7 | Closed |
 | [F7.4 — Filters](../../specs/epics/E7-frontend-foundation/F7.4-filters.md) | E7 | Closed |
 | [F7.5 — Charts and cards](../../specs/epics/E7-frontend-foundation/F7.5-charts-and-cards.md) | E7 | Closed |
@@ -91,11 +95,15 @@ None.
 
 ## Progress
 
-Every feature in scope is closed except F1.5 and F6.8: the command line, the API
-and the web app import Chase card and checking files, reconcile and classify
-them, and show spending, recurring charges and savings. F1.5, the household
-inputs and redacted fixtures, needs the owner's facts. F6.8, seed files and
-rebuild, was added by the owner on 2026-12-28 and is not started.
+Every feature in scope is closed except F1.5, F3.6, F3.7, F6.8, F6.9 and F6.10:
+the command line, the API and the web app import Chase card and checking files,
+reconcile and classify them, and show spending, recurring charges and savings.
+F1.5, the household inputs and redacted fixtures, needs the owner's facts. F6.8,
+seed files and rebuild, was added by the owner on 2026-12-28 and is not started.
+The same day the owner added the work that makes classification safe to keep
+changing: matching text in a data file (F3.6), a classification check (F3.7),
+merchant corrections (F6.9) and tags (F6.10). None is started. The order is
+F3.6, F6.9, F6.10, F3.7, then F6.8.
 
 The owner's review of the web app on 2026-12-28 added F7.9, F7.10 and F8.8: the
 Saffron and Sky palettes, the navigation rail, and an Overview that explains the

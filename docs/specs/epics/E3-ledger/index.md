@@ -14,6 +14,8 @@
 | [F3.3 — Merchant normalization and aliases](F3.3-merchants.md) | Closed | release-1 | 2 Closed |
 | [F3.4 — Rules and classification](F3.4-classification.md) | Closed | release-1 | 3 Closed |
 | [F3.5 — LLM categorization suggestions](F3.5-llm-suggestions.md) | New | — | 4 New |
+| [F3.6 — Matching text in a data file](F3.6-matching-text-in-a-data-file.md) | New | release-1 | 1 New |
+| [F3.7 — Classification regression](F3.7-classification-regression.md) | New | release-1 | 3 New |
 
 <!-- END derived features -->
 
