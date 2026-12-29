@@ -51,6 +51,7 @@ __all__ = [
     "Statement",
     "Tag",
     "Transaction",
+    "TransactionAllocation",
     "TransactionTag",
     "TransferLink",
 ]
@@ -307,6 +308,32 @@ class TransactionTag(HouseholdScoped, Base):
     tag_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("tags.id", ondelete="CASCADE"), index=True
     )
+
+
+class TransactionAllocation(HouseholdScoped, Base):
+    """One part of a split transaction. It goes when the transaction does.
+
+    At commit the database checks that a transaction's parts, if it has any, add
+    up to its amount and each have its sign. A part without a person is for the
+    account's owner.
+    """
+
+    __tablename__ = "transaction_allocations"
+    __table_args__ = (
+        CheckConstraint("amount_minor <> 0", name="amount_minor"),
+        _one_of("category_source", "manual", "rule", "merchant", "suggestion"),
+        _one_of("allocation_source", "manual", "rule", "module"),
+    )
+
+    transaction_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("transactions.id", ondelete="CASCADE"), index=True
+    )
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    category_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("categories.id"))
+    category_source: Mapped[str] = mapped_column(String)
+    person_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("people.id"))
+    allocation_source: Mapped[str] = mapped_column(String)
+    memo: Mapped[str | None] = mapped_column(String)
 
 
 class TransferLink(HouseholdScoped, Base):

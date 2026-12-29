@@ -85,6 +85,66 @@ export type AccountList = {
 };
 
 /**
+ * Allocation
+ *
+ * One part of a split. ``personName`` is the account owner's without one.
+ */
+export type Allocation = {
+    /**
+     * Amountminor
+     */
+    amountMinor: number;
+    /**
+     * Categoryid
+     */
+    categoryId: number;
+    /**
+     * Categoryname
+     */
+    categoryName: string;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Memo
+     */
+    memo: string | null;
+    /**
+     * Personid
+     */
+    personId: number | null;
+    /**
+     * Personname
+     */
+    personName: string;
+};
+
+/**
+ * AllocationInput
+ *
+ * One part to store. The amount has the transaction's sign.
+ */
+export type AllocationInput = {
+    /**
+     * Amountminor
+     */
+    amountMinor: number;
+    /**
+     * Categoryid
+     */
+    categoryId: number;
+    /**
+     * Memo
+     */
+    memo?: string | null;
+    /**
+     * Personid
+     */
+    personId?: number | null;
+};
+
+/**
  * AuditEvent
  *
  * Who changed what, and why.
@@ -1588,6 +1648,10 @@ export type Transaction = {
  */
 export type TransactionDetail = {
     /**
+     * Allocations
+     */
+    allocations: Array<Allocation>;
+    /**
      * Currency
      */
     currency: string;
@@ -1661,6 +1725,18 @@ export type TransactionPatch = {
      * Transactiontype
      */
     transactionType?: 'purchase' | 'refund' | 'fee' | 'interest' | 'cash_advance' | 'card_payment' | 'transfer' | 'income' | 'adjustment' | 'other' | null;
+};
+
+/**
+ * TransactionSplit
+ *
+ * All the parts of a transaction. An empty list removes the split.
+ */
+export type TransactionSplit = {
+    /**
+     * Allocations
+     */
+    allocations: Array<AllocationInput>;
 };
 
 /**
@@ -5198,6 +5274,88 @@ export type AcceptTransactionResponses = {
 };
 
 export type AcceptTransactionResponse = AcceptTransactionResponses[keyof AcceptTransactionResponses];
+
+export type SplitTransactionData = {
+    body: TransactionSplit;
+    path: {
+        /**
+         * Transaction Id
+         */
+        transaction_id: number;
+    };
+    query?: never;
+    url: '/v1/transactions/{transaction_id}/allocations';
+};
+
+export type SplitTransactionErrors = {
+    /**
+     * Bad Request
+     */
+    400: ProblemDetail;
+    /**
+     * Unauthorized
+     */
+    401: ProblemDetail;
+    /**
+     * Forbidden
+     */
+    403: ProblemDetail;
+    /**
+     * Not Found
+     */
+    404: ProblemDetail;
+    /**
+     * Conflict
+     */
+    409: ProblemDetail;
+    /**
+     * Precondition Failed
+     */
+    412: ProblemDetail;
+    /**
+     * Content Too Large
+     */
+    413: ProblemDetail;
+    /**
+     * Unsupported Media Type
+     */
+    415: ProblemDetail;
+    /**
+     * Unprocessable Content
+     */
+    422: ProblemDetail;
+    /**
+     * Precondition Required
+     */
+    428: ProblemDetail;
+    /**
+     * Too Many Requests
+     */
+    429: ProblemDetail;
+    /**
+     * Internal Server Error
+     */
+    500: ProblemDetail;
+    /**
+     * Bad Gateway
+     */
+    502: ProblemDetail;
+    /**
+     * Service Unavailable
+     */
+    503: ProblemDetail;
+};
+
+export type SplitTransactionError = SplitTransactionErrors[keyof SplitTransactionErrors];
+
+export type SplitTransactionResponses = {
+    /**
+     * Successful Response
+     */
+    200: TransactionDetail;
+};
+
+export type SplitTransactionResponse = SplitTransactionResponses[keyof SplitTransactionResponses];
 
 export type DiscardTransactionData = {
     body?: never;

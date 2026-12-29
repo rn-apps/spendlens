@@ -79,35 +79,69 @@ async def test_migrations_match_models(migrated: PostgresSchema) -> None:
         assert await connection.run_sync(differences) == []
 
 
-async def _tag_tables(schema: PostgresSchema) -> set[str]:
+async def _names(schema: PostgresSchema, query: str, wanted: set[str]) -> set[str]:
+    """Which of *wanted* the query finds in the test's schema."""
     async with schema.engine.connect() as connection:
-        found = await connection.scalars(
-            text(
-                "SELECT table_name FROM information_schema.tables "
-                "WHERE table_schema = :schema "
-                "AND table_name IN ('tags', 'transaction_tags')"
-            ),
-            {"schema": schema.name},
-        )
-        return set(found)
+        found = await connection.scalars(text(query), {"schema": schema.name})
+        return wanted & set(found)
+
+
+async def _tables(schema: PostgresSchema, wanted: set[str]) -> set[str]:
+    return await _names(
+        schema,
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = :schema",
+        wanted,
+    )
+
+
+async def _functions(schema: PostgresSchema, wanted: set[str]) -> set[str]:
+    return await _names(
+        schema,
+        "SELECT routine_name FROM information_schema.routines "
+        "WHERE routine_schema = :schema",
+        wanted,
+    )
+
+
+def _config(schema: PostgresSchema) -> Config:
+    config = Config()
+    config.set_main_option("script_location", _SCRIPTS)
+    config.set_main_option("sqlalchemy.url", schema.url.replace("%", "%%"))
+    # Without the schema Alembic would act on `public`.
+    config.attributes = {"schema": schema.name, "configure_logger": False}
+    return config
 
 
 @pytest.mark.postgres
 @pytest.mark.asyncio
 async def test_the_tags_migration_can_be_reversed(migrated: PostgresSchema) -> None:
-    config = Config()
-    config.set_main_option("script_location", _SCRIPTS)
-    config.set_main_option("sqlalchemy.url", migrated.url.replace("%", "%%"))
-    # Without the schema Alembic would act on `public`.
-    config.attributes = {"schema": migrated.name, "configure_logger": False}
     both = {"tags", "transaction_tags"}
-    assert await _tag_tables(migrated) == both
+    assert await _tables(migrated, both) == both
 
-    await asyncio.to_thread(command.downgrade, config, "0003")
+    await asyncio.to_thread(command.downgrade, _config(migrated), "0003")
 
-    assert await _tag_tables(migrated) == set()
+    assert await _tables(migrated, both) == set()
     await asyncio.to_thread(_upgrade, migrated)
-    assert await _tag_tables(migrated) == both
+    assert await _tables(migrated, both) == both
+
+
+@pytest.mark.postgres
+@pytest.mark.asyncio
+async def test_the_allocations_migration_can_be_reversed(
+    migrated: PostgresSchema,
+) -> None:
+    table = {"transaction_allocations"}
+    function = {"transaction_allocations_add_up"}
+    assert await _tables(migrated, table) == table
+    assert await _functions(migrated, function) == function
+
+    await asyncio.to_thread(command.downgrade, _config(migrated), "0004")
+
+    assert await _tables(migrated, table) == set()
+    assert await _functions(migrated, function) == set()
+    await asyncio.to_thread(_upgrade, migrated)
+    assert await _tables(migrated, table) == table
+    assert await _functions(migrated, function) == function
 
 
 def test_upgrade_has_single_head() -> None:

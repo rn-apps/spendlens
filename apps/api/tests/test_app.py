@@ -37,6 +37,7 @@ OPERATIONS = {
     "listTransactions",
     "refreshSavings",
     "resolveException",
+    "splitTransaction",
     "updateRule",
     "updateSaving",
     "updateTag",

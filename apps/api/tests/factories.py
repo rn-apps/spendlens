@@ -20,6 +20,7 @@ from spendlens_api.db.models import (
     Statement,
     Tag,
     Transaction,
+    TransactionAllocation,
     TransactionTag,
     TransferLink,
 )
@@ -205,3 +206,23 @@ async def tag_transaction(session: AsyncSession, row: Transaction, *tags: Tag) -
                 household_id=row.household_id, transaction_id=row.id, tag_id=tag.id
             ),
         )
+
+
+async def add_parts(
+    session: AsyncSession, row: Transaction, category: Category, *amounts: int
+) -> list[TransactionAllocation]:
+    """Split *row* into one part of *category* per amount, in one flush."""
+    parts = [
+        TransactionAllocation(
+            household_id=row.household_id,
+            transaction_id=row.id,
+            amount_minor=amount,
+            category_id=category.id,
+            category_source="manual",
+            allocation_source="manual",
+        )
+        for amount in amounts
+    ]
+    session.add_all(parts)
+    await session.flush()
+    return parts

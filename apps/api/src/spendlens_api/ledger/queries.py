@@ -15,6 +15,7 @@ from sqlalchemy import (
     ColumnElement,
     Select,
     and_,
+    exists,
     func,
     literal_column,
     or_,
@@ -22,6 +23,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from spendlens_api.analytics.filters import MetricFilter, apply, date_column
 from spendlens_api.analytics.metrics import (
@@ -46,6 +48,7 @@ from spendlens_api.db.models import (
     Statement,
     Tag,
     Transaction,
+    TransactionAllocation,
     TransactionTag,
     TransferLink,
 )
@@ -58,6 +61,7 @@ from spendlens_api.ledger.transfers import transfer_review_items
 __all__ = [
     "AccountCoverage",
     "AccountRow",
+    "AllocationRow",
     "CategoryRow",
     "Change",
     "Changes",
@@ -255,6 +259,23 @@ class LinkedTransfer:
 
 
 @dataclass(frozen=True)
+class AllocationRow:
+    """One part of a split transaction.
+
+    ``person_id`` is as stored; ``person_name`` names that person, or the
+    account's owner when there is none.
+    """
+
+    id: int
+    amount_minor: int
+    category_id: int
+    category_name: str
+    person_id: int | None
+    person_name: str
+    memo: str | None
+
+
+@dataclass(frozen=True)
 class TransactionDetail:
     """One transaction with its sources, transfer and audit history."""
 
@@ -262,6 +283,7 @@ class TransactionDetail:
     provenance: list[ProvenanceRow]
     transfer: LinkedTransfer | None
     history: Sequence[AuditEvent]
+    allocations: list[AllocationRow]
 
 
 def mask_digit_runs(text: str) -> str:
@@ -529,6 +551,35 @@ async def all_transactions(
     return await _rows(session, search)
 
 
+async def _allocations(
+    session: AsyncSession, household_id: int, transaction_id: int
+) -> list[AllocationRow]:
+    """The parts of a transaction, in the order they were sent."""
+    owner, person = aliased(Person), aliased(Person)
+    statement = (
+        select(
+            TransactionAllocation.id,
+            TransactionAllocation.amount_minor,
+            TransactionAllocation.category_id,
+            Category.name,
+            TransactionAllocation.person_id,
+            func.coalesce(person.display_name, owner.display_name),
+            TransactionAllocation.memo,
+        )
+        .join(Transaction, Transaction.id == TransactionAllocation.transaction_id)
+        .join(Account, Account.id == Transaction.account_id)
+        .join(owner, owner.id == Account.owner_person_id)
+        .join(Category, Category.id == TransactionAllocation.category_id)
+        .outerjoin(person, person.id == TransactionAllocation.person_id)
+        .where(
+            TransactionAllocation.household_id == household_id,
+            TransactionAllocation.transaction_id == transaction_id,
+        )
+        .order_by(TransactionAllocation.id)
+    )
+    return [AllocationRow(*row) for row in (await session.execute(statement)).tuples()]
+
+
 async def transaction_detail(
     session: AsyncSession, household_id: int, transaction_id: int
 ) -> TransactionDetail | None:
@@ -604,7 +655,13 @@ async def transaction_detail(
         .where(AuditEvent.household_id == household_id, changed)
         .order_by(AuditEvent.occurred_at, AuditEvent.id)
     )
-    return TransactionDetail(found[0], provenance, transfer, history.all())
+    return TransactionDetail(
+        found[0],
+        provenance,
+        transfer,
+        history.all(),
+        await _allocations(session, household_id, transaction_id),
+    )
 
 
 def _month_end(day: date) -> date:
@@ -986,10 +1043,15 @@ async def _unclassified(
     session: AsyncSession, household_id: int, limit: int
 ) -> tuple[int, list[ReviewQueueItem]]:
     """The rows with no category by merchant, the largest total first."""
+    split = exists().where(
+        TransactionAllocation.household_id == household_id,
+        TransactionAllocation.transaction_id == Transaction.id,
+    )
     wanted = and_(
         Transaction.household_id == household_id,
         Transaction.transaction_type.in_(CLASSIFIABLE_TYPES),
         Transaction.category_id.is_(None),
+        ~split,
     )
     grouped = (
         select(

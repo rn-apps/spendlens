@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any, Literal
 
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlens_api.db.models import (
@@ -27,6 +27,7 @@ from spendlens_api.db.models import (
     ClassificationSuggestion,
     Merchant,
     Transaction,
+    TransactionAllocation,
 )
 from spendlens_api.db.repository import HouseholdRepository
 from spendlens_api.ingest.normalize import clean_merchant
@@ -341,13 +342,21 @@ async def classify_household(
 async def unclassified_review_items(
     session: AsyncSession, household_id: int
 ) -> list[ReviewItem]:
-    """List the classifiable rows with no category, largest amount first."""
+    """List the classifiable rows with no category, largest amount first.
+
+    A split row is left out: its parts have categories.
+    """
+    split = exists().where(
+        TransactionAllocation.household_id == household_id,
+        TransactionAllocation.transaction_id == Transaction.id,
+    )
     ids = await session.scalars(
         select(Transaction.id)
         .where(
             Transaction.household_id == household_id,
             Transaction.transaction_type.in_(CLASSIFIABLE_TYPES),
             Transaction.category_id.is_(None),
+            ~split,
         )
         .order_by(
             func.abs(Transaction.amount_minor).desc(),

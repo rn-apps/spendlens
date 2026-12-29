@@ -10,7 +10,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal, Self
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import StringConstraints, model_validator
+from pydantic import Field, StringConstraints, model_validator
 from rn_forge.fastapi import page_params
 from rn_forge.web import Cursor, NotFound
 from rn_forge.web.models import WireModel
@@ -19,9 +19,11 @@ from spendlens_api.http.dependencies import CurrentHousehold, Filter, Id, Sessio
 from spendlens_api.ledger import queries
 from spendlens_api.ledger.corrections import (
     Correction,
+    Part,
     accept_transaction,
     correct_transaction,
     discard_transaction,
+    split_transaction,
 )
 from spendlens_api.money import from_minor
 
@@ -100,6 +102,18 @@ class AuditEvent(WireModel):
     occurred_at: datetime
 
 
+class Allocation(WireModel):
+    """One part of a split. ``personName`` is the account owner's without one."""
+
+    id: int
+    amount_minor: int
+    category_id: int
+    category_name: str
+    person_id: int | None
+    person_name: str
+    memo: str | None
+
+
 class TransactionDetail(WireModel):
     """One transaction with where it came from and what changed it."""
 
@@ -108,6 +122,7 @@ class TransactionDetail(WireModel):
     provenance: list[Provenance]
     transfer: Transfer | None
     history: list[AuditEvent]
+    allocations: list[Allocation]
 
 
 TransactionType = Literal[
@@ -146,6 +161,25 @@ class TransactionPatch(WireModel):
         if self.apply_to == "merchant" and self.category_id is None:
             raise ValueError("applyTo merchant needs a categoryId")
         return self
+
+
+# What the amount column holds.
+_AmountMinor = Annotated[int, Field(strict=True, ge=-(2**63), le=2**63 - 1)]
+
+
+class AllocationInput(WireModel):
+    """One part to store. The amount has the transaction's sign."""
+
+    amount_minor: _AmountMinor
+    category_id: Id
+    person_id: Id | None = None
+    memo: Annotated[str, StringConstraints(strip_whitespace=True)] | None = None
+
+
+class TransactionSplit(WireModel):
+    """All the parts of a transaction. An empty list removes the split."""
+
+    allocations: list[AllocationInput]
 
 
 class CorrectedTransaction(WireModel):
@@ -268,7 +302,13 @@ async def export_transactions(session: Session, search: Search) -> Response:
 async def get_transaction(
     transaction_id: Id, household: CurrentHousehold, session: Session
 ) -> TransactionDetail:
-    """Return one transaction with its provenance, transfer and history."""
+    """Return one transaction with its provenance, transfer, history and parts."""
+    return await _detail(session, household, transaction_id)
+
+
+async def _detail(
+    session: Session, household: CurrentHousehold, transaction_id: int
+) -> TransactionDetail:
     found = await queries.transaction_detail(session, household.id, transaction_id)
     if found is None:
         raise NotFound(f"no transaction has id {transaction_id}")
@@ -280,6 +320,7 @@ async def get_transaction(
         if found.transfer is None
         else Transfer.model_validate(found.transfer),
         history=[AuditEvent.model_validate(row) for row in found.history],
+        allocations=[Allocation.model_validate(row) for row in found.allocations],
     )
 
 
@@ -315,6 +356,26 @@ async def update_transaction(
         transaction=await _row(session, household.id, transaction_id),
         reclassified=reclassified,
     )
+
+
+@router.put("/{transaction_id}/allocations", operation_id="splitTransaction")
+async def split(
+    transaction_id: Id,
+    body: TransactionSplit,
+    household: CurrentHousehold,
+    session: Session,
+) -> TransactionDetail:
+    """Replace the parts of a split transaction."""
+    await split_transaction(
+        session,
+        household.id,
+        transaction_id,
+        [
+            Part(part.amount_minor, part.category_id, part.person_id, part.memo or None)
+            for part in body.allocations
+        ],
+    )
+    return await _detail(session, household, transaction_id)
 
 
 @router.post("/{transaction_id}/accept", operation_id="acceptTransaction")

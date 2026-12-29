@@ -8,7 +8,7 @@ replaces either. The caller's transaction commits every function here.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, TypedDict
@@ -23,20 +23,24 @@ from spendlens_api.db.models import (
     ClassificationRule,
     ClassificationSuggestion,
     Merchant,
+    Person,
     RawTransaction,
     Tag,
     Transaction,
+    TransactionAllocation,
     TransactionTag,
 )
 from spendlens_api.db.repository import HouseholdRepository
 from spendlens_api.ledger.audit import record_event
-from spendlens_api.ledger.classify import classify_household
+from spendlens_api.ledger.classify import CLASSIFIABLE_TYPES, classify_household
 from spendlens_api.ledger.reconcile import reconcile_account
+from spendlens_api.money import from_minor
 
 __all__ = [
     "Correction",
     "InvalidCorrection",
     "NotInReview",
+    "Part",
     "RuleChange",
     "UnknownRule",
     "UnknownTag",
@@ -49,6 +53,7 @@ __all__ = [
     "delete_tag",
     "discard_transaction",
     "rename_tag",
+    "split_transaction",
     "update_rule",
 ]
 
@@ -92,6 +97,16 @@ class Correction:
     tag_ids: frozenset[int] | None = None
 
 
+@dataclass(frozen=True)
+class Part:
+    """One part of a split. Without a person it is for the account's owner."""
+
+    amount_minor: int
+    category_id: int
+    person_id: int | None
+    memo: str | None
+
+
 class RuleChange(TypedDict, total=False):
     """The values of a rule to set. ``conditions`` replaces them all."""
 
@@ -123,10 +138,17 @@ def _audit(
 
 
 async def _transaction(
-    session: AsyncSession, household_id: int, transaction_id: int
+    session: AsyncSession, household_id: int, transaction_id: int, lock: bool = False
 ) -> Transaction:
-    repository = HouseholdRepository(session, household_id)
-    row = await repository.get(Transaction, transaction_id)
+    """The household's transaction, locked until the commit if *lock* is true."""
+    statement = select(Transaction).where(
+        Transaction.household_id == household_id, Transaction.id == transaction_id
+    )
+    if lock:
+        statement = statement.with_for_update().execution_options(
+            populate_existing=True
+        )
+    row = await session.scalar(statement)
     if row is None:
         raise UnknownTransaction("no transaction has id {}", transaction_id)
     return row
@@ -198,6 +220,118 @@ async def _replace_tags(
         )
 
 
+async def _parts_of(
+    session: AsyncSession, household_id: int, transaction_id: int
+) -> list[TransactionAllocation]:
+    """The parts of a transaction, in the order they were sent."""
+    found = await session.scalars(
+        select(TransactionAllocation)
+        .where(
+            TransactionAllocation.household_id == household_id,
+            TransactionAllocation.transaction_id == transaction_id,
+        )
+        .order_by(TransactionAllocation.id)
+    )
+    return list(found)
+
+
+def _part_snapshot(part: Part | TransactionAllocation) -> dict[str, Any]:
+    return {
+        "amount_minor": part.amount_minor,
+        "category_id": part.category_id,
+        "person_id": part.person_id,
+        "memo": part.memo,
+    }
+
+
+async def _check_parts(
+    session: AsyncSession,
+    household_id: int,
+    row: Transaction,
+    parts: Sequence[Part],
+) -> None:
+    """Refuse parts that *row* cannot be split into."""
+    if row.transaction_type not in CLASSIFIABLE_TYPES:
+        raise InvalidCorrection(
+            "a transaction of type {} cannot be split", row.transaction_type
+        )
+    sign = (row.amount_minor > 0) - (row.amount_minor < 0)
+    if any(part.amount_minor * sign <= 0 for part in parts):
+        raise InvalidCorrection(
+            "every part needs an amount with the sign of the transaction"
+        )
+    difference = sum(part.amount_minor for part in parts) - row.amount_minor
+    if difference:
+        raise InvalidCorrection(
+            "the parts are {} {} {} than the transaction",
+            from_minor(abs(difference), row.currency),
+            row.currency,
+            "more" if difference * sign > 0 else "less",
+        )
+    repository = HouseholdRepository(session, household_id)
+    for part in parts:
+        await _check_category(session, household_id, part.category_id)
+        if part.person_id is None:
+            continue
+        person = await repository.get(Person, part.person_id)
+        if person is None:
+            raise InvalidCorrection("no person has id {}", part.person_id)
+        if person.kind != "member":
+            raise InvalidCorrection(
+                "{} is not a member of the household", person.display_name
+            )
+
+
+async def split_transaction(
+    session: AsyncSession,
+    household_id: int,
+    transaction_id: int,
+    parts: Sequence[Part],
+) -> None:
+    """Replace the parts of a transaction; no parts removes the split.
+
+    Raises:
+        UnknownTransaction: the household has no such transaction.
+        InvalidCorrection: the transaction's type takes no category, the parts
+            do not add up to its amount or one is zero or of the other sign, or
+            a category or member is unknown.
+    """
+    # Locked, so that two splits of one transaction cannot both be stored.
+    row = await _transaction(session, household_id, transaction_id, lock=True)
+    if parts:
+        await _check_parts(session, household_id, row, parts)
+    old = await _parts_of(session, household_id, row.id)
+    before = [_part_snapshot(part) for part in old]
+    after = [_part_snapshot(part) for part in parts]
+    if before == after:
+        return
+    for stored in old:
+        await session.delete(stored)
+    repository = HouseholdRepository(session, household_id)
+    for part in parts:
+        repository.add(
+            TransactionAllocation(
+                household_id=household_id,
+                transaction_id=row.id,
+                amount_minor=part.amount_minor,
+                category_id=part.category_id,
+                category_source="manual",
+                person_id=part.person_id,
+                allocation_source="manual",
+                memo=part.memo,
+            )
+        )
+    _audit(
+        session,
+        household_id,
+        "transaction",
+        row.id,
+        {"allocations": before},
+        {"allocations": after},
+    )
+    await session.flush()
+
+
 async def correct_transaction(
     session: AsyncSession,
     household_id: int,
@@ -206,17 +340,25 @@ async def correct_transaction(
 ) -> int:
     """Set the category, type, note or tags of one transaction.
 
-    New tags alone neither reclassify nor reconcile.
+    New tags alone neither reclassify nor reconcile. While the transaction is
+    split its category and type are locked.
 
     Returns:
         How many other rows changed category as a result.
 
     Raises:
         UnknownTransaction: the household has no such transaction.
-        InvalidCorrection: the category or a tag is unknown, or it is to apply
-            to the merchant and the row has none.
+        InvalidCorrection: the category or a tag is unknown, it is to apply to
+            the merchant and the row has none, or it holds a category or type
+            and the row is split.
     """
-    row = await _transaction(session, household_id, transaction_id)
+    # Locked, so that the type cannot change beside a split.
+    row = await _transaction(session, household_id, transaction_id, lock=True)
+    locked = (
+        correction.category_id is not None or correction.transaction_type is not None
+    )
+    if locked and await _parts_of(session, household_id, row.id):
+        raise InvalidCorrection("remove the split before changing the category or type")
     repository = HouseholdRepository(session, household_id)
     before: dict[str, Any] = {}
     after: dict[str, Any] = {}
@@ -336,7 +478,11 @@ async def discard_transaction(
     """
     row = await _held(session, household_id, transaction_id)
     tags = await _tags_of(session, household_id, row.id)
-    snapshot = _snapshot(row) | {"tags": [tag.name for tag in tags]}
+    parts = await _parts_of(session, household_id, row.id)
+    snapshot = _snapshot(row) | {
+        "tags": [tag.name for tag in tags],
+        "allocations": [_part_snapshot(part) for part in parts],
+    }
     _audit(session, household_id, "transaction", row.id, snapshot, None)
     await session.execute(
         update(RawTransaction)

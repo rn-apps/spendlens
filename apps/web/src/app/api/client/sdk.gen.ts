@@ -2,7 +2,7 @@
 
 import { type Client, type ClientMeta, formDataBodySerializer, type Options as Options2, type RequestResult, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptTransactionData, AcceptTransactionErrors, AcceptTransactionResponses, CreateImportData, CreateImportErrors, CreateImportResponses, CreateRuleData, CreateRuleErrors, CreateRuleResponses, CreateTagData, CreateTagErrors, CreateTagResponses, DeleteRuleData, DeleteRuleErrors, DeleteRuleResponses, DeleteTagData, DeleteTagErrors, DeleteTagResponses, DiscardTransactionData, DiscardTransactionErrors, DiscardTransactionResponses, ExportTransactionsData, ExportTransactionsErrors, ExportTransactionsResponses, GetBreakdownData, GetBreakdownErrors, GetBreakdownResponses, GetChangesData, GetChangesErrors, GetChangesResponses, GetFeesData, GetFeesErrors, GetFeesResponses, GetMonthlyData, GetMonthlyErrors, GetMonthlyResponses, GetPaceData, GetPaceErrors, GetPaceResponses, GetReviewData, GetReviewErrors, GetReviewResponses, GetStatementCoverageData, GetStatementCoverageErrors, GetStatementCoverageResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, GetTrendData, GetTrendErrors, GetTrendResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListImportsData, ListImportsErrors, ListImportsResponses, ListMerchantsData, ListMerchantsErrors, ListMerchantsResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListRecurringData, ListRecurringErrors, ListRecurringResponses, ListRulesData, ListRulesErrors, ListRulesResponses, ListSavingsData, ListSavingsErrors, ListSavingsResponses, ListSpikesData, ListSpikesErrors, ListSpikesResponses, ListStatementsData, ListStatementsErrors, ListStatementsResponses, ListTagsData, ListTagsErrors, ListTagsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LivezListData, LivezListErrors, LivezListResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshSavingsData, RefreshSavingsErrors, RefreshSavingsResponses, ResolveExceptionData, ResolveExceptionErrors, ResolveExceptionResponses, UpdateRuleData, UpdateRuleErrors, UpdateRuleResponses, UpdateSavingData, UpdateSavingErrors, UpdateSavingResponses, UpdateTagData, UpdateTagErrors, UpdateTagResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
+import type { AcceptTransactionData, AcceptTransactionErrors, AcceptTransactionResponses, CreateImportData, CreateImportErrors, CreateImportResponses, CreateRuleData, CreateRuleErrors, CreateRuleResponses, CreateTagData, CreateTagErrors, CreateTagResponses, DeleteRuleData, DeleteRuleErrors, DeleteRuleResponses, DeleteTagData, DeleteTagErrors, DeleteTagResponses, DiscardTransactionData, DiscardTransactionErrors, DiscardTransactionResponses, ExportTransactionsData, ExportTransactionsErrors, ExportTransactionsResponses, GetBreakdownData, GetBreakdownErrors, GetBreakdownResponses, GetChangesData, GetChangesErrors, GetChangesResponses, GetFeesData, GetFeesErrors, GetFeesResponses, GetMonthlyData, GetMonthlyErrors, GetMonthlyResponses, GetPaceData, GetPaceErrors, GetPaceResponses, GetReviewData, GetReviewErrors, GetReviewResponses, GetStatementCoverageData, GetStatementCoverageErrors, GetStatementCoverageResponses, GetSummaryData, GetSummaryErrors, GetSummaryResponses, GetTransactionData, GetTransactionErrors, GetTransactionResponses, GetTrendData, GetTrendErrors, GetTrendResponses, HealthzListData, HealthzListErrors, HealthzListResponses, ListAccountsData, ListAccountsErrors, ListAccountsResponses, ListCategoriesData, ListCategoriesErrors, ListCategoriesResponses, ListImportsData, ListImportsErrors, ListImportsResponses, ListMerchantsData, ListMerchantsErrors, ListMerchantsResponses, ListPeopleData, ListPeopleErrors, ListPeopleResponses, ListRecurringData, ListRecurringErrors, ListRecurringResponses, ListRulesData, ListRulesErrors, ListRulesResponses, ListSavingsData, ListSavingsErrors, ListSavingsResponses, ListSpikesData, ListSpikesErrors, ListSpikesResponses, ListStatementsData, ListStatementsErrors, ListStatementsResponses, ListTagsData, ListTagsErrors, ListTagsResponses, ListTransactionsData, ListTransactionsErrors, ListTransactionsResponses, LivezListData, LivezListErrors, LivezListResponses, ReadyzListData, ReadyzListErrors, ReadyzListResponses, RefreshSavingsData, RefreshSavingsErrors, RefreshSavingsResponses, ResolveExceptionData, ResolveExceptionErrors, ResolveExceptionResponses, SplitTransactionData, SplitTransactionErrors, SplitTransactionResponses, UpdateRuleData, UpdateRuleErrors, UpdateRuleResponses, UpdateSavingData, UpdateSavingErrors, UpdateSavingResponses, UpdateTagData, UpdateTagErrors, UpdateTagResponses, UpdateTransactionData, UpdateTransactionErrors, UpdateTransactionResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -314,7 +314,7 @@ export const exportTransactions = <ThrowOnError extends boolean = false>(options
 /**
  * Get Transaction
  *
- * Return one transaction with its provenance, transfer and history.
+ * Return one transaction with its provenance, transfer, history and parts.
  */
 export const getTransaction = <ThrowOnError extends boolean = false>(options: Options<GetTransactionData, ThrowOnError>): RequestResult<GetTransactionResponses, GetTransactionErrors, ThrowOnError> => (options.client ?? client).get<GetTransactionResponses, GetTransactionErrors, ThrowOnError>({ url: '/v1/transactions/{transaction_id}', ...options });
 
@@ -338,6 +338,20 @@ export const updateTransaction = <ThrowOnError extends boolean = false>(options:
  * Post a row held for review.
  */
 export const acceptTransaction = <ThrowOnError extends boolean = false>(options: Options<AcceptTransactionData, ThrowOnError>): RequestResult<AcceptTransactionResponses, AcceptTransactionErrors, ThrowOnError> => (options.client ?? client).post<AcceptTransactionResponses, AcceptTransactionErrors, ThrowOnError>({ url: '/v1/transactions/{transaction_id}/accept', ...options });
+
+/**
+ * Split
+ *
+ * Replace the parts of a split transaction.
+ */
+export const splitTransaction = <ThrowOnError extends boolean = false>(options: Options<SplitTransactionData, ThrowOnError>): RequestResult<SplitTransactionResponses, SplitTransactionErrors, ThrowOnError> => (options.client ?? client).put<SplitTransactionResponses, SplitTransactionErrors, ThrowOnError>({
+    url: '/v1/transactions/{transaction_id}/allocations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Discard

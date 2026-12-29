@@ -2,6 +2,7 @@
 
 import pytest
 from factories import (
+    add_parts,
     make_account,
     make_category,
     make_household,
@@ -10,9 +11,11 @@ from factories import (
     make_transfer_link,
 )
 from rn_forge.sqlalchemy.testing import PostgresSchema
-from sqlalchemy import Connection, inspect, text
+from sqlalchemy import Connection, func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from spendlens_api.db.models import TransactionAllocation
 
 LEDGER_TABLES = (
     "transfer_links",
@@ -25,9 +28,9 @@ LEDGER_TABLES = (
     "audit_events",
     "tags",
     "transaction_tags",
+    "transaction_allocations",
 )
 LATER_TABLES = (
-    "transaction_allocations",
     "attachments",
     "saved_queries",
     "users",
@@ -152,3 +155,100 @@ async def test_transfer_links_reject_reused_transaction(
                 await make_transfer_link(session, outflow, inflow)
 
     await make_transfer_link(session, c, d)
+
+
+@pytest.mark.postgres
+@pytest.mark.asyncio
+async def test_parts_must_add_up_when_committed(session: AsyncSession) -> None:
+    household = await make_household(session)
+    account = await make_account(session, household)
+    category = await make_category(session, household.id)
+
+    async def split_row(*amounts: int) -> tuple[int, list[int]]:
+        row = await make_transaction(session, account)
+        parts = await add_parts(session, row, category, *amounts)
+        return row.id, [part.id for part in parts]
+
+    valid, (first, second) = await split_row(-400, -600)
+    bare, _ = await split_row()
+    await session.commit()
+
+    async def run(statement: str, **values: int) -> None:
+        await session.execute(text(statement), values)
+
+    async def refused() -> None:
+        with pytest.raises(IntegrityError):
+            await session.commit()
+        await session.rollback()
+        # A rollback expires what the helpers read.
+        await session.refresh(account)
+        await session.refresh(category)
+
+    await split_row(-400, -500)
+    await refused()
+
+    await run("DELETE FROM transaction_allocations WHERE id = :id", id=first)
+    await refused()
+
+    await run(
+        "UPDATE transaction_allocations SET amount_minor = -401 WHERE id = :id",
+        id=first,
+    )
+    await refused()
+
+    await run(
+        "UPDATE transaction_allocations SET transaction_id = :to WHERE id = :id",
+        to=bare,
+        id=first,
+    )
+    await refused()
+
+    await run("UPDATE transactions SET amount_minor = -1100 WHERE id = :id", id=valid)
+    await refused()
+
+    await split_row(-1500, 500)
+    await refused()
+
+    # A valid change of all the parts at once, then the removal of all of them.
+    for part, amount in ((first, -300), (second, -700)):
+        await run(
+            "UPDATE transaction_allocations SET amount_minor = :amount WHERE id = :id",
+            amount=amount,
+            id=part,
+        )
+    await session.commit()
+    await run(
+        "DELETE FROM transaction_allocations WHERE transaction_id = :id", id=valid
+    )
+    await session.commit()
+
+
+@pytest.mark.postgres
+@pytest.mark.asyncio
+async def test_a_part_of_zero_is_refused(session: AsyncSession) -> None:
+    household = await make_household(session)
+    account = await make_account(session, household)
+    category = await make_category(session, household.id)
+    row = await make_transaction(session, account)
+
+    with pytest.raises(IntegrityError):
+        await add_parts(session, row, category, -1000, 0)
+
+
+@pytest.mark.postgres
+@pytest.mark.asyncio
+async def test_deleting_a_transaction_deletes_its_parts(
+    session: AsyncSession,
+) -> None:
+    household = await make_household(session)
+    account = await make_account(session, household)
+    category = await make_category(session, household.id)
+    row = await make_transaction(session, account)
+    await add_parts(session, row, category, -400, -600)
+    await session.commit()
+
+    await session.delete(row)
+    await session.commit()
+
+    count = select(func.count()).select_from(TransactionAllocation)
+    assert await session.scalar(count) == 0
