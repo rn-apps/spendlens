@@ -3,7 +3,7 @@
 import pytest
 from factories import make_household
 from rn_forge.sqlalchemy.testing import PostgresSchema
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spendlens_api.config import load_settings
@@ -62,3 +62,19 @@ async def test_current_household_with_several_rows_raises(
 
     with pytest.raises(HouseholdUnavailable, match="more than one household"):
         await current_household(session)
+
+
+async def test_commands_and_the_application_connect_without_jit(
+    cli_database: PostgresSchema,
+) -> None:
+    # Imported here: importing the application configures logging.
+    from spendlens_api.app import create_app
+
+    settings = load_settings()
+    async with session_scope(settings) as scoped:
+        assert await scoped.scalar(text("SHOW jit")) == "off"
+
+    app = create_app(settings, search_path=cli_database.name)
+    async with app.router.lifespan_context(app), app.state.sessions() as served:
+        assert await served.scalar(text("SHOW jit")) == "off"
+        assert await served.scalar(text("SHOW search_path")) == cli_database.name

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from starlette.middleware import Middleware
 
 from spendlens_api.config import Settings, load_settings
+from spendlens_api.db.session import without_jit
 from spendlens_api.errors import problem_registry
 from spendlens_api.http import (
     accounts,
@@ -48,7 +49,9 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncGenerator[None]:
-        engine = create_postgres_engine(settings.database_url, search_path=search_path)
+        engine = without_jit(
+            create_postgres_engine(settings.database_url, search_path=search_path)
+        )
         application.state.settings = settings
         application.state.sessions = async_sessionmaker(engine, expire_on_commit=False)
         try:
